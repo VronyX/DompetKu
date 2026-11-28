@@ -38,8 +38,8 @@ Stack: Expo + TypeScript + Expo Router + expo-sqlite. All UI text in Indonesian;
 - Record the database design in `docs/DATABASE.md` and keep it up to date.
 
 ## Roadmap (tick ✅ when done)
-- [ ] 0. Setup: create-expo-app, reset-project, first commit (I do this myself)
-- [ ] 1. Basic UI: static wallet list (hard-coded data), WalletCard component, TypeScript types
+- [x] 0. Setup: create-expo-app, reset-project, first commit (I do this myself) ✅
+- [x] 1. Basic UI: static wallet list (hard-coded data), WalletCard component, TypeScript types ✅
 - [ ] 2. Navigation (Expo Router): "Add Wallet" page
 - [ ] 3. Forms & state: add-wallet form, rupiah formatting, validation (data still in memory)
 - [ ] 4. SQLite: SQLiteProvider, migrations, CRUD wallets → data survives a restart
