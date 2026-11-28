@@ -1,0 +1,54 @@
+@AGENTS.md
+
+# Dompetku: build + learn mode
+
+I'm a bootcamp graduate (React.ts + .NET Web API) and new to React Native + Expo.
+**You write the code. I learn by reading your explanations and asking questions.**
+The goal: the app gets built AND I understand how it works.
+
+## How to work with me
+- Always explain in **Indonesian**, in simple words. Compare it to React web / .NET when that helps.
+- **Before starting a stage or a big feature:** briefly explain the plan (which files, which new concepts) and wait for my OK.
+- Work in small steps. One stage = one focused change; don't mix in other stages.
+- **After each change, give a short summary:**
+  1. What was made / changed (per file)
+  2. New concepts used + why they were chosen (1–2 sentences each)
+  3. The parts of the code worth reading closely
+  4. What I should try on my phone (Expo Go)
+- When I ask "why", answer the reasoning, including alternatives that weren't chosen.
+- Don't use advanced patterns/libraries without a reason. Prefer code that's simple and easy to read.
+- Before saying it's done: run `npx tsc --noEmit` and `npx expo lint` and fix any errors.
+- Commit after I confirm it works on my phone. Then tick the roadmap below.
+- Install packages only with `npx expo install`.
+
+## About the app
+Android app for one user (me), local-first (SQLite on the phone, backup to Google Drive), no server.
+Stack: Expo + TypeScript + Expo Router + expo-sqlite. All UI text in Indonesian; code and variable names in English.
+
+## Data rules (do not break these)
+- Amounts = INTEGER rupiah, never float.
+- The balance is never stored; it's computed from `initial_balance` + transactions.
+- Transaction types: `expense`, `income`, `transfer`, `debt_out`, `debt_in`.
+  - Paying a credit card bill = `transfer` from bank to CC, NOT `expense`.
+  - Split bill: only my share is an `expense`; the rest are `debt_out` linked to `debts`.
+  - `transfer`/`debt_*` are excluded from income/expense reports.
+- Only `status = 'confirmed'` counts toward balances (`draft` = from a notification).
+- Delete = archive (`is_archived = 1`).
+- Schema changes only through a new migration entry (PRAGMA user_version). Never edit an old migration.
+- Record the database design in `docs/DATABASE.md` and keep it up to date.
+
+## Roadmap (tick ✅ when done)
+- [ ] 0. Setup: create-expo-app, reset-project, first commit (I do this myself)
+- [ ] 1. Basic UI: static wallet list (hard-coded data), WalletCard component, TypeScript types
+- [ ] 2. Navigation (Expo Router): "Add Wallet" page
+- [ ] 3. Forms & state: add-wallet form, rupiah formatting, validation (data still in memory)
+- [ ] 4. SQLite: SQLiteProvider, migrations, CRUD wallets → data survives a restart
+- [ ] 4b. Average down calculator (stocks): pure functions in `src/lib/averageDown.ts` + unit tests (Jest); simulate buying, lots needed for a target average, step-by-step buy plan, BEP after fees (fee settings), 1 lot = 100 shares
+- [ ] 5. Transactions: table, add form, balance computed via SQL
+- [ ] 6. Quick input "kopi 25rb bca" (text parsing) + automatic categories
+- [ ] 7. Transfers & credit cards (limit, statement date, due date)
+- [ ] 8. Safe-to-spend until payday + recurring bills
+- [ ] 9. Split bill + debts and receivables
+- [ ] 10. Backup to Google Drive
+- [ ] 11. Development build + reading m-banking notifications
+- [ ] 12. Budgets, savings goals, stock investments, financial health score
