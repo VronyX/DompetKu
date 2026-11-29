@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 280">
+  <!-- Dompetku logo: wallet + rising arrow. Source for the icon PNGs in assets/images. -->
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1D4E9E"/>
+      <stop offset="0.55" stop-color="#1497B0"/>
+      <stop offset="1" stop-color="#17B3A3"/>
+    </linearGradient>
+    <linearGradient id="flap" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#1A5FA8"/>
+      <stop offset="0.6" stop-color="#1AA6A0"/>
+      <stop offset="1" stop-color="#3CC46A"/>
+    </linearGradient>
+    <linearGradient id="arrow" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#14A3A8"/>
+      <stop offset="1" stop-color="#46C95A"/>
+    </linearGradient>
+    <clipPath id="bodyClip">
+      <rect x="18" y="78" width="240" height="180" rx="20"/>
+    </clipPath>
+    <!-- the arrow starts at the wallet's left edge -->
+    <clipPath id="arrowClip">
+      <rect x="18" y="0" width="282" height="280"/>
+    </clipPath>
+  </defs>
+
+  <!-- Flap (top of the wallet) -->
+  <path d="M30 66 L186 16 Q205 11 205 30 L205 66 Z" fill="url(#flap)"/>
+  <path d="M30 66 L205 46 L205 66 Z" fill="#1B4F96" opacity="0.55"/>
+
+  <!-- Wallet body -->
+  <rect x="18" y="78" width="240" height="180" rx="20" fill="url(#body)"/>
+  <g clip-path="url(#bodyClip)">
+    <!-- dark wedge on the left -->
+    <path d="M18 78 L82 140 L18 200 Z" fill="#183C86"/>
+    <!-- blue band under the arrow -->
+    <path d="M0 250 L98 150 L134 186 L258 64 L258 108 L134 228 L98 194 L20 272 Z" fill="#1C63B0" opacity="0.7"/>
+    <!-- mountain -->
+    <path d="M10 262 L98 182 L180 262 Z" fill="#132B6E"/>
+  </g>
+
+  <!-- Clasp -->
+  <rect x="186" y="130" width="92" height="70" rx="22" fill="#FFFFFF"/>
+  <rect x="198" y="140" width="76" height="50" rx="16" fill="#163C88"/>
+  <circle cx="224" cy="165" r="11" fill="#FFFFFF"/>
+
+  <!-- Rising arrow: white outline, then gradient line, then arrow head -->
+  <g stroke-linejoin="miter" stroke-linecap="butt" fill="none" clip-path="url(#arrowClip)">
+    <path d="M0 214 L98 118 L134 154 L250 46" stroke="#FFFFFF" stroke-width="32"/>
+    <path d="M0 214 L98 118 L134 154 L250 46" stroke="url(#arrow)" stroke-width="18"/>
+  </g>
+  <path d="M232 34 L284 20 L268 72 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="12" stroke-linejoin="round"/>
+  <path d="M232 34 L284 20 L268 72 Z" fill="#46C95A"/>
+</svg>
