@@ -1,8 +1,9 @@
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { useCategories } from "@/context/CategoriesContext";
 import { useWallets } from "@/context/WalletsContext";
 import type { TransactionInput } from "@/db/transactions";
 import { formatDate, fromDbDateTime, isSameDay, toDbDateTime, yesterday } from "@/lib/dates";
@@ -25,12 +26,18 @@ type FormErrors = {
 type TransactionFormProps = {
   // Kosong = mode "Tambah"; terisi = mode "Ubah".
   initialValue?: TransactionInput;
+  // Isian awal untuk mode "Tambah", mis. dari input cepat yang belum lengkap.
+  // Beda dengan initialValue: form tetap dianggap "Tambah" (kategori tetap ditebak otomatis).
+  prefill?: Partial<TransactionInput>;
   onSubmit: (input: TransactionInput) => Promise<void>;
   footer?: React.ReactNode;
 };
 
-export function TransactionForm({ initialValue, onSubmit, footer }: TransactionFormProps) {
+export function TransactionForm({ initialValue, prefill, onSubmit, footer }: TransactionFormProps) {
   const { wallets } = useWallets();
+  const { categories, suggestCategory } = useCategories();
+  // Nilai awal: data transaksi (mode Ubah), atau isian dari input cepat, atau kosong.
+  const start: Partial<TransactionInput> = initialValue ?? prefill ?? {};
 
   // Pilihan dompet = dompet aktif. Saat mengubah transaksi lama yang dompetnya sudah diarsipkan,
   // dompet itu tetap ditampilkan supaya pilihannya tidak "hilang".
@@ -38,18 +45,22 @@ export function TransactionForm({ initialValue, onSubmit, footer }: TransactionF
     (wallet) => !wallet.isArchived || wallet.id === initialValue?.walletId,
   );
 
-  const [type, setType] = useState<TransactionType>(initialValue?.type ?? "expense");
-  const [amount, setAmount] = useState<number | null>(initialValue?.amount ?? null);
+  const [type, setType] = useState<TransactionType>(start.type ?? "expense");
+  const [amount, setAmount] = useState<number | null>(start.amount ?? null);
   // Kalau dompet aktif cuma satu, langsung terpilih. Kalau lebih, user harus memilih sendiri
   // (supaya tidak salah catat ke dompet yang salah).
   const [walletId, setWalletId] = useState<number | null>(
-    initialValue?.walletId ?? (walletOptions.length === 1 ? walletOptions[0].id : null),
+    start.walletId ?? (walletOptions.length === 1 ? walletOptions[0].id : null),
   );
   // Disimpan sebagai Date di state; baru diubah ke teks database saat menyimpan.
   const [occurredAt, setOccurredAt] = useState<Date>(
     initialValue ? fromDbDateTime(initialValue.occurredAt) : new Date(),
   );
-  const [note, setNote] = useState(initialValue?.note ?? "");
+  const [note, setNote] = useState(start.note ?? "");
+  const [categoryId, setCategoryId] = useState<number | null>(start.categoryId ?? null);
+  // true = user sudah memilih kategori sendiri -> tebakan otomatis berhenti menimpa.
+  // Mode Ubah dianggap "sudah dipilih", supaya kategori transaksi lama tidak berubah diam-diam.
+  const [isCategoryManual, setIsCategoryManual] = useState(initialValue !== undefined);
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSaving, setIsSaving] = useState(false);
 
@@ -58,6 +69,39 @@ export function TransactionForm({ initialValue, onSubmit, footer }: TransactionF
   const isToday = isSameDay(occurredAt, new Date());
   const isYesterday = isSameDay(occurredAt, yesterday());
   const isOtherDate = !isToday && !isYesterday;
+
+  // Kategori yang bisa dipilih: yang aktif dan jenisnya sama. Kategori yang sedang terpilih
+  // tetap ditampilkan walau sudah diarsipkan (sama seperti pilihan dompet di atas).
+  const categoryOptions = categories.filter(
+    (category) =>
+      category.type === type && (!category.isArchived || category.id === categoryId),
+  );
+
+  // Tebak kategori setiap kali catatan atau jenis berubah (selama user belum memilih sendiri).
+  // suggestCategory bersifat async (query database), jadi ada "cancelled": kalau user mengetik
+  // lagi sebelum hasil lama datang, hasil lama dibuang supaya tidak menimpa hasil yang lebih baru.
+  // (Mirip CancellationToken di C#.)
+  useEffect(() => {
+    if (isCategoryManual) return;
+    // Kategori hanya untuk pengeluaran/pemasukan (transfer & hutang menyusul di Tahap 7 & 9).
+    if (type !== "expense" && type !== "income") return;
+    let cancelled = false;
+    suggestCategory(note, type).then((suggested) => {
+      if (!cancelled) setCategoryId(suggested);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [note, type, isCategoryManual, suggestCategory]);
+
+  function handleTypeChange(newType: TransactionType) {
+    if (newType === type) return;
+    setType(newType);
+    // Kategori pengeluaran tidak berlaku untuk pemasukan (dan sebaliknya): kosongkan,
+    // lalu biarkan tebakan otomatis jalan lagi.
+    setCategoryId(null);
+    setIsCategoryManual(false);
+  }
 
   function openDatePicker() {
     // Membuka dialog kalender bawaan Android. Ini fungsi biasa (imperatif), bukan komponen:
@@ -95,6 +139,7 @@ export function TransactionForm({ initialValue, onSubmit, footer }: TransactionF
         amount,
         // Catatan kosong disimpan sebagai NULL (bukan string kosong) supaya "tidak ada" jelas.
         note: trimmedNote === "" ? null : trimmedNote,
+        categoryId,
         occurredAt: toDbDateTime(occurredAt),
       });
       router.back();
@@ -134,7 +179,7 @@ export function TransactionForm({ initialValue, onSubmit, footer }: TransactionF
                 styles.segmentItem,
                 selected && (option.value === "expense" ? styles.segmentExpense : styles.segmentIncome),
               ]}
-              onPress={() => setType(option.value)}
+              onPress={() => handleTypeChange(option.value)}
             >
               <Text style={[styles.segmentText, selected && styles.segmentTextSelected]}>
                 {option.label}
@@ -221,6 +266,32 @@ export function TransactionForm({ initialValue, onSubmit, footer }: TransactionF
         maxLength={MAX_NOTE_LENGTH}
       />
       <Text style={styles.hint}>Boleh dikosongkan.</Text>
+
+      {/* --- Kategori --- */}
+      <Text style={styles.label}>Kategori</Text>
+      <View style={styles.chipRow}>
+        {categoryOptions.map((category) => {
+          const selected = category.id === categoryId;
+          return (
+            <Pressable
+              key={category.id}
+              style={[styles.chip, selected && styles.chipSelected]}
+              onPress={() => {
+                // Tekan lagi kategori yang sedang terpilih = batalkan pilihan (tanpa kategori).
+                setCategoryId(selected ? null : category.id);
+                setIsCategoryManual(true);
+              }}
+            >
+              <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
+                {category.name}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Text style={styles.hint}>
+        {isCategoryManual ? "Dipilih manual." : "Ditebak otomatis dari catatan."}
+      </Text>
 
       {/* --- Tombol --- */}
       <Pressable

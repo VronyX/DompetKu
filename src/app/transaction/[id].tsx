@@ -41,6 +41,7 @@ export default function EditTransaction() {
         type: transaction.type,
         amount: transaction.amount,
         note: transaction.note,
+        categoryId: transaction.categoryId,
         occurredAt: transaction.occurredAt,
       }}
       onSubmit={(input) => updateTransaction(transactionId, input)}

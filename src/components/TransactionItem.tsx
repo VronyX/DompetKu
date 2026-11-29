@@ -19,10 +19,17 @@ type TransactionItemProps = {
   transaction: Transaction;
   // Nama dompet diberikan oleh halaman (diambil dari WalletsContext berdasarkan walletId).
   walletName: string;
+  // null = tanpa kategori (tidak ditampilkan).
+  categoryName: string | null;
   onPress?: () => void;
 };
 
-export function TransactionItem({ transaction, walletName, onPress }: TransactionItemProps) {
+export function TransactionItem({
+  transaction,
+  walletName,
+  categoryName,
+  onPress,
+}: TransactionItemProps) {
   const isIncoming = incomingTypes.includes(transaction.type);
   // amount di database selalu positif; tanda +/- hanya untuk tampilan.
   const signedAmount = isIncoming ? transaction.amount : -transaction.amount;
@@ -35,7 +42,9 @@ export function TransactionItem({ transaction, walletName, onPress }: Transactio
           {transaction.note ?? typeLabels[transaction.type]}
         </Text>
         <Text style={styles.subtitle} numberOfLines={1}>
-          {walletName} · {formatDateLabel(fromDbDateTime(transaction.occurredAt))}
+          {walletName}
+          {categoryName ? ` · ${categoryName}` : ""} ·{" "}
+          {formatDateLabel(fromDbDateTime(transaction.occurredAt))}
         </Text>
       </View>
       <Text style={[styles.amount, isIncoming ? styles.incoming : styles.outgoing]}>

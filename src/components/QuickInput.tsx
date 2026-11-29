@@ -1,0 +1,168 @@
+import { router } from "expo-router";
+import { useEffect, useState } from "react";
+import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+
+import { useCategories } from "@/context/CategoriesContext";
+import { useTransactions } from "@/context/TransactionsContext";
+import { useWallets } from "@/context/WalletsContext";
+import { toDbDateTime } from "@/lib/dates";
+import { formatRupiah } from "@/lib/formatRupiah";
+import { parseQuickInput } from "@/lib/quickInput";
+
+// Kotak "input cepat" di beranda: ketik "kopi 25rb bca", tekan Enter -> langsung tersimpan.
+// Kalau nominal atau dompet belum jelas, form lengkap dibuka dengan isian yang sudah terbaca.
+export function QuickInput() {
+  const { wallets } = useWallets();
+  const { categories, suggestCategory } = useCategories();
+  const { addTransaction } = useTransactions();
+
+  const [text, setText] = useState("");
+  const [previewCategoryId, setPreviewCategoryId] = useState<number | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+
+  const activeWallets = wallets.filter((wallet) => !wallet.isArchived);
+
+  // Hasil parsing dihitung ulang setiap render dari `text` (derived value, bukan state),
+  // jadi selalu sinkron dengan apa yang diketik.
+  const parsed = parseQuickInput(text, activeWallets);
+  // Dompet tidak disebut + dompet aktif cuma satu -> pakai dompet itu (sama seperti di form).
+  const walletId = parsed.walletId ?? (activeWallets.length === 1 ? activeWallets[0].id : null);
+  const walletName = activeWallets.find((wallet) => wallet.id === walletId)?.name;
+  const categoryName = categories.find((category) => category.id === previewCategoryId)?.name;
+  const isComplete = parsed.amount !== null && walletId !== null;
+
+  // Pratinjau kategori. Polanya sama dengan di TransactionForm (async + cancelled).
+  useEffect(() => {
+    let cancelled = false;
+    suggestCategory(parsed.note, parsed.type).then((suggested) => {
+      if (!cancelled) setPreviewCategoryId(suggested);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [parsed.note, parsed.type, suggestCategory]);
+
+  async function handleSubmit() {
+    if (text.trim() === "" || isSaving) return;
+
+    // Ditulis dengan pengecekan null langsung (bukan `!isComplete`) supaya TypeScript tahu
+    // di bawahnya amount & walletId pasti bukan null (type narrowing).
+    if (parsed.amount === null || walletId === null) {
+      // Belum lengkap: buka form lengkap. Params harus string.
+      router.push({
+        pathname: "/add-transaction",
+        params: {
+          type: parsed.type,
+          amount: parsed.amount?.toString() ?? "",
+          walletId: walletId?.toString() ?? "",
+          note: parsed.note ?? "",
+        },
+      });
+      setText("");
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      await addTransaction({
+        walletId,
+        type: parsed.type,
+        amount: parsed.amount,
+        note: parsed.note,
+        // Ditebak ulang saat menyimpan (bukan memakai pratinjau), supaya pasti hasil terbaru.
+        categoryId: await suggestCategory(parsed.note, parsed.type),
+        occurredAt: toDbDateTime(new Date()),
+      });
+      setText("");
+    } catch (error) {
+      console.error(error);
+      Alert.alert("Gagal menyimpan", "Transaksi tidak bisa disimpan. Coba lagi.");
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  // Teks pratinjau, mis. "Pengeluaran · Rp25.000 · BCA · Makan & Minum"
+  const previewParts = [
+    parsed.type === "income" ? "Pemasukan" : "Pengeluaran",
+    parsed.amount !== null ? formatRupiah(parsed.amount) : "nominal?",
+    walletName ?? "dompet?",
+  ];
+  if (categoryName) previewParts.push(categoryName);
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.row}>
+        <TextInput
+          style={styles.input}
+          value={text}
+          onChangeText={setText}
+          placeholder="kopi 25rb bca  ·  +gaji 8jt bca"
+          placeholderTextColor="#9CA3AF"
+          // Tombol Enter di keyboard jadi "kirim"; menekannya memanggil onSubmitEditing.
+          returnKeyType="send"
+          onSubmitEditing={handleSubmit}
+          // Keyboard tetap terbuka setelah kirim, supaya bisa langsung catat transaksi berikutnya.
+          submitBehavior="submit"
+          autoCapitalize="none"
+          editable={!isSaving}
+        />
+        <Pressable
+          style={({ pressed }) => [styles.button, (pressed || isSaving) && styles.pressed]}
+          onPress={handleSubmit}
+          disabled={isSaving}
+        >
+          <Text style={styles.buttonText}>{isComplete || text === "" ? "Catat" : "Detail"}</Text>
+        </Pressable>
+      </View>
+
+      {text.trim() !== "" && (
+        <Text style={styles.preview} numberOfLines={2}>
+          {previewParts.join(" · ")}
+          {parsed.note ? ` · "${parsed.note}"` : ""}
+          {!isComplete && "\nBelum lengkap: tekan Detail untuk melengkapi di form."}
+        </Text>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    marginBottom: 16,
+  },
+  row: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  input: {
+    flex: 1,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#D1D5DB",
+    backgroundColor: "#FFFFFF",
+    fontSize: 16,
+    color: "#111827",
+  },
+  button: {
+    justifyContent: "center",
+    paddingHorizontal: 16,
+    borderRadius: 10,
+    backgroundColor: "#208AEF",
+  },
+  pressed: {
+    opacity: 0.7,
+  },
+  buttonText: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: "#FFFFFF",
+  },
+  preview: {
+    marginTop: 6,
+    fontSize: 13,
+    color: "#374151",
+  },
+});

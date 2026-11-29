@@ -1,8 +1,10 @@
 import { router } from "expo-router";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
+import { QuickInput } from "@/components/QuickInput";
 import { TransactionItem } from "@/components/TransactionItem";
 import { WalletCard } from "@/components/WalletCard";
+import { useCategories } from "@/context/CategoriesContext";
 import { useTransactions } from "@/context/TransactionsContext";
 import { useWallets } from "@/context/WalletsContext";
 import { formatRupiah } from "@/lib/formatRupiah";
@@ -10,6 +12,7 @@ import { formatRupiah } from "@/lib/formatRupiah";
 export default function Index() {
   const { wallets: allWallets, isLoading: isLoadingWallets } = useWallets();
   const { transactions, isLoading: isLoadingTransactions } = useTransactions();
+  const { categories, isLoading: isLoadingCategories } = useCategories();
 
   // Dompet yang diarsipkan (dihapus) tidak ditampilkan.
   const wallets = allWallets.filter((wallet) => !wallet.isArchived);
@@ -23,7 +26,13 @@ export default function Index() {
     return allWallets.find((wallet) => wallet.id === walletId)?.name ?? "?";
   }
 
-  if (isLoadingWallets || isLoadingTransactions) {
+  // Sama seperti nama dompet: dicari dari daftar kategori. null = tanpa kategori.
+  function getCategoryName(categoryId: number | null): string | null {
+    if (categoryId === null) return null;
+    return categories.find((category) => category.id === categoryId)?.name ?? null;
+  }
+
+  if (isLoadingWallets || isLoadingTransactions || isLoadingCategories) {
     return (
       <View style={[styles.screen, styles.center]}>
         <ActivityIndicator size="large" color="#208AEF" />
@@ -45,6 +54,7 @@ export default function Index() {
           <TransactionItem
             transaction={item}
             walletName={getWalletName(item.walletId)}
+            categoryName={getCategoryName(item.categoryId)}
             onPress={() =>
               router.push({ pathname: "/transaction/[id]", params: { id: item.id } })
             }
@@ -57,6 +67,9 @@ export default function Index() {
               <Text style={styles.summaryLabel}>Total Saldo</Text>
               <Text style={styles.summaryAmount}>{formatRupiah(totalBalance)}</Text>
             </View>
+
+            {/* Input cepat hanya muncul kalau sudah ada dompet. */}
+            {wallets.length > 0 && <QuickInput />}
 
             {wallets.length === 0 ? (
               <Text style={styles.emptyText}>

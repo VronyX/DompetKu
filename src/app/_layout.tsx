@@ -2,6 +2,7 @@ import { router, Stack } from "expo-router";
 import { SQLiteProvider } from "expo-sqlite";
 import { Pressable, StyleSheet, Text } from "react-native";
 
+import { CategoriesProvider } from "@/context/CategoriesContext";
 import { TransactionsProvider } from "@/context/TransactionsContext";
 import { WalletsProvider } from "@/context/WalletsContext";
 import { migrateDbIfNeeded } from "@/db/migrations";
@@ -14,45 +15,48 @@ export default function RootLayout() {
     // SEBELUM anak-anaknya tampil. Jadi di dalamnya, tabel dijamin sudah ada.
     <SQLiteProvider databaseName="dompetku.db" onInit={migrateDbIfNeeded}>
       {/* Urutan penting: WalletsProvider butuh database; TransactionsProvider butuh
-          WalletsProvider (untuk memuat ulang saldo setelah transaksi berubah). */}
-      <WalletsProvider>
-        <TransactionsProvider>
-          <Stack>
-            <Stack.Screen
-              name="index"
-              options={{
-                title: "Dompetku",
-                // Tombol di kanan header. headerRight = fungsi yang mengembalikan komponen.
-                headerRight: () => (
-                  <Pressable onPress={() => router.push("/add-wallet")} hitSlop={8}>
-                    <Text style={styles.headerButton}>+ Dompet</Text>
-                  </Pressable>
-                ),
-              }}
-            />
-            <Stack.Screen
-              name="add-wallet"
-              options={{
-                title: "Tambah Dompet",
-                // "modal" = halaman muncul dari bawah, cocok untuk form singkat.
-                presentation: "modal",
-              }}
-            />
-            <Stack.Screen
-              name="wallet/[id]"
-              options={{ title: "Ubah Dompet", presentation: "modal" }}
-            />
-            <Stack.Screen
-              name="add-transaction"
-              options={{ title: "Tambah Transaksi", presentation: "modal" }}
-            />
-            <Stack.Screen
-              name="transaction/[id]"
-              options={{ title: "Ubah Transaksi", presentation: "modal" }}
-            />
-          </Stack>
-        </TransactionsProvider>
-      </WalletsProvider>
+          WalletsProvider (untuk memuat ulang saldo setelah transaksi berubah).
+          CategoriesProvider hanya butuh database, jadi boleh di luar keduanya. */}
+      <CategoriesProvider>
+        <WalletsProvider>
+          <TransactionsProvider>
+            <Stack>
+              <Stack.Screen
+                name="index"
+                options={{
+                  title: "Dompetku",
+                  // Tombol di kanan header. headerRight = fungsi yang mengembalikan komponen.
+                  headerRight: () => (
+                    <Pressable onPress={() => router.push("/add-wallet")} hitSlop={8}>
+                      <Text style={styles.headerButton}>+ Dompet</Text>
+                    </Pressable>
+                  ),
+                }}
+              />
+              <Stack.Screen
+                name="add-wallet"
+                options={{
+                  title: "Tambah Dompet",
+                  // "modal" = halaman muncul dari bawah, cocok untuk form singkat.
+                  presentation: "modal",
+                }}
+              />
+              <Stack.Screen
+                name="wallet/[id]"
+                options={{ title: "Ubah Dompet", presentation: "modal" }}
+              />
+              <Stack.Screen
+                name="add-transaction"
+                options={{ title: "Tambah Transaksi", presentation: "modal" }}
+              />
+              <Stack.Screen
+                name="transaction/[id]"
+                options={{ title: "Ubah Transaksi", presentation: "modal" }}
+              />
+            </Stack>
+          </TransactionsProvider>
+        </WalletsProvider>
+      </CategoriesProvider>
     </SQLiteProvider>
   );
 }

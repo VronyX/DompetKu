@@ -24,6 +24,7 @@ yang nomornya > `user_version` dijalankan berurutan, masing-masing dalam satu tr
 | ----- | --- |
 | 1 | Tabel `wallets` + unique index nama dompet aktif |
 | 2 | Tabel `transactions` + index `wallet_id`, `to_wallet_id`, `occurred_at` |
+| 3 | Tabel `categories` + seed kategori bawaan; kolom `transactions.category_id` + index |
 
 Setiap kali koneksi dibuka juga dijalankan: `PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;`
 
@@ -59,6 +60,7 @@ Setiap uang masuk/keluar/pindah. Tahap 5 baru memakai `expense` dan `income` di 
 | `type` | TEXT | NOT NULL, CHECK in (`expense`, `income`, `transfer`, `debt_out`, `debt_in`) | |
 | `amount` | INTEGER | NOT NULL, CHECK `> 0` | Rupiah, selalu positif. Arah uang ditentukan `type` |
 | `note` | TEXT | boleh NULL | Catatan. Kosong disimpan NULL |
+| `category_id` | INTEGER | FK `categories(id)` ON DELETE RESTRICT, boleh NULL | Ditambahkan di migrasi 3. NULL = tanpa kategori (transaksi lama, atau transfer/hutang) |
 | `occurred_at` | TEXT | NOT NULL | Kapan transaksi terjadi (UTC, `YYYY-MM-DD HH:MM:SS`), dipilih user |
 | `status` | TEXT | NOT NULL, default `confirmed`, CHECK in (`confirmed`, `draft`) | `draft` = dari notifikasi, belum dihitung |
 | `is_archived` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | 1 = dihapus |
@@ -71,9 +73,44 @@ Constraint tabel:
 - `CHECK (to_wallet_id IS NULL OR to_wallet_id <> wallet_id)`: tidak bisa transfer ke dompet yang sama.
 
 Index: `idx_transactions_wallet` (`wallet_id`), `idx_transactions_to_wallet` (`to_wallet_id`),
-`idx_transactions_occurred_at` (`occurred_at`).
+`idx_transactions_occurred_at` (`occurred_at`), `idx_transactions_category` (`category_id`).
 
 Rencana: kolom `debt_id` (FK ke tabel `debts`) ditambahkan lewat migrasi baru di Tahap 9.
+
+## Tabel `categories`
+
+Kategori pengeluaran & pemasukan (Tahap 6). Transfer dan hutang tidak berkategori.
+
+| Kolom | Tipe | Aturan | Keterangan |
+| ----- | ---- | ------ | ---------- |
+| `id` | INTEGER | PK, AUTOINCREMENT | |
+| `name` | TEXT | NOT NULL | |
+| `type` | TEXT | NOT NULL, CHECK in (`expense`, `income`) | |
+| `is_archived` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | 1 = dihapus |
+| `created_at` | TEXT | NOT NULL, default `datetime('now')` | |
+| `updated_at` | TEXT | NOT NULL, default `datetime('now')` | |
+
+Index:
+
+- `idx_categories_active_name`: UNIQUE pada (`type`, `name COLLATE NOCASE`) **WHERE `is_archived = 0`**.
+  "Lainnya" boleh ada di pengeluaran dan pemasukan sekaligus.
+
+Seed (migrasi 3):
+
+- Pengeluaran: Makan & Minum, Transportasi, Belanja, Tagihan, Hiburan, Kesehatan, Pendidikan, Lainnya
+- Pemasukan: Gaji, Bonus, Lainnya
+
+Kamus kata kunci di `src/lib/categorize.ts` merujuk ke **nama** kategori ini.
+Kalau nanti ada fitur ganti nama kategori, kamus itu perlu dipindah ke database.
+
+### Tebak kategori otomatis
+
+Urutan (`suggestCategory` di `src/context/CategoriesContext.tsx`):
+
+1. **Riwayat**: `category_id` transaksi terbaru (belum diarsipkan, kategorinya masih aktif)
+   dengan `type` sama dan `note` sama persis (`COLLATE NOCASE`). Lihat `findCategoryIdFromHistory()`.
+2. **Kata kunci**: kata di catatan dicocokkan dengan kamus (`guessCategoryByKeyword()`).
+3. **"Lainnya"** sesuai jenis. Catatan kosong → NULL.
 
 ## Perhitungan saldo
 

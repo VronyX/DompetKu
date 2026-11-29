@@ -10,6 +10,7 @@ export type TransactionInput = {
   type: TransactionType;
   amount: number;
   note: string | null;
+  categoryId: number | null;
   occurredAt: string; // format database, lihat toDbDateTime()
 };
 
@@ -20,6 +21,7 @@ type TransactionRow = {
   type: TransactionType;
   amount: number;
   note: string | null;
+  category_id: number | null;
   occurred_at: string;
   status: TransactionStatus;
   is_archived: number;
@@ -33,6 +35,7 @@ function toTransaction(row: TransactionRow): Transaction {
     type: row.type,
     amount: row.amount,
     note: row.note,
+    categoryId: row.category_id,
     occurredAt: row.occurred_at,
     status: row.status,
     isArchived: row.is_archived === 1,
@@ -46,7 +49,7 @@ const RECENT_LIMIT = 50;
 // "id DESC" sebagai pengurut kedua: kalau waktunya sama persis, yang dicatat terakhir di atas.
 export async function getRecentTransactions(db: SQLiteDatabase): Promise<Transaction[]> {
   const rows = await db.getAllAsync<TransactionRow>(
-    `SELECT id, wallet_id, to_wallet_id, type, amount, note, occurred_at, status, is_archived
+    `SELECT id, wallet_id, to_wallet_id, type, amount, note, category_id, occurred_at, status, is_archived
      FROM transactions
      WHERE is_archived = 0
      ORDER BY occurred_at DESC, id DESC
@@ -62,12 +65,13 @@ export async function insertTransaction(
   input: TransactionInput,
 ): Promise<number> {
   const result = await db.runAsync(
-    `INSERT INTO transactions (wallet_id, type, amount, note, occurred_at)
-     VALUES (?, ?, ?, ?, ?)`,
+    `INSERT INTO transactions (wallet_id, type, amount, note, category_id, occurred_at)
+     VALUES (?, ?, ?, ?, ?, ?)`,
     input.walletId,
     input.type,
     input.amount,
     input.note,
+    input.categoryId,
     input.occurredAt,
   );
   return result.lastInsertRowId;
@@ -81,12 +85,14 @@ export async function updateTransaction(
 ): Promise<void> {
   await db.runAsync(
     `UPDATE transactions
-     SET wallet_id = ?, type = ?, amount = ?, note = ?, occurred_at = ?, updated_at = datetime('now')
+     SET wallet_id = ?, type = ?, amount = ?, note = ?, category_id = ?, occurred_at = ?,
+         updated_at = datetime('now')
      WHERE id = ?`,
     input.walletId,
     input.type,
     input.amount,
     input.note,
+    input.categoryId,
     input.occurredAt,
     id,
   );

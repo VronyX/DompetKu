@@ -60,6 +60,46 @@ const migrations: string[] = [
   CREATE INDEX idx_transactions_to_wallet   ON transactions (to_wallet_id);
   CREATE INDEX idx_transactions_occurred_at ON transactions (occurred_at);
   `,
+
+  // 3: tabel kategori + kolom category_id di transaksi (Tahap 6)
+  `
+  CREATE TABLE categories (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    name        TEXT    NOT NULL,
+    type        TEXT    NOT NULL CHECK (type IN ('expense', 'income')),
+    is_archived INTEGER NOT NULL DEFAULT 0 CHECK (is_archived IN (0, 1)),
+    created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
+    updated_at  TEXT    NOT NULL DEFAULT (datetime('now'))
+  );
+
+  -- Nama kategori aktif tidak boleh kembar DALAM jenis yang sama.
+  -- "Lainnya" boleh ada di pengeluaran dan di pemasukan sekaligus.
+  CREATE UNIQUE INDEX idx_categories_active_name
+    ON categories (type, name COLLATE NOCASE)
+    WHERE is_archived = 0;
+
+  -- Kategori bawaan (seed data, mirip HasData() di EF Core).
+  -- Kamus kata kunci di src/lib/categorize.ts merujuk ke nama-nama ini.
+  INSERT INTO categories (name, type) VALUES
+    ('Makan & Minum', 'expense'),
+    ('Transportasi',  'expense'),
+    ('Belanja',       'expense'),
+    ('Tagihan',       'expense'),
+    ('Hiburan',       'expense'),
+    ('Kesehatan',     'expense'),
+    ('Pendidikan',    'expense'),
+    ('Lainnya',       'expense'),
+    ('Gaji',          'income'),
+    ('Bonus',         'income'),
+    ('Lainnya',       'income');
+
+  -- Kolom baru di tabel lama. ADD COLUMN aman: baris lama otomatis berisi NULL ("tanpa kategori").
+  -- (SQLite mengizinkan REFERENCES di ADD COLUMN asalkan default-nya NULL.)
+  ALTER TABLE transactions
+    ADD COLUMN category_id INTEGER REFERENCES categories (id) ON DELETE RESTRICT;
+
+  CREATE INDEX idx_transactions_category ON transactions (category_id);
+  `,
 ];
 
 // Dipanggil oleh <SQLiteProvider onInit={...}> setiap kali aplikasi dibuka,

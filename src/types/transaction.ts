@@ -15,6 +15,8 @@ export type Transaction = {
   // Rupiah, INTEGER, selalu positif.
   amount: number;
   note: string | null;
+  // null = tanpa kategori (transaksi lama sebelum Tahap 6, atau transfer/hutang).
+  categoryId: number | null;
   // Format database: "YYYY-MM-DD HH:MM:SS" (UTC). Ubah ke Date dengan fromDbDateTime().
   occurredAt: string;
   status: TransactionStatus;
