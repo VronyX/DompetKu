@@ -11,6 +11,8 @@ type WalletsContextValue = {
   addWallet: (input: WalletInput) => Promise<void>;
   updateWallet: (id: number, input: WalletInput) => Promise<void>;
   archiveWallet: (id: number) => Promise<void>;
+  // Dipanggil TransactionsContext setelah transaksi berubah, karena saldo ikut berubah.
+  reloadWallets: () => Promise<void>;
 };
 
 // Context = "wadah" data bersama. Halaman mana pun di dalam Provider bisa membacanya,
@@ -55,7 +57,14 @@ export function WalletsProvider({ children }: { children: ReactNode }) {
 
   return (
     <WalletsContext.Provider
-      value={{ wallets, isLoading, addWallet, updateWallet, archiveWallet }}
+      value={{
+        wallets,
+        isLoading,
+        addWallet,
+        updateWallet,
+        archiveWallet,
+        reloadWallets: reload,
+      }}
     >
       {children}
     </WalletsContext.Provider>

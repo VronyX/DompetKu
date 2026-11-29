@@ -5,8 +5,9 @@ import type { Wallet, WalletType } from "@/types/wallet";
 // Semua query untuk tabel `wallets` dikumpulkan di file ini.
 // Mirip "Repository" di .NET: halaman tidak menulis SQL sendiri, cukup panggil fungsi di sini.
 
-// Data yang dibutuhkan untuk membuat / mengubah dompet (id & isArchived diatur oleh sistem).
-export type WalletInput = Omit<Wallet, "id" | "isArchived">;
+// Data yang dibutuhkan untuk membuat / mengubah dompet
+// (id & isArchived diatur oleh sistem, balance dihitung dari transaksi).
+export type WalletInput = Omit<Wallet, "id" | "isArchived" | "balance">;
 
 // Bentuk baris persis seperti di SQLite: nama kolom snake_case, boolean disimpan sebagai 0/1.
 type WalletRow = {
@@ -15,6 +16,7 @@ type WalletRow = {
   type: WalletType;
   initial_balance: number;
   is_archived: number;
+  balance: number; // kolom hasil hitungan (alias "AS balance"), bukan kolom tabel
 };
 
 // Baris database -> objek TypeScript yang dipakai di UI (camelCase, boolean asli).
@@ -24,14 +26,42 @@ function toWallet(row: WalletRow): Wallet {
     name: row.name,
     type: row.type,
     initialBalance: row.initial_balance,
+    balance: row.balance,
     isArchived: row.is_archived === 1,
   };
 }
 
-// READ: semua dompet (termasuk yang diarsipkan; halaman yang memilih mau tampil yang mana).
+// READ: semua dompet (termasuk yang diarsipkan; halaman yang memilih mau tampil yang mana),
+// LENGKAP dengan saldo saat ini yang dihitung SQLite.
+//
+// Saldo = initial_balance + total efek semua transaksi dompet ini.
+// Efek tiap transaksi ditentukan oleh CASE (mirip switch di C#):
+//   income, debt_in            -> uang masuk  (+amount)
+//   expense, debt_out          -> uang keluar (-amount)
+//   transfer, dompet ini asal  -> uang keluar (-amount)
+//   transfer, dompet ini tujuan-> uang masuk  (+amount)
+// Hanya transaksi confirmed & belum diarsipkan yang dihitung.
+// COALESCE(..., 0): kalau dompet belum punya transaksi, SUM menghasilkan NULL -> diganti 0.
 export async function getAllWallets(db: SQLiteDatabase): Promise<Wallet[]> {
   const rows = await db.getAllAsync<WalletRow>(
-    "SELECT id, name, type, initial_balance, is_archived FROM wallets ORDER BY id",
+    `SELECT
+       w.id, w.name, w.type, w.initial_balance, w.is_archived,
+       w.initial_balance + COALESCE((
+         SELECT SUM(
+           CASE
+             WHEN t.type = 'transfer' AND t.to_wallet_id = w.id THEN  t.amount
+             WHEN t.type IN ('income', 'debt_in')               THEN  t.amount
+             WHEN t.type IN ('expense', 'debt_out', 'transfer') THEN -t.amount
+             ELSE 0
+           END
+         )
+         FROM transactions t
+         WHERE (t.wallet_id = w.id OR t.to_wallet_id = w.id)
+           AND t.status = 'confirmed'
+           AND t.is_archived = 0
+       ), 0) AS balance
+     FROM wallets w
+     ORDER BY w.id`,
   );
   return rows.map(toWallet);
 }

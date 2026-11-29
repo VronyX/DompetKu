@@ -1,0 +1,101 @@
+import type { SQLiteDatabase } from "expo-sqlite";
+
+import type { Transaction, TransactionStatus, TransactionType } from "@/types/transaction";
+
+// Semua query untuk tabel `transactions` (pola "Repository", sama seperti src/db/wallets.ts).
+
+// Data yang diisi lewat form. Kolom lain (status, to_wallet_id, dll.) diatur oleh sistem.
+export type TransactionInput = {
+  walletId: number;
+  type: TransactionType;
+  amount: number;
+  note: string | null;
+  occurredAt: string; // format database, lihat toDbDateTime()
+};
+
+type TransactionRow = {
+  id: number;
+  wallet_id: number;
+  to_wallet_id: number | null;
+  type: TransactionType;
+  amount: number;
+  note: string | null;
+  occurred_at: string;
+  status: TransactionStatus;
+  is_archived: number;
+};
+
+function toTransaction(row: TransactionRow): Transaction {
+  return {
+    id: row.id,
+    walletId: row.wallet_id,
+    toWalletId: row.to_wallet_id,
+    type: row.type,
+    amount: row.amount,
+    note: row.note,
+    occurredAt: row.occurred_at,
+    status: row.status,
+    isArchived: row.is_archived === 1,
+  };
+}
+
+// Jumlah transaksi yang dimuat ke layar beranda. Nanti (laporan/riwayat) bisa ditambah filter per bulan.
+const RECENT_LIMIT = 50;
+
+// READ: transaksi terbaru yang belum dihapus, paling baru di atas.
+// "id DESC" sebagai pengurut kedua: kalau waktunya sama persis, yang dicatat terakhir di atas.
+export async function getRecentTransactions(db: SQLiteDatabase): Promise<Transaction[]> {
+  const rows = await db.getAllAsync<TransactionRow>(
+    `SELECT id, wallet_id, to_wallet_id, type, amount, note, occurred_at, status, is_archived
+     FROM transactions
+     WHERE is_archived = 0
+     ORDER BY occurred_at DESC, id DESC
+     LIMIT ?`,
+    RECENT_LIMIT,
+  );
+  return rows.map(toTransaction);
+}
+
+// CREATE
+export async function insertTransaction(
+  db: SQLiteDatabase,
+  input: TransactionInput,
+): Promise<number> {
+  const result = await db.runAsync(
+    `INSERT INTO transactions (wallet_id, type, amount, note, occurred_at)
+     VALUES (?, ?, ?, ?, ?)`,
+    input.walletId,
+    input.type,
+    input.amount,
+    input.note,
+    input.occurredAt,
+  );
+  return result.lastInsertRowId;
+}
+
+// UPDATE
+export async function updateTransaction(
+  db: SQLiteDatabase,
+  id: number,
+  input: TransactionInput,
+): Promise<void> {
+  await db.runAsync(
+    `UPDATE transactions
+     SET wallet_id = ?, type = ?, amount = ?, note = ?, occurred_at = ?, updated_at = datetime('now')
+     WHERE id = ?`,
+    input.walletId,
+    input.type,
+    input.amount,
+    input.note,
+    input.occurredAt,
+    id,
+  );
+}
+
+// DELETE = ARSIP. Transaksi yang diarsipkan tidak lagi dihitung ke saldo.
+export async function archiveTransaction(db: SQLiteDatabase, id: number): Promise<void> {
+  await db.runAsync(
+    "UPDATE transactions SET is_archived = 1, updated_at = datetime('now') WHERE id = ?",
+    id,
+  );
+}

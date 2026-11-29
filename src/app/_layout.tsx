@@ -1,6 +1,8 @@
-import { Stack } from "expo-router";
+import { router, Stack } from "expo-router";
 import { SQLiteProvider } from "expo-sqlite";
+import { Pressable, StyleSheet, Text } from "react-native";
 
+import { TransactionsProvider } from "@/context/TransactionsContext";
 import { WalletsProvider } from "@/context/WalletsContext";
 import { migrateDbIfNeeded } from "@/db/migrations";
 
@@ -11,24 +13,54 @@ export default function RootLayout() {
     // SQLiteProvider membuka file "dompetku.db" di HP, lalu menjalankan migrasi (onInit)
     // SEBELUM anak-anaknya tampil. Jadi di dalamnya, tabel dijamin sudah ada.
     <SQLiteProvider databaseName="dompetku.db" onInit={migrateDbIfNeeded}>
-      {/* WalletsProvider di DALAM SQLiteProvider, karena ia butuh database (useSQLiteContext). */}
+      {/* Urutan penting: WalletsProvider butuh database; TransactionsProvider butuh
+          WalletsProvider (untuk memuat ulang saldo setelah transaksi berubah). */}
       <WalletsProvider>
-        <Stack>
-          <Stack.Screen name="index" options={{ title: "Dompetku" }} />
-          <Stack.Screen
-            name="add-wallet"
-            options={{
-              title: "Tambah Dompet",
-              // "modal" = halaman muncul dari bawah, cocok untuk form singkat.
-              presentation: "modal",
-            }}
-          />
-          <Stack.Screen
-            name="wallet/[id]"
-            options={{ title: "Ubah Dompet", presentation: "modal" }}
-          />
-        </Stack>
+        <TransactionsProvider>
+          <Stack>
+            <Stack.Screen
+              name="index"
+              options={{
+                title: "Dompetku",
+                // Tombol di kanan header. headerRight = fungsi yang mengembalikan komponen.
+                headerRight: () => (
+                  <Pressable onPress={() => router.push("/add-wallet")} hitSlop={8}>
+                    <Text style={styles.headerButton}>+ Dompet</Text>
+                  </Pressable>
+                ),
+              }}
+            />
+            <Stack.Screen
+              name="add-wallet"
+              options={{
+                title: "Tambah Dompet",
+                // "modal" = halaman muncul dari bawah, cocok untuk form singkat.
+                presentation: "modal",
+              }}
+            />
+            <Stack.Screen
+              name="wallet/[id]"
+              options={{ title: "Ubah Dompet", presentation: "modal" }}
+            />
+            <Stack.Screen
+              name="add-transaction"
+              options={{ title: "Tambah Transaksi", presentation: "modal" }}
+            />
+            <Stack.Screen
+              name="transaction/[id]"
+              options={{ title: "Ubah Transaksi", presentation: "modal" }}
+            />
+          </Stack>
+        </TransactionsProvider>
       </WalletsProvider>
     </SQLiteProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  headerButton: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: "#208AEF",
+  },
+});

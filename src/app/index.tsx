@@ -1,19 +1,29 @@
 import { router } from "expo-router";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
+import { TransactionItem } from "@/components/TransactionItem";
 import { WalletCard } from "@/components/WalletCard";
+import { useTransactions } from "@/context/TransactionsContext";
 import { useWallets } from "@/context/WalletsContext";
 import { formatRupiah } from "@/lib/formatRupiah";
 
 export default function Index() {
-  // Data diambil dari Context (yang membacanya dari SQLite).
-  // Saat dompet ditambah/diubah, halaman ini otomatis render ulang.
-  const { wallets: allWallets, isLoading } = useWallets();
+  const { wallets: allWallets, isLoading: isLoadingWallets } = useWallets();
+  const { transactions, isLoading: isLoadingTransactions } = useTransactions();
+
   // Dompet yang diarsipkan (dihapus) tidak ditampilkan.
   const wallets = allWallets.filter((wallet) => !wallet.isArchived);
-  const totalBalance = wallets.reduce((sum, wallet) => sum + wallet.initialBalance, 0);
+  // Tahap 5: pakai saldo hasil hitungan SQL, bukan saldo awal lagi.
+  const totalBalance = wallets.reduce((sum, wallet) => sum + wallet.balance, 0);
 
-  if (isLoading) {
+  // Nama dompet dicari dari daftar dompet (termasuk yang diarsipkan, karena transaksi lama
+  // bisa merujuk dompet yang sudah dihapus). Dengan begini, kalau dompet diganti namanya,
+  // daftar transaksi langsung ikut berubah tanpa perlu memuat ulang transaksi.
+  function getWalletName(walletId: number): string {
+    return allWallets.find((wallet) => wallet.id === walletId)?.name ?? "?";
+  }
+
+  if (isLoadingWallets || isLoadingTransactions) {
     return (
       <View style={[styles.screen, styles.center]}>
         <ActivityIndicator size="large" color="#208AEF" />
@@ -23,40 +33,64 @@ export default function Index() {
 
   return (
     <View style={styles.screen}>
+      {/* Satu FlatList untuk seluruh halaman, supaya semuanya ikut ter-scroll bersama.
+          Item list = transaksi; ringkasan & kartu dompet ditaruh di ListHeaderComponent.
+          (Dompet hanya sedikit, jadi cukup di-.map() biasa di dalam header.) */}
       <FlatList
         contentContainerStyle={styles.content}
         contentInsetAdjustmentBehavior="automatic"
-        data={wallets}
-        keyExtractor={(wallet) => wallet.id.toString()}
+        data={transactions}
+        keyExtractor={(transaction) => transaction.id.toString()}
         renderItem={({ item }) => (
-          <WalletCard
-            wallet={item}
-            // Buka halaman ubah, mis. /wallet/3. Parameter dikirim lewat `params`.
-            onPress={() => router.push({ pathname: "/wallet/[id]", params: { id: item.id } })}
+          <TransactionItem
+            transaction={item}
+            walletName={getWalletName(item.walletId)}
+            onPress={() =>
+              router.push({ pathname: "/transaction/[id]", params: { id: item.id } })
+            }
           />
         )}
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
-        // Ditampilkan kalau `data` kosong (mis. pertama kali aplikasi dipasang).
+        ItemSeparatorComponent={() => <View style={styles.rowSeparator} />}
+        ListHeaderComponent={
+          <View>
+            <View style={styles.summary}>
+              <Text style={styles.summaryLabel}>Total Saldo</Text>
+              <Text style={styles.summaryAmount}>{formatRupiah(totalBalance)}</Text>
+            </View>
+
+            {wallets.length === 0 ? (
+              <Text style={styles.emptyText}>
+                Belum ada dompet. Tekan &quot;+ Dompet&quot; di kanan atas untuk mulai.
+              </Text>
+            ) : (
+              <View style={styles.walletList}>
+                {wallets.map((wallet) => (
+                  <WalletCard
+                    key={wallet.id}
+                    wallet={wallet}
+                    onPress={() =>
+                      router.push({ pathname: "/wallet/[id]", params: { id: wallet.id } })
+                    }
+                  />
+                ))}
+              </View>
+            )}
+
+            <Text style={styles.sectionTitle}>Transaksi Terbaru</Text>
+          </View>
+        }
         ListEmptyComponent={
           <Text style={styles.emptyText}>
-            Belum ada dompet. Tekan &quot;+ Tambah Dompet&quot; untuk mulai.
+            Belum ada transaksi. Tekan &quot;+ Transaksi&quot; untuk mencatat.
           </Text>
-        }
-        ListHeaderComponent={
-          <View style={styles.summary}>
-            <Text style={styles.summaryLabel}>Total Saldo</Text>
-            <Text style={styles.summaryAmount}>{formatRupiah(totalBalance)}</Text>
-          </View>
         }
       />
 
-      {/* router.push() = pindah halaman dari kode (seperti navigate("/...") di React Router).
-          Halaman baru ditumpuk di atas, jadi tombol back akan kembali ke sini. */}
       <Pressable
         style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}
-        onPress={() => router.push("/add-wallet")}
+        onPress={() => router.push("/add-transaction")}
       >
-        <Text style={styles.fabText}>+ Tambah Dompet</Text>
+        <Text style={styles.fabText}>+ Transaksi</Text>
       </Pressable>
     </View>
   );
@@ -72,17 +106,28 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   emptyText: {
-    marginTop: 24,
+    marginTop: 16,
     textAlign: "center",
     fontSize: 15,
     color: "#6B7280",
   },
   content: {
     padding: 16,
-    paddingBottom: 96, // ruang supaya kartu terakhir tidak tertutup tombol
+    paddingBottom: 96, // ruang supaya item terakhir tidak tertutup tombol
   },
-  separator: {
-    height: 12,
+  walletList: {
+    gap: 12, // jarak antar kartu dompet
+  },
+  rowSeparator: {
+    height: 1,
+    backgroundColor: "#E5E7EB",
+  },
+  sectionTitle: {
+    marginTop: 24,
+    marginBottom: 8,
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#111827",
   },
   summary: {
     marginBottom: 16,
@@ -100,7 +145,6 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: "#FFFFFF",
   },
-  // Tombol melayang (floating action button) di pojok kanan bawah.
   fab: {
     position: "absolute",
     right: 16,
@@ -109,7 +153,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     borderRadius: 28,
     backgroundColor: "#208AEF",
-    elevation: 4, // bayangan di Android
+    elevation: 4,
   },
   fabPressed: {
     opacity: 0.7,

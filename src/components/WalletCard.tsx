@@ -18,8 +18,8 @@ type WalletCardProps = {
 };
 
 export function WalletCard({ wallet, onPress }: WalletCardProps) {
-  // Tahap 1 belum ada transaksi, jadi saldo = saldo awal.
-  const balance = wallet.initialBalance;
+  // Saldo saat ini, dihitung oleh SQL dari saldo awal + transaksi (lihat getAllWallets).
+  const balance = wallet.balance;
 
   return (
     // Pressable = elemen yang bisa ditekan (seperti <button>/onClick di web).

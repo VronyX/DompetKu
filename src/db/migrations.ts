@@ -25,6 +25,41 @@ const migrations: string[] = [
     ON wallets (name COLLATE NOCASE)
     WHERE is_archived = 0;
   `,
+
+  // 2: tabel transaksi
+  // Kelima jenis transaksi dan kolom to_wallet_id sudah dimasukkan sekarang, walau form Tahap 5
+  // baru memakai expense/income. Alasannya: di SQLite, CHECK tidak bisa diubah lewat ALTER TABLE;
+  // kalau nanti mau ditambah, tabelnya harus dibuat ulang.
+  `
+  CREATE TABLE transactions (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    -- Dompet asal. RESTRICT = dompet tidak bisa benar-benar dihapus selama masih punya transaksi
+    -- (di aplikasi kita hapus = arsip, jadi ini hanya pengaman).
+    wallet_id    INTEGER NOT NULL REFERENCES wallets (id) ON DELETE RESTRICT,
+    -- Dompet tujuan, hanya untuk transfer (Tahap 7). Selain transfer harus NULL.
+    to_wallet_id INTEGER REFERENCES wallets (id) ON DELETE RESTRICT,
+    type         TEXT    NOT NULL CHECK (type IN ('expense', 'income', 'transfer', 'debt_out', 'debt_in')),
+    -- Selalu positif. Tanda +/- ditentukan oleh type, bukan oleh angkanya.
+    amount       INTEGER NOT NULL CHECK (amount > 0),
+    note         TEXT,
+    -- Kapan transaksi terjadi (dipilih user). Beda dengan created_at = kapan dicatat.
+    occurred_at  TEXT    NOT NULL,
+    status       TEXT    NOT NULL DEFAULT 'confirmed' CHECK (status IN ('confirmed', 'draft')),
+    is_archived  INTEGER NOT NULL DEFAULT 0 CHECK (is_archived IN (0, 1)),
+    created_at   TEXT    NOT NULL DEFAULT (datetime('now')),
+    updated_at   TEXT    NOT NULL DEFAULT (datetime('now')),
+
+    -- Transfer WAJIB punya dompet tujuan; jenis lain TIDAK BOLEH punya.
+    CHECK ((type = 'transfer') = (to_wallet_id IS NOT NULL)),
+    -- Tidak boleh transfer ke dompet yang sama.
+    CHECK (to_wallet_id IS NULL OR to_wallet_id <> wallet_id)
+  );
+
+  -- Index = "daftar isi" supaya pencarian cepat (sama seperti index di SQL Server).
+  CREATE INDEX idx_transactions_wallet      ON transactions (wallet_id);
+  CREATE INDEX idx_transactions_to_wallet   ON transactions (to_wallet_id);
+  CREATE INDEX idx_transactions_occurred_at ON transactions (occurred_at);
+  `,
 ];
 
 // Dipanggil oleh <SQLiteProvider onInit={...}> setiap kali aplikasi dibuka,

@@ -1,0 +1,47 @@
+// Helper tanggal. Di database waktu disimpan sebagai teks UTC "YYYY-MM-DD HH:MM:SS"
+// (format yang sama dengan datetime('now') di SQLite), supaya bisa diurutkan sebagai teks biasa.
+// Di layar ditampilkan dalam jam lokal HP (WIB).
+
+// Date -> "2026-11-29 07:30:00" (UTC)
+export function toDbDateTime(date: Date): string {
+  // toISOString() = "2026-11-29T07:30:00.000Z" -> ambil 19 karakter pertama, ganti "T" jadi spasi.
+  return date.toISOString().slice(0, 19).replace("T", " ");
+}
+
+// "2026-11-29 07:30:00" (UTC) -> Date
+export function fromDbDateTime(text: string): Date {
+  // Tambah "Z" supaya JavaScript tahu ini UTC, bukan jam lokal.
+  return new Date(text.replace(" ", "T") + "Z");
+}
+
+// Apakah dua waktu jatuh di tanggal (kalender lokal) yang sama?
+export function isSameDay(a: Date, b: Date): boolean {
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  );
+}
+
+// Waktu sekarang dikurangi satu hari (jam & menitnya tetap).
+export function yesterday(): Date {
+  const date = new Date();
+  date.setDate(date.getDate() - 1);
+  return date;
+}
+
+const monthNames = [
+  "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
+];
+
+// Contoh: "29 Nov 2026". Ditulis manual (bukan Intl) dengan alasan yang sama seperti formatRupiah.
+export function formatDate(date: Date): string {
+  return `${date.getDate()} ${monthNames[date.getMonth()]} ${date.getFullYear()}`;
+}
+
+// "Hari ini", "Kemarin", atau "29 Nov 2026".
+export function formatDateLabel(date: Date): string {
+  if (isSameDay(date, new Date())) return "Hari ini";
+  if (isSameDay(date, yesterday())) return "Kemarin";
+  return formatDate(date);
+}

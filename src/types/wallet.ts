@@ -8,5 +8,7 @@ export type Wallet = {
   // Saldo awal dalam rupiah (INTEGER, tidak pernah desimal).
   // Saldo saat ini TIDAK disimpan; selalu dihitung dari initialBalance + transaksi.
   initialBalance: number;
+  // Saldo saat ini = hasil HITUNGAN query SQL (lihat getAllWallets), bukan kolom di tabel.
+  balance: number;
   isArchived: boolean;
 };
