@@ -1,16 +1,25 @@
 import { router } from "expo-router";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { WalletCard } from "@/components/WalletCard";
 import { useWallets } from "@/context/WalletsContext";
 import { formatRupiah } from "@/lib/formatRupiah";
 
 export default function Index() {
-  // Data diambil dari Context. Saat form menambah dompet, halaman ini otomatis render ulang.
-  const { wallets: allWallets } = useWallets();
+  // Data diambil dari Context (yang membacanya dari SQLite).
+  // Saat dompet ditambah/diubah, halaman ini otomatis render ulang.
+  const { wallets: allWallets, isLoading } = useWallets();
   // Dompet yang diarsipkan (dihapus) tidak ditampilkan.
   const wallets = allWallets.filter((wallet) => !wallet.isArchived);
   const totalBalance = wallets.reduce((sum, wallet) => sum + wallet.initialBalance, 0);
+
+  if (isLoading) {
+    return (
+      <View style={[styles.screen, styles.center]}>
+        <ActivityIndicator size="large" color="#208AEF" />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.screen}>
@@ -19,8 +28,20 @@ export default function Index() {
         contentInsetAdjustmentBehavior="automatic"
         data={wallets}
         keyExtractor={(wallet) => wallet.id.toString()}
-        renderItem={({ item }) => <WalletCard wallet={item} />}
+        renderItem={({ item }) => (
+          <WalletCard
+            wallet={item}
+            // Buka halaman ubah, mis. /wallet/3. Parameter dikirim lewat `params`.
+            onPress={() => router.push({ pathname: "/wallet/[id]", params: { id: item.id } })}
+          />
+        )}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
+        // Ditampilkan kalau `data` kosong (mis. pertama kali aplikasi dipasang).
+        ListEmptyComponent={
+          <Text style={styles.emptyText}>
+            Belum ada dompet. Tekan &quot;+ Tambah Dompet&quot; untuk mulai.
+          </Text>
+        }
         ListHeaderComponent={
           <View style={styles.summary}>
             <Text style={styles.summaryLabel}>Total Saldo</Text>
@@ -45,6 +66,16 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: "#F3F4F6",
+  },
+  center: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emptyText: {
+    marginTop: 24,
+    textAlign: "center",
+    fontSize: 15,
+    color: "#6B7280",
   },
   content: {
     padding: 16,

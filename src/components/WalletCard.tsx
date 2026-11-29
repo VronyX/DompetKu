@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { formatRupiah } from "@/lib/formatRupiah";
 import type { Wallet, WalletType } from "@/types/wallet";
@@ -14,14 +14,16 @@ const typeLabels: Record<WalletType, string> = {
 
 type WalletCardProps = {
   wallet: Wallet;
+  onPress?: () => void;
 };
 
-export function WalletCard({ wallet }: WalletCardProps) {
+export function WalletCard({ wallet, onPress }: WalletCardProps) {
   // Tahap 1 belum ada transaksi, jadi saldo = saldo awal.
   const balance = wallet.initialBalance;
 
   return (
-    <View style={styles.card}>
+    // Pressable = elemen yang bisa ditekan (seperti <button>/onClick di web).
+    <Pressable style={({ pressed }) => [styles.card, pressed && styles.cardPressed]} onPress={onPress}>
       <View>
         <Text style={styles.name}>{wallet.name}</Text>
         <Text style={styles.type}>{typeLabels[wallet.type]}</Text>
@@ -29,7 +31,7 @@ export function WalletCard({ wallet }: WalletCardProps) {
       <Text style={[styles.balance, balance < 0 && styles.negative]}>
         {formatRupiah(balance)}
       </Text>
-    </View>
+    </Pressable>
   );
 }
 
@@ -43,6 +45,9 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
     borderColor: "#E5E7EB",
+  },
+  cardPressed: {
+    opacity: 0.7,
   },
   name: {
     fontSize: 16,

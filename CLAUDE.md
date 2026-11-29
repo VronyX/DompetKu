@@ -42,7 +42,7 @@ Stack: Expo + TypeScript + Expo Router + expo-sqlite. All UI text in Indonesian;
 - [x] 1. Basic UI: static wallet list (hard-coded data), WalletCard component, TypeScript types ✅
 - [x] 2. Navigation (Expo Router): "Add Wallet" page ✅
 - [x] 3. Forms & state: add-wallet form, rupiah formatting, validation (data still in memory) ✅
-- [ ] 4. SQLite: SQLiteProvider, migrations, CRUD wallets → data survives a restart
+- [x] 4. SQLite: SQLiteProvider, migrations, CRUD wallets → data survives a restart ✅
 - [ ] 4b. Average down calculator (stocks): pure functions in `src/lib/averageDown.ts` + unit tests (Jest); simulate buying, lots needed for a target average, step-by-step buy plan, BEP after fees (fee settings), 1 lot = 100 shares
 - [ ] 5. Transactions: table, add form, balance computed via SQL
 - [ ] 6. Quick input "kopi 25rb bca" (text parsing) + automatic categories
