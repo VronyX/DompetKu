@@ -2,13 +2,11 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Alert, Text, View } from "react-native";
 
-import { CategoryIcon } from "@/components/CategoryIcon";
+import { CategoryGrid } from "@/components/CategoryGrid";
 import { DateField } from "@/components/DateField";
 import {
   AmountField,
   Button,
-  Chip,
-  ChipRow,
   Field,
   FormActions,
   Screen,
@@ -17,9 +15,11 @@ import {
 } from "@/components/ui";
 import { WalletPicker } from "@/components/WalletPicker";
 import { useCategories } from "@/context/CategoriesContext";
+import { useTransactions } from "@/context/TransactionsContext";
 import { useWallets } from "@/context/WalletsContext";
 import type { TransactionInput } from "@/db/transactions";
 import { fromDbDateTime, toDbDateTime } from "@/lib/dates";
+import { lastUsedWalletId } from "@/lib/lastUsedWallet";
 import { makeStyles, useTheme } from "@/theme";
 import type { TransactionType } from "@/types/transaction";
 
@@ -56,6 +56,7 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
   const { colors } = useTheme();
   const { wallets } = useWallets();
   const { categories, suggestCategory } = useCategories();
+  const { transactions } = useTransactions();
   // Nilai awal: data transaksi (mode Ubah), atau isian dari input cepat, atau kosong.
   const start: Partial<TransactionInput> = initialValue ?? prefill ?? {};
 
@@ -70,11 +71,23 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
 
   const [type, setType] = useState<TransactionType>(start.type ?? "expense");
   const [amount, setAmount] = useState<number | null>(start.amount ?? null);
-  // Kalau dompet aktif cuma satu, langsung terpilih. Kalau lebih, user harus memilih sendiri
-  // (supaya tidak salah catat ke dompet yang salah).
-  const [walletId, setWalletId] = useState<number | null>(
-    start.walletId ?? (walletOptions.length === 1 ? walletOptions[0].id : null),
-  );
+  // Dompet awal (UI-4c), urutan prioritas:
+  //   1. dari isian (mode Ubah / input cepat yang menyebut dompet)
+  //   2. dompet dari transaksi yang terakhir dicatat (lihat lastUsedWalletId)
+  //   3. kalau dompet aktif cuma satu, langsung dia
+  // Fungsi di dalam useState(() => ...) = "lazy initial state": hanya dijalankan SEKALI saat form
+  // dibuka, bukan setiap render (mencari di semua transaksi tidak perlu diulang-ulang).
+  const [walletId, setWalletId] = useState<number | null>(() => {
+    if (start.walletId !== undefined) return start.walletId;
+    const lastUsed = lastUsedWalletId(
+      transactions,
+      walletOptions.map((wallet) => wallet.id),
+    );
+    // Kecuali kalau sama dengan dompet tujuan (mis. tombol "Bayar tagihan" kartu kredit
+    // mengisi tujuan = kartu kredit; asal tidak boleh sama dengan tujuan).
+    if (lastUsed !== null && lastUsed !== start.toWalletId) return lastUsed;
+    return walletOptions.length === 1 ? walletOptions[0].id : null;
+  });
   // Dompet tujuan, hanya dipakai kalau jenisnya transfer.
   const [toWalletId, setToWalletId] = useState<number | null>(start.toWalletId ?? null);
   // Disimpan sebagai Date di state; baru diubah ke teks database saat menyimpan.
@@ -215,6 +228,23 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
         autoFocus={!initialValue}
       />
 
+      {/* --- Kategori: tepat di bawah nominal (UI-4c), tidak untuk transfer & hutang --- */}
+      {!isTransfer && !isDebt && (
+        <Field
+          label="Kategori"
+          hint={isCategoryManual ? "Dipilih manual." : "Ditebak otomatis dari catatan."}
+        >
+          <CategoryGrid
+            categories={categoryOptions}
+            value={categoryId}
+            onChange={(id) => {
+              setCategoryId(id);
+              setIsCategoryManual(true);
+            }}
+          />
+        </Field>
+      )}
+
       {/* --- Dompet (asal) --- */}
       <Field label={isTransfer ? "Dari" : "Dompet"} error={errors.wallet}>
         <WalletPicker
@@ -251,11 +281,6 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
         </Field>
       )}
 
-      {/* --- Tanggal: Hari ini / Kemarin / Pilih tanggal --- */}
-      <Field label="Tanggal">
-        <DateField value={occurredAt} onChange={setOccurredAt} />
-      </Field>
-
       {/* --- Catatan --- */}
       <TextField
         label="Catatan"
@@ -266,32 +291,10 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
         maxLength={MAX_NOTE_LENGTH}
       />
 
-      {/* --- Kategori: tidak untuk transfer & hutang --- */}
-      {!isTransfer && !isDebt && (
-        <Field
-          label="Kategori"
-          hint={isCategoryManual ? "Dipilih manual." : "Ditebak otomatis dari catatan."}
-        >
-          <ChipRow>
-            {categoryOptions.map((category) => {
-              const selected = category.id === categoryId;
-              return (
-                <Chip
-                  key={category.id}
-                  label={category.name}
-                  icon={<CategoryIcon icon={category.icon} color={category.color} size="sm" />}
-                  selected={selected}
-                  onPress={() => {
-                    // Tekan lagi kategori yang sedang terpilih = batalkan pilihan (tanpa kategori).
-                    setCategoryId(selected ? null : category.id);
-                    setIsCategoryManual(true);
-                  }}
-                />
-              );
-            })}
-          </ChipRow>
-        </Field>
-      )}
+      {/* --- Tanggal: paling bawah, karena default "hari ini" jarang diubah --- */}
+      <Field label="Tanggal">
+        <DateField value={occurredAt} onChange={setOccurredAt} />
+      </Field>
 
       <FormActions onSave={handleSave} isSaving={isSaving} />
 
