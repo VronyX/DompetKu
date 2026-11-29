@@ -66,11 +66,19 @@ export async function signOut(): Promise<void> {
 
 // Access token untuk memanggil Google Drive API (header "Authorization: Bearer <token>").
 // Token berlaku sekitar 1 jam; library memperbaruinya sendiri setiap kali fungsi ini dipanggil.
-// Dipakai mulai Tahap 12b.
+// Dipakai oleh src/lib/driveApi.ts.
 export async function getAccessToken(): Promise<string> {
   ensureConfigured();
   const { accessToken } = await GoogleSignin.getTokens();
   return accessToken;
+}
+
+// Dipanggil kalau Drive menjawab 401 (token ditolak): buang token lama dari cache, minta yang baru.
+export async function refreshAccessToken(): Promise<string> {
+  ensureConfigured();
+  const oldToken = await getAccessToken();
+  await GoogleSignin.clearCachedAccessToken(oldToken);
+  return getAccessToken();
 }
 
 // Ubah error library jadi pesan yang bisa ditampilkan ke pengguna.

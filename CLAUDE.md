@@ -67,5 +67,5 @@ Stack: Expo + TypeScript + Expo Router + expo-sqlite. All UI text in English (la
   - [ ] 11d. Draft review screen (confirm / edit / discard) + draft badge on Dashboard
 - [ ] 12. Backup to Google Drive (needs the development build from stage 11 for Google sign-in)
   - [x] 12a. Google sign-in: `@react-native-google-signin/google-signin` (free original API, no Firebase, no config plugin on Android), scope `drive.appdata`, Web client ID in `.env.local` (`EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`), Backup screen in the FAB menu ✅
-  - [ ] 12b. "Back up now": copy the DB with `backupDatabaseAsync`, upload to Drive `appDataFolder`, list backups, keep the last 5
+  - [x] 12b. "Back up now": copy the DB with `backupDatabaseAsync`, upload to Drive `appDataFolder` (create metadata, then PATCH `uploadType=media` via `File.upload`), list backups, keep the last 5; pure helpers in `src/lib/backupFiles.ts` (tested) ✅
   - [ ] 12c. Restore a chosen backup (version check, replace DB, run migrations, reload app)

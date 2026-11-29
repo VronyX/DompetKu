@@ -1,7 +1,11 @@
+import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Text } from "react-native";
+import { ActivityIndicator, Text, View } from "react-native";
 
 import { Button, Card, Screen } from "@/components/ui";
+import { createBackup, listBackups } from "@/lib/backup";
+import { formatBackupTime, formatFileSize, MAX_BACKUPS } from "@/lib/backupFiles";
+import type { DriveFile } from "@/lib/driveApi";
 import {
   describeSignInError,
   getSignedInAccount,
@@ -11,54 +15,80 @@ import {
 } from "@/lib/googleAuth";
 import { makeStyles, useTheme } from "@/theme";
 
-// Halaman "Backup" (Tahap 12a): login Google dulu. Tombol backup & restore menyusul di 12b/12c.
+// Halaman "Backup":
+// - 12a: login Google
+// - 12b: "Back up now" + daftar backup di Drive (maksimal MAX_BACKUPS terbaru)
+// - 12c (menyusul): restore
 export default function Backup() {
+  const db = useSQLiteContext();
   const { colors } = useTheme();
   const styles = useStyles();
   // undefined = masih mengecek apakah sudah login; null = belum login.
   const [account, setAccount] = useState<GoogleAccount | null | undefined>(undefined);
-  const [isBusy, setIsBusy] = useState(false);
+  // null = daftar backup belum dimuat.
+  const [backups, setBackups] = useState<DriveFile[] | null>(null);
+  // Satu state untuk "sedang sibuk apa", supaya tombol lain tidak bisa ditekan bersamaan.
+  const [busy, setBusy] = useState<"signIn" | "signOut" | "backup" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
 
-  // Saat halaman dibuka: cek apakah sudah pernah login (tanpa menampilkan layar login).
+  // Saat halaman dibuka: cek apakah sudah pernah login (tanpa menampilkan layar login),
+  // lalu muat daftar backup kalau sudah login.
+  // setState dipanggil di dalam .then (setelah jawaban datang), bukan langsung di badan effect.
   useEffect(() => {
     getSignedInAccount()
-      .then(setAccount)
+      .then(async (signedIn) => {
+        setAccount(signedIn);
+        if (signedIn) setBackups(await listBackups());
+      })
       .catch((err: unknown) => {
-        setAccount(null);
+        setAccount((current) => current ?? null);
         setError(describeSignInError(err));
       });
   }, []);
 
-  async function handleSignIn() {
-    setIsBusy(true);
+  // Pola yang sama untuk semua tombol: tandai sibuk, bersihkan pesan, jalankan, tangkap error.
+  async function run(kind: NonNullable<typeof busy>, action: () => Promise<void>) {
+    setBusy(kind);
     setError(null);
+    setMessage(null);
     try {
-      const signedIn = await signIn();
-      // null = pengguna menutup layar pilih akun; tidak dianggap error.
-      if (signedIn) setAccount(signedIn);
+      await action();
     } catch (err) {
       setError(describeSignInError(err));
     } finally {
-      setIsBusy(false);
+      setBusy(null);
     }
   }
 
-  async function handleSignOut() {
-    setIsBusy(true);
-    setError(null);
-    try {
+  const handleSignIn = () =>
+    run("signIn", async () => {
+      const signedIn = await signIn();
+      // null = pengguna menutup layar pilih akun; tidak dianggap error.
+      if (!signedIn) return;
+      setAccount(signedIn);
+      setBackups(await listBackups());
+    });
+
+  const handleSignOut = () =>
+    run("signOut", async () => {
       await signOut();
       setAccount(null);
-    } catch (err) {
-      setError(describeSignInError(err));
-    } finally {
-      setIsBusy(false);
-    }
-  }
+      setBackups(null);
+    });
+
+  const handleBackup = () =>
+    run("backup", async () => {
+      const created = await createBackup(db);
+      setMessage(`Backup saved (${formatFileSize(created.size)}).`);
+      setBackups(await listBackups());
+    });
+
+  const isBusy = busy !== null;
 
   return (
     <Screen>
+      {/* --- Akun Google --- */}
       <Card>
         <Text style={styles.title}>Google Drive</Text>
         <Text style={styles.detail}>
@@ -70,7 +100,7 @@ export default function Backup() {
           <ActivityIndicator color={colors.primary} style={styles.loader} />
         ) : account === null ? (
           <Button
-            title={isBusy ? "Signing in..." : "Sign in with Google"}
+            title={busy === "signIn" ? "Signing in..." : "Sign in with Google"}
             onPress={handleSignIn}
             disabled={isBusy}
             style={styles.button}
@@ -88,14 +118,49 @@ export default function Backup() {
             />
           </>
         )}
-
-        {error && <Text style={styles.error}>{error}</Text>}
       </Card>
+
+      {/* --- Backup (hanya kalau sudah login) --- */}
+      {account && (
+        <Card style={styles.section}>
+          <Text style={styles.title}>Backups</Text>
+          <Text style={styles.detail}>
+            {backups && backups.length > 0
+              ? `Last backup: ${formatBackupTime(backups[0].createdTime)}`
+              : "No backup yet."}
+          </Text>
+          <Text style={styles.detail}>Only the {MAX_BACKUPS} newest backups are kept.</Text>
+
+          <Button
+            title={busy === "backup" ? "Backing up..." : "Back up now"}
+            onPress={handleBackup}
+            disabled={isBusy}
+            style={styles.button}
+          />
+
+          {backups === null ? (
+            <ActivityIndicator color={colors.primary} style={styles.loader} />
+          ) : (
+            backups.map((backup) => (
+              <View key={backup.id} style={styles.row}>
+                <Text style={styles.rowText}>{formatBackupTime(backup.createdTime)}</Text>
+                <Text style={styles.rowSize}>{formatFileSize(backup.size)}</Text>
+              </View>
+            ))
+          )}
+        </Card>
+      )}
+
+      {message && <Text style={styles.message}>{message}</Text>}
+      {error && <Text style={styles.error}>{error}</Text>}
     </Screen>
   );
 }
 
 const useStyles = makeStyles(({ colors, spacing, fontSize }) => ({
+  section: {
+    marginTop: spacing.md,
+  },
   title: {
     fontSize: fontSize.lg,
     fontWeight: "600",
@@ -121,6 +186,27 @@ const useStyles = makeStyles(({ colors, spacing, fontSize }) => ({
   },
   loader: {
     marginTop: spacing.lg,
+  },
+  row: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingVertical: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.divider,
+    marginTop: spacing.sm,
+  },
+  rowText: {
+    fontSize: fontSize.md,
+    color: colors.text,
+  },
+  rowSize: {
+    fontSize: fontSize.sm,
+    color: colors.textMuted,
+  },
+  message: {
+    marginTop: spacing.md,
+    fontSize: fontSize.sm,
+    color: colors.success,
   },
   error: {
     marginTop: spacing.md,
