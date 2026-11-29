@@ -48,7 +48,7 @@ Stack: Expo + TypeScript + Expo Router + expo-sqlite. All UI text in Indonesian;
 - [x] 6. Quick input "kopi 25rb bca" (text parsing) + automatic categories ✅
 - [x] 7. Transfers & credit cards (limit, statement date, due date) ✅
 - [x] 8. Safe-to-spend until payday + recurring bills ✅
-- [ ] 9. Split bill + debts and receivables
+- [x] 9. Split bill + debts and receivables ✅
 - [ ] 10. Backup to Google Drive
 - [ ] 11. Development build + reading m-banking notifications
 - [ ] 12. Budgets, savings goals, stock investments, financial health score

@@ -1,11 +1,13 @@
 import { router } from "expo-router";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
+import { DebtsCard } from "@/components/DebtsCard";
 import { QuickInput } from "@/components/QuickInput";
 import { SafeToSpendCard } from "@/components/SafeToSpendCard";
 import { TransactionItem } from "@/components/TransactionItem";
 import { WalletCard } from "@/components/WalletCard";
 import { useCategories } from "@/context/CategoriesContext";
+import { useDebts } from "@/context/DebtsContext";
 import { useRecurringBills } from "@/context/RecurringBillsContext";
 import { useTransactions } from "@/context/TransactionsContext";
 import { useWallets } from "@/context/WalletsContext";
@@ -16,6 +18,7 @@ export default function Index() {
   const { transactions, isLoading: isLoadingTransactions } = useTransactions();
   const { categories, isLoading: isLoadingCategories } = useCategories();
   const { isLoading: isLoadingBills } = useRecurringBills();
+  const { isLoading: isLoadingDebts } = useDebts();
 
   // Dompet yang diarsipkan (dihapus) tidak ditampilkan.
   const wallets = allWallets.filter((wallet) => !wallet.isArchived);
@@ -35,7 +38,7 @@ export default function Index() {
     return categories.find((category) => category.id === categoryId)?.name ?? null;
   }
 
-  if (isLoadingWallets || isLoadingTransactions || isLoadingCategories || isLoadingBills) {
+  if (isLoadingWallets || isLoadingTransactions || isLoadingCategories || isLoadingBills || isLoadingDebts) {
     return (
       <View style={[styles.screen, styles.center]}>
         <ActivityIndicator size="large" color="#208AEF" />
@@ -72,9 +75,10 @@ export default function Index() {
               <Text style={styles.summaryAmount}>{formatRupiah(totalBalance)}</Text>
             </View>
 
-            {/* Kartu "aman dibelanjakan" & input cepat hanya muncul kalau sudah ada dompet. */}
+            {/* Kartu "aman dibelanjakan", input cepat, & hutang hanya muncul kalau sudah ada dompet. */}
             {wallets.length > 0 && <SafeToSpendCard />}
             {wallets.length > 0 && <QuickInput />}
+            {wallets.length > 0 && <DebtsCard />}
 
             {wallets.length === 0 ? (
               <Text style={styles.emptyText}>

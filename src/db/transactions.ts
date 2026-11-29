@@ -26,6 +26,7 @@ type TransactionRow = {
   note: string | null;
   category_id: number | null;
   occurred_at: string;
+  debt_id: number | null;
   status: TransactionStatus;
   is_archived: number;
 };
@@ -40,10 +41,15 @@ function toTransaction(row: TransactionRow): Transaction {
     note: row.note,
     categoryId: row.category_id,
     occurredAt: row.occurred_at,
+    debtId: row.debt_id,
     status: row.status,
     isArchived: row.is_archived === 1,
   };
 }
+
+// Kolom yang dibaca, dipakai bersama oleh semua query SELECT di file ini.
+const COLUMNS = `id, wallet_id, to_wallet_id, type, amount, note, category_id, occurred_at, debt_id,
+  status, is_archived`;
 
 // Jumlah transaksi yang dimuat ke layar beranda. Nanti (laporan/riwayat) bisa ditambah filter per bulan.
 const RECENT_LIMIT = 50;
@@ -52,12 +58,28 @@ const RECENT_LIMIT = 50;
 // "id DESC" sebagai pengurut kedua: kalau waktunya sama persis, yang dicatat terakhir di atas.
 export async function getRecentTransactions(db: SQLiteDatabase): Promise<Transaction[]> {
   const rows = await db.getAllAsync<TransactionRow>(
-    `SELECT id, wallet_id, to_wallet_id, type, amount, note, category_id, occurred_at, status, is_archived
+    `SELECT ${COLUMNS}
      FROM transactions
      WHERE is_archived = 0
      ORDER BY occurred_at DESC, id DESC
      LIMIT ?`,
     RECENT_LIMIT,
+  );
+  return rows.map(toTransaction);
+}
+
+// READ: semua transaksi (belum dihapus) milik satu hutang/piutang, paling lama di atas.
+// Dipakai halaman detail hutang untuk menampilkan riwayat pinjam & pelunasan (Tahap 9).
+export async function getTransactionsByDebt(
+  db: SQLiteDatabase,
+  debtId: number,
+): Promise<Transaction[]> {
+  const rows = await db.getAllAsync<TransactionRow>(
+    `SELECT ${COLUMNS}
+     FROM transactions
+     WHERE debt_id = ? AND is_archived = 0
+     ORDER BY occurred_at, id`,
+    debtId,
   );
   return rows.map(toTransaction);
 }
@@ -70,17 +92,25 @@ export type BillLink = {
   billPeriod: string; // "YYYY-MM", lihat toPeriod()
 };
 
-// CREATE. billLink boleh tidak diisi (transaksi biasa) -> kedua kolomnya NULL.
+// Penghubung opsional saat MEMBUAT transaksi. Transaksi biasa: kosong -> semua kolomnya NULL.
+// - billLink: pembayaran tagihan rutin (Tahap 8)
+// - debtId:   transaksi debt_out / debt_in milik hutang/piutang (Tahap 9)
+export type TransactionLinks = {
+  billLink?: BillLink;
+  debtId?: number;
+};
+
+// CREATE
 export async function insertTransaction(
   db: SQLiteDatabase,
   input: TransactionInput,
-  billLink?: BillLink,
+  links: TransactionLinks = {},
 ): Promise<number> {
   const result = await db.runAsync(
     `INSERT INTO transactions
        (wallet_id, to_wallet_id, type, amount, note, category_id, occurred_at,
-        recurring_bill_id, bill_period)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        recurring_bill_id, bill_period, debt_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     input.walletId,
     input.toWalletId,
     input.type,
@@ -88,13 +118,14 @@ export async function insertTransaction(
     input.note,
     input.categoryId,
     input.occurredAt,
-    billLink?.recurringBillId ?? null,
-    billLink?.billPeriod ?? null,
+    links.billLink?.recurringBillId ?? null,
+    links.billLink?.billPeriod ?? null,
+    links.debtId ?? null,
   );
   return result.lastInsertRowId;
 }
 
-// UPDATE
+// UPDATE. Penghubung (tagihan, hutang) sengaja tidak ikut diubah.
 export async function updateTransaction(
   db: SQLiteDatabase,
   id: number,

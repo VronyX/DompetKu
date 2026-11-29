@@ -10,7 +10,8 @@ import { formatDate, fromDbDateTime, isSameDay, toDbDateTime, yesterday } from "
 import { formatRupiahInput, parseRupiahInput } from "@/lib/rupiahInput";
 import type { TransactionType } from "@/types/transaction";
 
-// Jenis yang bisa dipilih di form. Hutang (debt_out/debt_in) menyusul di Tahap 9.
+// Jenis yang bisa dipilih di form. Hutang (debt_out/debt_in) TIDAK dipilih di sini, tetapi lewat
+// halaman Hutang & Piutang / Split Bill (Tahap 9), karena harus terhubung ke catatan hutang.
 const typeOptions: { value: TransactionType; label: string }[] = [
   { value: "expense", label: "Pengeluaran" },
   { value: "income", label: "Pemasukan" },
@@ -85,6 +86,9 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
   const isOtherDate = !isToday && !isYesterday;
 
   const isTransfer = type === "transfer";
+  // Transaksi hutang (Tahap 9) hanya bisa DIUBAH di sini (nominal, dompet, tanggal, catatan).
+  // Jenisnya dikunci: kalau debt_out diubah jadi expense, hitungan sisa hutang jadi kacau.
+  const isDebt = type === "debt_out" || type === "debt_in";
   // Pilihan "Ke" = semua pilihan dompet kecuali dompet asal (tidak bisa transfer ke diri sendiri).
   const toWalletOptions = walletOptions.filter((wallet) => wallet.id !== walletId);
 
@@ -162,8 +166,8 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
         amount,
         // Catatan kosong disimpan sebagai NULL (bukan string kosong) supaya "tidak ada" jelas.
         note: trimmedNote === "" ? null : trimmedNote,
-        // Transfer tidak berkategori (dan tidak ikut laporan pengeluaran/pemasukan).
-        categoryId: isTransfer ? null : categoryId,
+        // Transfer & hutang tidak berkategori (dan tidak ikut laporan pengeluaran/pemasukan).
+        categoryId: isTransfer || isDebt ? null : categoryId,
         occurredAt: toDbDateTime(occurredAt),
       });
       router.back();
@@ -192,26 +196,33 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      {/* --- Jenis: dua tombol berdampingan (segmented control) --- */}
-      <View style={styles.segment}>
-        {typeOptions.map((option) => {
-          const selected = option.value === type;
-          return (
-            <Pressable
-              key={option.value}
-              style={[
-                styles.segmentItem,
-                selected && { backgroundColor: segmentColors[option.value] },
-              ]}
-              onPress={() => handleTypeChange(option.value)}
-            >
-              <Text style={[styles.segmentText, selected && styles.segmentTextSelected]}>
-                {option.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      {/* --- Jenis: tombol berdampingan (segmented control). Transaksi hutang: dikunci. --- */}
+      {isDebt ? (
+        <Text style={styles.hint}>
+          Transaksi ini bagian dari catatan hutang/piutang. Mengubah nominal atau menghapusnya akan
+          mengubah sisa hutang. Jenisnya tidak bisa diubah.
+        </Text>
+      ) : (
+        <View style={styles.segment}>
+          {typeOptions.map((option) => {
+            const selected = option.value === type;
+            return (
+              <Pressable
+                key={option.value}
+                style={[
+                  styles.segmentItem,
+                  selected && { backgroundColor: segmentColors[option.value] },
+                ]}
+                onPress={() => handleTypeChange(option.value)}
+              >
+                <Text style={[styles.segmentText, selected && styles.segmentTextSelected]}>
+                  {option.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
 
       {/* --- Nominal --- */}
       <Text style={styles.label}>Nominal</Text>
@@ -327,8 +338,8 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
       />
       <Text style={styles.hint}>Boleh dikosongkan.</Text>
 
-      {/* --- Kategori: tidak untuk transfer --- */}
-      {!isTransfer && (
+      {/* --- Kategori: tidak untuk transfer & hutang --- */}
+      {!isTransfer && !isDebt && (
         <>
           <Text style={styles.label}>Kategori</Text>
           <View style={styles.chipRow}>

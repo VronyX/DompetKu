@@ -153,6 +153,38 @@ const migrations: string[] = [
 
   CREATE INDEX idx_transactions_recurring_bill ON transactions (recurring_bill_id);
   `,
+
+  // 6: hutang & piutang (Tahap 9)
+  `
+  -- Satu baris = satu catatan hutang/piutang dengan satu orang.
+  -- Sengaja TANPA kolom nominal/sisa: semuanya dihitung dari transaksi yang terhubung
+  -- (sama seperti saldo dompet). Lihat getAllDebts() di src/db/debts.ts.
+  --   receivable = piutang: orang lain berhutang ke saya (saya meminjamkan / menalangi)
+  --   payable    = hutang: saya berhutang ke orang lain (saya meminjam)
+  CREATE TABLE debts (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    person_name TEXT    NOT NULL,
+    direction   TEXT    NOT NULL CHECK (direction IN ('receivable', 'payable')),
+    note        TEXT,
+    is_archived INTEGER NOT NULL DEFAULT 0 CHECK (is_archived IN (0, 1)),
+    created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
+    updated_at  TEXT    NOT NULL DEFAULT (datetime('now'))
+  );
+
+  -- Transaksi debt_out / debt_in menunjuk ke hutang mana. Jenis lain selalu NULL (diatur kode).
+  ALTER TABLE transactions
+    ADD COLUMN debt_id INTEGER REFERENCES debts (id) ON DELETE RESTRICT;
+
+  CREATE INDEX idx_transactions_debt ON transactions (debt_id);
+  `,
+
+  // 7: sisa hutang yang diikhlaskan / dibebaskan (Tahap 9)
+  // Bukan transaksi, karena memang tidak ada uang yang berpindah; cukup angka di catatan hutang.
+  // sisa = pokok - dibayar - forgiven_amount. Baris lama otomatis 0.
+  `
+  ALTER TABLE debts
+    ADD COLUMN forgiven_amount INTEGER NOT NULL DEFAULT 0 CHECK (forgiven_amount >= 0);
+  `,
 ];
 
 // Dipanggil oleh <SQLiteProvider onInit={...}> setiap kali aplikasi dibuka,

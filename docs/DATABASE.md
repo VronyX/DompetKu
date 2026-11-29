@@ -27,6 +27,8 @@ yang nomornya > `user_version` dijalankan berurutan, masing-masing dalam satu tr
 | 3 | Tabel `categories` + seed kategori bawaan; kolom `transactions.category_id` + index |
 | 4 | Kolom kartu kredit di `wallets`: `credit_limit`, `statement_day`, `due_day` |
 | 5 | Tabel `settings` + tabel `recurring_bills`; kolom `transactions.recurring_bill_id`, `transactions.bill_period` + index |
+| 6 | Tabel `debts`; kolom `transactions.debt_id` + index |
+| 7 | Kolom `debts.forgiven_amount` |
 
 Setiap kali koneksi dibuka juga dijalankan: `PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;`
 
@@ -60,8 +62,8 @@ Index:
 
 ## Tabel `transactions`
 
-Setiap uang masuk/keluar/pindah. Form memakai `expense`, `income`, dan `transfer` (Tahap 7);
-`debt_out`/`debt_in` menyusul di Tahap 9.
+Setiap uang masuk/keluar/pindah. Form transaksi memakai `expense`, `income`, dan `transfer` (Tahap 7).
+`debt_out`/`debt_in` hanya dibuat lewat halaman Hutang & Piutang / Split Bill (Tahap 9), selalu dengan `debt_id`.
 
 | Kolom | Tipe | Aturan | Keterangan |
 | ----- | ---- | ------ | ---------- |
@@ -79,6 +81,7 @@ Setiap uang masuk/keluar/pindah. Form memakai `expense`, `income`, dan `transfer
 | `updated_at` | TEXT | NOT NULL, default `datetime('now')` | Di-update manual oleh query UPDATE |
 | `recurring_bill_id` | INTEGER | FK `recurring_bills(id)` ON DELETE RESTRICT, boleh NULL | Migrasi 5. Tagihan rutin yang dibayar oleh transaksi ini |
 | `bill_period` | TEXT | boleh NULL, CHECK NULL atau `GLOB 'YYYY-MM'` | Migrasi 5. Bulan tagihan yang dibayar, mis. `2026-12` |
+| `debt_id` | INTEGER | FK `debts(id)` ON DELETE RESTRICT, boleh NULL | Migrasi 6. Hutang/piutang milik transaksi ini. Diisi **hanya** untuk `debt_out`/`debt_in` (diatur kode, bukan CHECK) |
 
 `recurring_bill_id` dan `bill_period` diisi **bersamaan** (atau NULL bersamaan), hanya lewat tombol
 "Bayar" di halaman Gajian & Tagihan (`insertTransaction(..., billLink)`). Form Ubah Transaksi tidak
@@ -92,9 +95,9 @@ Constraint tabel:
 
 Index: `idx_transactions_wallet` (`wallet_id`), `idx_transactions_to_wallet` (`to_wallet_id`),
 `idx_transactions_occurred_at` (`occurred_at`), `idx_transactions_category` (`category_id`),
-`idx_transactions_recurring_bill` (`recurring_bill_id`).
+`idx_transactions_recurring_bill` (`recurring_bill_id`), `idx_transactions_debt` (`debt_id`).
 
-Rencana: kolom `debt_id` (FK ke tabel `debts`) ditambahkan lewat migrasi baru di Tahap 9.
+Form Ubah Transaksi tidak mengubah `debt_id`, dan untuk transaksi hutang jenis serta kategorinya dikunci.
 
 ## Tabel `categories`
 
@@ -175,6 +178,52 @@ awal yang belum dibayar, mulai dari bulan ini. Bulan yang jatuh temponya sebelum
 Bulan-bulan sebelum bulan ini tidak dicek lagi.
 
 Bayar tagihan = `expense` dari `wallet_id` tagihan, nominal `amount`, catatan = nama tagihan.
+
+## Tabel `debts`
+
+Hutang & piutang (Tahap 9). Satu baris = satu catatan dengan satu orang.
+Query di `src/db/debts.ts`, helper murni di `src/lib/debts.ts`.
+
+| Kolom | Tipe | Aturan | Keterangan |
+| ----- | ---- | ------ | ---------- |
+| `id` | INTEGER | PK, AUTOINCREMENT | |
+| `person_name` | TEXT | NOT NULL | Maks 30 karakter (divalidasi di form) |
+| `direction` | TEXT | NOT NULL, CHECK in (`receivable`, `payable`) | `receivable` = piutang (orang berhutang ke saya), `payable` = hutang (saya berhutang) |
+| `note` | TEXT | boleh NULL | Mis. "makan di Solaria" |
+| `is_archived` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | 1 = dihapus |
+| `created_at` | TEXT | NOT NULL, default `datetime('now')` | |
+| `updated_at` | TEXT | NOT NULL, default `datetime('now')` | |
+| `forgiven_amount` | INTEGER | NOT NULL, default 0, CHECK `>= 0` | Migrasi 7. Sisa yang diikhlaskan (piutang) / dibebaskan (hutang). Bukan transaksi, karena tidak ada uang berpindah |
+
+**Tidak ada kolom nominal pokok/pelunasan.** Sama seperti saldo, nominalnya dihitung dari transaksi yang terhubung
+(`transactions.debt_id`, hanya `confirmed` dan belum diarsipkan), di `getAllDebts()` dengan `LEFT JOIN` + `GROUP BY`:
+
+| Arah | Pokok (`principal`) | Pelunasan (`paid`) |
+| ---- | ------------------- | ------------------ |
+| `receivable` (piutang) | jumlah `debt_out` (saya meminjamkan) | jumlah `debt_in` (dia mengembalikan) |
+| `payable` (hutang) | jumlah `debt_in` (saya meminjam) | jumlah `debt_out` (saya mengembalikan) |
+
+`sisa = principal − paid − forgiven_amount`; sisa ≤ 0 berarti **lunas** (tidak disimpan).
+Pelunasan bisa dicicil (beberapa transaksi).
+
+Operasi (semuanya di `TransactionsContext`):
+
+- **Catat hutang/piutang**: 1 baris `debts` + 1 transaksi pertama, dalam satu `withTransactionAsync`.
+- **Pelunasan**: 1 transaksi berlawanan arah dengan `debt_id` yang sama, sebesar maksimal sisa.
+- **Lebih bayar** (nominal > sisa, `splitPayment()`): pelunasan sebesar sisa, lalu kelebihannya
+  (dalam `withTransactionAsync` yang sama) dicatat sesuai pilihan user:
+  - *tidak dikembalikan* → `income` (piutang) / `expense` (hutang), kategori "Lainnya", tanpa `debt_id`;
+  - *akan dikembalikan* → baris `debts` **baru** dengan arah sebaliknya + transaksi pembukanya
+    (piutang dibayar lebih → saya berhutang kelebihannya, `debt_in`).
+- **Ikhlaskan sisa** (kurang bayar tapi dianggap lunas): `forgiven_amount` = yang sudah diikhlaskan + sisa.
+  Saldo dompet tidak berubah. "Batalkan" = set kembali ke 0.
+- **Split bill**: bagian saya = `expense` (berkategori, masuk laporan); setiap orang lain = 1 baris
+  `debts` (`receivable`) + 1 `debt_out`. Semua dari dompet yang sama, dalam satu `withTransactionAsync`.
+  Bagian saya 0 (hanya menalangi) = tanpa `expense`. Setiap split membuat piutang baru per orang;
+  halaman Hutang & Piutang menjumlahkannya per nama (tanpa beda huruf besar/kecil).
+- **Hapus**: arsip baris `debts` **dan** semua transaksinya (salah catat → batalkan semua, saldo kembali).
+
+Hutang tidak masuk hitungan "aman dibelanjakan" selain lewat saldo dompet.
 
 ## Aman dibelanjakan sampai gajian
 

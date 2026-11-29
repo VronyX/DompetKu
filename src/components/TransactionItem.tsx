@@ -8,8 +8,10 @@ const typeLabels: Record<TransactionType, string> = {
   expense: "Pengeluaran",
   income: "Pemasukan",
   transfer: "Transfer",
-  debt_out: "Pinjamkan",
-  debt_in: "Terima pinjaman",
+  // Dipakai hanya kalau catatan kosong. Transaksi hutang dari Tahap 9 selalu punya catatan
+  // otomatis ("Pinjamkan ke Andi", dll.), jadi label ini dibuat umum.
+  debt_out: "Hutang/piutang (keluar)",
+  debt_in: "Hutang/piutang (masuk)",
 };
 
 // Jenis yang menambah uang di dompet (ditampilkan hijau dengan tanda +).

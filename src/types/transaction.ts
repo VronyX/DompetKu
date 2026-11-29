@@ -19,6 +19,8 @@ export type Transaction = {
   categoryId: number | null;
   // Format database: "YYYY-MM-DD HH:MM:SS" (UTC). Ubah ke Date dengan fromDbDateTime().
   occurredAt: string;
+  // Hutang/piutang yang terhubung (Tahap 9). Hanya diisi untuk debt_out / debt_in.
+  debtId: number | null;
   status: TransactionStatus;
   isArchived: boolean;
 };
