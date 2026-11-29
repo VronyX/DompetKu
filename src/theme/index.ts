@@ -1,5 +1,11 @@
 import { useMemo } from "react";
-import { StyleSheet, type ImageStyle, type TextStyle, type ViewStyle } from "react-native";
+import {
+  StyleSheet,
+  useColorScheme,
+  type ImageStyle,
+  type TextStyle,
+  type ViewStyle,
+} from "react-native";
 
 import { darkColors, lightColors, type ThemeColors } from "@/theme/colors";
 
@@ -41,13 +47,16 @@ export type Theme = {
 
 // Dibuat sekali di luar komponen, supaya objeknya selalu sama (penting untuk useMemo di bawah).
 const lightTheme: Theme = { dark: false, colors: lightColors, spacing, radius, fontSize };
-export const darkTheme: Theme = { dark: true, colors: darkColors, spacing, radius, fontSize };
+const darkTheme: Theme = { dark: true, colors: darkColors, spacing, radius, fontSize };
 
-// Hook untuk mengambil tema yang sedang aktif.
-// UI-1: selalu tema terang. Di UI-5 hook ini akan membaca mode HP (useColorScheme),
-// dan karena semua komponen sudah lewat useTheme, mereka otomatis ikut gelap.
+// Hook untuk mengambil tema yang sedang aktif (UI-5): mengikuti mode terang/gelap HP.
+// useColorScheme() dari React Native mengembalikan "light" / "dark" (atau null kalau tidak
+// diketahui -> anggap terang). Saat mode HP diganti, hook ini memicu render ulang, jadi semua
+// komponen yang memakai useTheme / makeStyles langsung ikut berganti warna.
+// Ini bekerja karena app.json berisi "userInterfaceStyle": "automatic".
 export function useTheme(): Theme {
-  return lightTheme;
+  const scheme = useColorScheme();
+  return scheme === "dark" ? darkTheme : lightTheme;
 }
 
 // Tipe "kumpulan style bernama", sama seperti yang diterima StyleSheet.create.

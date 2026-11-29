@@ -1,5 +1,7 @@
-import { Stack } from "expo-router";
+import { Stack, ThemeProvider } from "expo-router";
 import { SQLiteProvider } from "expo-sqlite";
+import { StatusBar } from "expo-status-bar";
+import { useMemo } from "react";
 
 import { BudgetsProvider } from "@/context/BudgetsContext";
 import { CategoriesProvider } from "@/context/CategoriesContext";
@@ -9,15 +11,27 @@ import { SavingsGoalsProvider } from "@/context/SavingsGoalsContext";
 import { TransactionsProvider } from "@/context/TransactionsContext";
 import { WalletsProvider } from "@/context/WalletsContext";
 import { migrateDbIfNeeded } from "@/db/migrations";
+import { useTheme } from "@/theme";
+import { toNavigationTheme } from "@/theme/navigation";
 
 // Stack = tumpukan halaman. Buka halaman baru -> ditumpuk di atas; tombol back -> diambil dari atas.
 // Setiap file di src/app/ otomatis jadi halaman; di sini kita hanya mengatur judul & tampilannya.
 export default function RootLayout() {
+  // UI-5: tema aktif (terang/gelap mengikuti HP) diterjemahkan ke format tema navigasi.
+  // useMemo: objek tema navigasi hanya dibuat ulang kalau mode berganti.
+  const theme = useTheme();
+  const navigationTheme = useMemo(() => toNavigationTheme(theme), [theme]);
+
   return (
-    // SQLiteProvider membuka file "dompetku.db" di HP, lalu menjalankan migrasi (onInit)
-    // SEBELUM anak-anaknya tampil. Jadi di dalamnya, tabel dijamin sudah ada.
-    <SQLiteProvider databaseName="dompetku.db" onInit={migrateDbIfNeeded}>
-      {/* Urutan penting: WalletsProvider butuh database; TransactionsProvider butuh
+    // ThemeProvider: semua header, modal, dan tab bar di dalamnya memakai warna dari tema ini,
+    // tanpa perlu mengatur headerStyle di setiap halaman. Mirip ThemeProvider di MUI/styled-components.
+    <ThemeProvider value={navigationTheme}>
+      {/* style="auto": ikon jam/baterai di status bar gelap saat tema terang, putih saat tema gelap. */}
+      <StatusBar style="auto" />
+      {/* SQLiteProvider membuka file "dompetku.db" di HP, lalu menjalankan migrasi (onInit)
+        SEBELUM anak-anaknya tampil. Jadi di dalamnya, tabel dijamin sudah ada. */}
+      <SQLiteProvider databaseName="dompetku.db" onInit={migrateDbIfNeeded}>
+        {/* Urutan penting: WalletsProvider butuh database; TransactionsProvider butuh
           WalletsProvider (untuk memuat ulang saldo setelah transaksi berubah),
           RecurringBillsProvider (untuk memuat ulang status "sudah dibayar"),
           DebtsProvider (untuk memuat ulang sisa hutang, Tahap 9),
@@ -25,85 +39,136 @@ export default function RootLayout() {
           butuh RecurringBillsProvider (tanggal gajian = awal periode budget).
           CategoriesProvider & SavingsGoalsProvider hanya butuh database, jadi boleh di luar
           semuanya (uang terkumpul target tabungan = saldo dompet, dibaca dari WalletsContext). */}
-      <CategoriesProvider>
-        <SavingsGoalsProvider>
-          <WalletsProvider>
-            <RecurringBillsProvider>
-              <DebtsProvider>
-                <BudgetsProvider>
-                  <TransactionsProvider>
-                    <Stack>
-                      {/* UI-2: halaman utama sekarang grup tab (Dashboard | + | Transactions).
+        <CategoriesProvider>
+          <SavingsGoalsProvider>
+            <WalletsProvider>
+              <RecurringBillsProvider>
+                <DebtsProvider>
+                  <BudgetsProvider>
+                    <TransactionsProvider>
+                      <Stack>
+                        {/* UI-2: halaman utama sekarang grup tab (Dashboard | + | Transactions).
                           Header-nya diatur oleh Tabs sendiri, jadi header Stack disembunyikan. */}
-                      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                      <Stack.Screen
-                        name="add-wallet"
-                        options={{
-                          title: "Add Wallet",
-                          // "modal" = halaman muncul dari bawah, cocok untuk form singkat.
-                          presentation: "modal",
-                        }}
-                      />
-                      <Stack.Screen
-                        name="wallet/[id]"
-                        options={{ title: "Edit Wallet", presentation: "modal" }}
-                      />
-                      <Stack.Screen
-                        name="add-transaction"
-                        options={{ title: "Add Transaction", presentation: "modal" }}
-                      />
-                      <Stack.Screen
-                        name="transaction/[id]"
-                        options={{ title: "Edit Transaction", presentation: "modal" }}
-                      />
-                      <Stack.Screen name="bills" options={{ title: "Payday & Bills" }} />
-                      <Stack.Screen
-                        name="add-bill"
-                        options={{ title: "Add Bill", presentation: "modal" }}
-                      />
-                      <Stack.Screen
-                        name="bill/[id]"
-                        options={{ title: "Edit Bill", presentation: "modal" }}
-                      />
-                      <Stack.Screen name="debts" options={{ title: "Debts" }} />
-                      <Stack.Screen
-                        name="add-debt"
-                        options={{ title: "Record Debt", presentation: "modal" }}
-                      />
-                      <Stack.Screen name="debt/[id]" options={{ title: "Debt Details" }} />
-                      <Stack.Screen
-                        name="split-bill"
-                        options={{ title: "Split Bill", presentation: "modal" }}
-                      />
-                      <Stack.Screen name="budgets" options={{ title: "Budgets" }} />
-                      <Stack.Screen
-                        name="add-budget"
-                        options={{ title: "Add Budget", presentation: "modal" }}
-                      />
-                      <Stack.Screen
-                        name="budget/[id]"
-                        options={{ title: "Edit Budget", presentation: "modal" }}
-                      />
-                      <Stack.Screen name="goals" options={{ title: "Savings Goals" }} />
-                      <Stack.Screen
-                        name="add-goal"
-                        options={{ title: "Add Goal", presentation: "modal" }}
-                      />
-                      <Stack.Screen
-                        name="goal/[id]"
-                        options={{ title: "Edit Goal", presentation: "modal" }}
-                      />
-                      <Stack.Screen name="average-down" options={{ title: "Average Down Calculator" }} />
-                      <Stack.Screen name="health" options={{ title: "Financial Health" }} />
-                    </Stack>
-                  </TransactionsProvider>
-                </BudgetsProvider>
-              </DebtsProvider>
-            </RecurringBillsProvider>
-          </WalletsProvider>
-        </SavingsGoalsProvider>
-      </CategoriesProvider>
-    </SQLiteProvider>
+                        <Stack.Screen
+                          name="(tabs)"
+                          options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                          name="add-wallet"
+                          options={{
+                            title: "Add Wallet",
+                            // "modal" = halaman muncul dari bawah, cocok untuk form singkat.
+                            presentation: "modal",
+                          }}
+                        />
+                        <Stack.Screen
+                          name="wallet/[id]"
+                          options={{
+                            title: "Edit Wallet",
+                            presentation: "modal",
+                          }}
+                        />
+                        <Stack.Screen
+                          name="add-transaction"
+                          options={{
+                            title: "Add Transaction",
+                            presentation: "modal",
+                          }}
+                        />
+                        <Stack.Screen
+                          name="transaction/[id]"
+                          options={{
+                            title: "Edit Transaction",
+                            presentation: "modal",
+                          }}
+                        />
+                        <Stack.Screen
+                          name="bills"
+                          options={{ title: "Payday & Bills" }}
+                        />
+                        <Stack.Screen
+                          name="add-bill"
+                          options={{ title: "Add Bill", presentation: "modal" }}
+                        />
+                        <Stack.Screen
+                          name="bill/[id]"
+                          options={{
+                            title: "Edit Bill",
+                            presentation: "modal",
+                          }}
+                        />
+                        <Stack.Screen
+                          name="debts"
+                          options={{ title: "Debts" }}
+                        />
+                        <Stack.Screen
+                          name="add-debt"
+                          options={{
+                            title: "Record Debt",
+                            presentation: "modal",
+                          }}
+                        />
+                        <Stack.Screen
+                          name="debt/[id]"
+                          options={{ title: "Debt Details" }}
+                        />
+                        <Stack.Screen
+                          name="split-bill"
+                          options={{
+                            title: "Split Bill",
+                            presentation: "modal",
+                          }}
+                        />
+                        <Stack.Screen
+                          name="budgets"
+                          options={{ title: "Budgets" }}
+                        />
+                        <Stack.Screen
+                          name="add-budget"
+                          options={{
+                            title: "Add Budget",
+                            presentation: "modal",
+                          }}
+                        />
+                        <Stack.Screen
+                          name="budget/[id]"
+                          options={{
+                            title: "Edit Budget",
+                            presentation: "modal",
+                          }}
+                        />
+                        <Stack.Screen
+                          name="goals"
+                          options={{ title: "Savings Goals" }}
+                        />
+                        <Stack.Screen
+                          name="add-goal"
+                          options={{ title: "Add Goal", presentation: "modal" }}
+                        />
+                        <Stack.Screen
+                          name="goal/[id]"
+                          options={{
+                            title: "Edit Goal",
+                            presentation: "modal",
+                          }}
+                        />
+                        <Stack.Screen
+                          name="average-down"
+                          options={{ title: "Average Down Calculator" }}
+                        />
+                        <Stack.Screen
+                          name="health"
+                          options={{ title: "Financial Health" }}
+                        />
+                      </Stack>
+                    </TransactionsProvider>
+                  </BudgetsProvider>
+                </DebtsProvider>
+              </RecurringBillsProvider>
+            </WalletsProvider>
+          </SavingsGoalsProvider>
+        </CategoriesProvider>
+      </SQLiteProvider>
+    </ThemeProvider>
   );
 }
-

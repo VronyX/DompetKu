@@ -98,7 +98,7 @@ export const lightColors: ThemeColors = {
   },
 };
 
-// Versi gelap. Belum dipakai di UI-1 (lihat useTheme); dinyalakan di UI-5.
+// Versi gelap. Dipakai otomatis saat HP dalam mode gelap (lihat useTheme, UI-5).
 export const darkColors: ThemeColors = {
   background: "#0B0F17",
   surface: "#161B26",
