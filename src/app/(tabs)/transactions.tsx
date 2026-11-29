@@ -4,7 +4,6 @@ import { useMemo, useRef, useState } from "react";
 import {
   FlatList,
   Pressable,
-  SectionList,
   Text,
   useWindowDimensions,
   View,
@@ -16,7 +15,7 @@ import { FabMenu } from "@/components/FabMenu";
 import { TransactionItem } from "@/components/TransactionItem";
 import { useTransactions } from "@/context/TransactionsContext";
 import { useTransactionLabels } from "@/hooks/useTransactionLabels";
-import { formatDateLabel, formatMonthYear } from "@/lib/dates";
+import { formatMonthYear, formatWeekday } from "@/lib/dates";
 import { formatRupiah } from "@/lib/formatRupiah";
 import {
   groupByDay,
@@ -24,6 +23,7 @@ import {
   listMonths,
   monthKey,
   sumIncomeExpense,
+  type DaySection,
 } from "@/lib/transactionMonths";
 import { makeStyles, useTheme } from "@/theme";
 import type { Transaction } from "@/types/transaction";
@@ -31,7 +31,7 @@ import type { Transaction } from "@/types/transaction";
 // Tab Transactions (UI-2): semua transaksi, satu halaman per bulan.
 // Geser kiri/kanan = ganti bulan. Caranya: FlatList HORIZONTAL dengan pagingEnabled
 // (berhenti tepat per halaman selebar layar), mirip carousel di web. Di dalam tiap halaman
-// ada SectionList VERTIKAL (transaksi dikelompokkan per hari).
+// ada FlatList VERTIKAL berisi satu kartu per tanggal (UI-4b).
 export default function TransactionsTab() {
   const { colors } = useTheme();
   const styles = useStyles();
@@ -124,21 +124,21 @@ type MonthPageProps = {
   transactions: Transaction[];
 };
 
-// Satu halaman bulan: ringkasan pemasukan/pengeluaran + daftar transaksi per hari.
+// Satu halaman bulan: ringkasan pemasukan/pengeluaran + satu kartu per tanggal.
+// Dulu SectionList (judul hari + baris-baris lepas). Sekarang FlatList biasa yang tiap itemnya
+// = SATU HARI, supaya judul hari dan transaksinya bisa dibungkus dalam satu kartu.
+// Isinya paling banyak ~31 kartu per bulan, jadi tetap ringan.
 function MonthPage({ width, transactions }: MonthPageProps) {
   const styles = useStyles();
-  const { getWalletName, getCategoryName } = useTransactionLabels();
-  const sections = useMemo(() => groupByDay(transactions), [transactions]);
+  const days = useMemo(() => groupByDay(transactions), [transactions]);
   const totals = sumIncomeExpense(transactions);
 
   return (
-    <SectionList
+    <FlatList
       style={{ width }}
       contentContainerStyle={styles.pageContent}
-      sections={sections}
-      keyExtractor={(transaction) => transaction.id.toString()}
-      // Judul hari tidak "menempel" di atas saat di-scroll (default Android memang tidak).
-      stickySectionHeadersEnabled={false}
+      data={days}
+      keyExtractor={(section) => section.day}
       ListHeaderComponent={
         <View style={styles.summary}>
           <View style={styles.summaryCell}>
@@ -161,24 +161,55 @@ function MonthPage({ width, transactions }: MonthPageProps) {
           </View>
         </View>
       }
-      renderSectionHeader={({ section }) => {
-        const [year, month, day] = section.day.split("-").map(Number);
-        return (
-          <Text style={styles.dayTitle}>{formatDateLabel(new Date(year, month - 1, day))}</Text>
-        );
-      }}
-      renderItem={({ item }) => (
-        <TransactionItem
-          transaction={item}
-          walletName={getWalletName(item.walletId)}
-          toWalletName={item.toWalletId !== null ? getWalletName(item.toWalletId) : null}
-          categoryName={getCategoryName(item.categoryId)}
-          onPress={() => router.push({ pathname: "/transaction/[id]", params: { id: item.id } })}
-        />
-      )}
-      ItemSeparatorComponent={() => <View style={styles.rowSeparator} />}
+      renderItem={({ item }) => <DayCard section={item} />}
       ListEmptyComponent={<Text style={styles.emptyText}>No transactions this month.</Text>}
     />
+  );
+}
+
+// Kartu satu tanggal:
+//   27  Friday             -45.000   <- total bersih hari itu (pemasukan − pengeluaran)
+//       November 2026
+//   ─────────────────────────────
+//   (ikon) Food & Drink    -Rp25.000
+//          kopi · BCA
+function DayCard({ section }: { section: DaySection }) {
+  const styles = useStyles();
+  const { getWalletName, getCategory } = useTransactionLabels();
+  // "2026-11-27" -> tanggal lokal. new Date(y, m - 1, d): bulan di JavaScript mulai dari 0.
+  const [year, month, day] = section.day.split("-").map(Number);
+  const date = new Date(year, month - 1, day);
+  // Aturan sama dengan ringkasan bulan: transfer & hutang tidak ikut dihitung.
+  const { income, expense } = sumIncomeExpense(section.data);
+  const net = income - expense;
+
+  return (
+    <View style={styles.dayCard}>
+      <View style={styles.dayHeader}>
+        <Text style={styles.dayNumber}>{day}</Text>
+        <View style={styles.dayNames}>
+          <Text style={styles.weekday}>{formatWeekday(date)}</Text>
+          <Text style={styles.monthYear}>{formatMonthYear(section.day.slice(0, 7))}</Text>
+        </View>
+        <Text style={styles.dayNet}>
+          {net > 0 ? "+" : ""}
+          {formatRupiah(net)}
+        </Text>
+      </View>
+      {section.data.map((item) => (
+        <View key={item.id}>
+          <View style={styles.rowSeparator} />
+          <TransactionItem
+            variant="day"
+            transaction={item}
+            walletName={getWalletName(item.walletId)}
+            toWalletName={item.toWalletId !== null ? getWalletName(item.toWalletId) : null}
+            category={getCategory(item.categoryId)}
+            onPress={() => router.push({ pathname: "/transaction/[id]", params: { id: item.id } })}
+          />
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -234,16 +265,49 @@ const useStyles = makeStyles(({ colors, spacing, radius, fontSize }) => ({
   expense: {
     color: colors.expense,
   },
-  dayTitle: {
-    marginTop: spacing.lg,
-    marginBottom: spacing.sm,
+  dayCard: {
+    marginTop: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    // overflow hidden: baris transaksi (berlatar putih) ikut terpotong mengikuti sudut kartu.
+    overflow: "hidden",
+  },
+  dayHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+  },
+  dayNumber: {
+    // Lebar tetap supaya kolom nama hari sejajar antara tanggal 1 digit dan 2 digit.
+    minWidth: 40,
+    fontSize: 30,
+    fontWeight: "600",
+    color: colors.text,
+  },
+  dayNames: {
+    flex: 1,
+  },
+  weekday: {
     fontSize: fontSize.sm,
     fontWeight: "600",
+    color: colors.text,
+  },
+  monthYear: {
+    fontSize: fontSize.xs,
     color: colors.textMuted,
+  },
+  dayNet: {
+    fontSize: fontSize.md,
+    fontWeight: "600",
+    color: colors.text,
   },
   rowSeparator: {
     height: 1,
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: colors.divider,
   },
   emptyText: {
     marginTop: spacing.xl,

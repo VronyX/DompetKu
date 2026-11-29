@@ -20,15 +20,18 @@ const sizes = {
   lg: { box: 36, icon: 20 }, // daftar transaksi (UI-4b)
 };
 
-type CategoryIconProps = {
+type IconSize = keyof typeof sizes;
+
+type IconCircleProps = {
   icon: string | null | undefined;
-  color: CategoryColor;
-  size?: keyof typeof sizes;
+  // Warna jadi (dari tema), mis. colors.transfer.
+  color: string;
+  size?: IconSize;
 };
 
-// Lingkaran berwarna kategori dengan ikon putih di tengahnya.
-// Warna disimpan sebagai KUNCI ("orange"), di sini baru diubah ke hex lewat tema.
-export function CategoryIcon({ icon, color, size = "md" }: CategoryIconProps) {
+// Lingkaran berwarna dengan ikon putih di tengahnya. Versi umum: dipakai untuk kategori
+// (lewat CategoryIcon di bawah) dan untuk transfer/hutang di daftar transaksi.
+export function IconCircle({ icon, color, size = "md" }: IconCircleProps) {
   const { colors } = useTheme();
   const { box, icon: iconSize } = sizes[size];
   return (
@@ -37,7 +40,7 @@ export function CategoryIcon({ icon, color, size = "md" }: CategoryIconProps) {
         width: box,
         height: box,
         borderRadius: box / 2,
-        backgroundColor: colors.category[color],
+        backgroundColor: color,
         alignItems: "center",
         justifyContent: "center",
       }}
@@ -45,4 +48,16 @@ export function CategoryIcon({ icon, color, size = "md" }: CategoryIconProps) {
       <Ionicons name={toIconName(icon)} size={iconSize} color={colors.onPrimary} />
     </View>
   );
+}
+
+type CategoryIconProps = {
+  icon: string | null | undefined;
+  color: CategoryColor;
+  size?: IconSize;
+};
+
+// Ikon kategori. Warna disimpan sebagai KUNCI ("orange"), di sini baru diubah ke hex lewat tema.
+export function CategoryIcon({ icon, color, size }: CategoryIconProps) {
+  const { colors } = useTheme();
+  return <IconCircle icon={icon} color={colors.category[color]} size={size} />;
 }

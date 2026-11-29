@@ -264,7 +264,7 @@ export default function DebtDetail() {
             transaction={transaction}
             walletName={getWalletName(transaction.walletId)}
             toWalletName={null}
-            categoryName={null}
+            category={null}
             onPress={() =>
               router.push({ pathname: "/transaction/[id]", params: { id: transaction.id } })
             }

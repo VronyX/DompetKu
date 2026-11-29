@@ -69,6 +69,18 @@ export function formatMonthYear(key: string): string {
   return `${englishMonthNames[month - 1]} ${year}`;
 }
 
+const englishWeekdayNames = [
+  "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
+];
+
+// Nama hari untuk kartu per tanggal di tab Transactions (UI-4b): "Today", "Yesterday",
+// atau nama hari ("Friday"). getDay(): 0 = Minggu, 1 = Senin, ... (aturan JavaScript).
+export function formatWeekday(date: Date): string {
+  if (isSameDay(date, new Date())) return "Today";
+  if (isSameDay(date, yesterday())) return "Yesterday";
+  return englishWeekdayNames[date.getDay()];
+}
+
 // Kunci bulan "2026-11" -> "Nov". Dipakai label grafik batang (UI-3).
 export function formatShortMonth(key: string): string {
   const month = Number(key.split("-")[1]);

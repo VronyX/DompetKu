@@ -41,7 +41,7 @@ export default function Dashboard() {
   const { isLoading: isLoadingBudgets } = useBudgets();
   const { isLoading: isLoadingGoals } = useSavingsGoals();
   const { expenseByCategory, monthly, isLoading: isLoadingReports } = useReports();
-  const { getWalletName, getCategoryName } = useTransactionLabels();
+  const { getWalletName, getCategory } = useTransactionLabels();
 
   // Dompet yang diarsipkan (dihapus) tidak ditampilkan.
   const wallets = allWallets.filter((wallet) => !wallet.isArchived);
@@ -140,7 +140,7 @@ export default function Dashboard() {
                           ? getWalletName(transaction.toWalletId)
                           : null
                       }
-                      categoryName={getCategoryName(transaction.categoryId)}
+                      category={getCategory(transaction.categoryId)}
                       onPress={() =>
                         router.push({
                           pathname: "/transaction/[id]",
