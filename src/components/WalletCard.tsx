@@ -8,7 +8,8 @@ import type { Wallet, WalletType } from "@/types/wallet";
 
 // Label Indonesia untuk tiap jenis dompet.
 // Record<WalletType, string> memaksa kita mengisi SEMUA jenis; kalau ada yang lupa, TypeScript error.
-const typeLabels: Record<WalletType, string> = {
+// Di-export supaya bisa dipakai juga di halaman "Reorder wallets".
+export const typeLabels: Record<WalletType, string> = {
   bank: "Bank",
   ewallet: "E-Wallet",
   cash: "Cash",

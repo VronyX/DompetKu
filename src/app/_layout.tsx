@@ -69,6 +69,13 @@ export default function RootLayout() {
                           }}
                         />
                         <Stack.Screen
+                          name="reorder-wallets"
+                          options={{
+                            title: "Reorder Wallets",
+                            presentation: "modal",
+                          }}
+                        />
+                        <Stack.Screen
                           name="add-transaction"
                           options={{
                             title: "Add Transaction",

@@ -35,6 +35,7 @@ yang nomornya > `user_version` dijalankan berurutan, masing-masing dalam satu tr
 | 11 | Kolom `categories.icon`, `categories.color`; nama kategori bawaan diganti ke bahasa Inggris + diberi ikon/warna |
 | 12 | Kolom `categories.sort_order`; 13 kategori bawaan baru (9 pengeluaran, 4 pemasukan) |
 | 13 | Kolom `wallets.exclude_from_total`, `transactions.exclude_from_report` |
+| 14 | Kolom `wallets.sort_order` (dompet lama diisi `sort_order = id`) |
 
 Setiap kali koneksi dibuka juga dijalankan: `PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;`
 
@@ -55,6 +56,7 @@ Dompet / rekening: bank, e-wallet, tunai, kartu kredit.
 | `statement_day` | INTEGER | boleh NULL, CHECK NULL atau 1–31 | Migrasi 4. Tanggal cetak tagihan tiap bulan |
 | `due_day` | INTEGER | boleh NULL, CHECK NULL atau 1–31 | Migrasi 4. Tanggal jatuh tempo tiap bulan |
 | `exclude_from_total` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | Migrasi 13. 1 = saldo tidak dijumlahkan ke Total balance, Safe to spend, net worth, dan skor kesehatan (uang tunai & tagihan kartu kredit). Saldonya sendiri tetap dihitung & tampil |
+| `sort_order` | INTEGER | NOT NULL, default 0 | Migrasi 14. Urutan tampil (kecil = di atas), diatur di halaman Reorder Wallets (`reorderWallets()` menulis ulang 1, 2, 3, ... dalam satu transaksi). Dompet baru = `MAX(sort_order) + 1` (paling akhir). Query membaca `ORDER BY sort_order, id` |
 
 Kolom `credit_limit`, `statement_day`, `due_day` **hanya** diisi untuk `type = 'credit_card'`;
 dompet lain selalu NULL (diatur oleh form, `WalletForm.tsx`). Untuk kartu kredit pun boleh NULL

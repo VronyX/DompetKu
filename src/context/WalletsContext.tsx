@@ -11,6 +11,8 @@ type WalletsContextValue = {
   addWallet: (input: WalletInput) => Promise<void>;
   updateWallet: (id: number, input: WalletInput) => Promise<void>;
   archiveWallet: (id: number) => Promise<void>;
+  // Simpan urutan tampil baru (id dari atas ke bawah).
+  reorderWallets: (orderedIds: number[]) => Promise<void>;
   // Dipanggil TransactionsContext setelah transaksi berubah, karena saldo ikut berubah.
   reloadWallets: () => Promise<void>;
 };
@@ -55,6 +57,11 @@ export function WalletsProvider({ children }: { children: ReactNode }) {
     await reload();
   }
 
+  async function reorderWallets(orderedIds: number[]) {
+    await walletsDb.reorderWallets(db, orderedIds);
+    await reload();
+  }
+
   return (
     <WalletsContext.Provider
       value={{
@@ -63,6 +70,7 @@ export function WalletsProvider({ children }: { children: ReactNode }) {
         addWallet,
         updateWallet,
         archiveWallet,
+        reorderWallets,
         reloadWallets: reload,
       }}
     >

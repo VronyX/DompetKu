@@ -315,6 +315,14 @@ const migrations: string[] = [
   ALTER TABLE transactions
     ADD COLUMN exclude_from_report INTEGER NOT NULL DEFAULT 0 CHECK (exclude_from_report IN (0, 1));
   `,
+
+  // 14: urutan tampil dompet (diatur user lewat halaman "Reorder wallets")
+  `
+  -- Sebelumnya dompet diurutkan berdasarkan id (= urutan dibuat).
+  -- Dompet lama diberi sort_order = id, supaya urutannya tidak berubah setelah migrasi.
+  ALTER TABLE wallets ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0;
+  UPDATE wallets SET sort_order = id;
+  `,
 ];
 
 // Dipanggil oleh <SQLiteProvider onInit={...}> setiap kali aplikasi dibuka,

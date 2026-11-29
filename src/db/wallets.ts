@@ -70,7 +70,8 @@ export async function getAllWallets(db: SQLiteDatabase): Promise<Wallet[]> {
            AND t.is_archived = 0
        ), 0) AS balance
      FROM wallets w
-     ORDER BY w.id`,
+     ORDER BY w.sort_order, w.id`,
+    // Migrasi 14: urutan diatur user (sort_order). w.id = cadangan kalau ada angka yang sama.
   );
   return rows.map(toWallet);
 }
@@ -80,9 +81,13 @@ export async function insertWallet(db: SQLiteDatabase, input: WalletInput): Prom
   // Tanda "?" = parameter. Nilainya diisi oleh SQLite dengan aman (anti SQL injection),
   // sama seperti parameter @name di SqlCommand / Dapper.
   const result = await db.runAsync(
+    // sort_order: dompet baru selalu masuk paling akhir (angka terbesar + 1).
+    // COALESCE(..., 0): kalau belum ada dompet sama sekali, MAX menghasilkan NULL -> 0.
     `INSERT INTO wallets
-       (name, type, initial_balance, credit_limit, statement_day, due_day, exclude_from_total)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+       (name, type, initial_balance, credit_limit, statement_day, due_day, exclude_from_total,
+        sort_order)
+     VALUES (?, ?, ?, ?, ?, ?, ?,
+       (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM wallets))`,
     input.name,
     input.type,
     input.initialBalance,
@@ -115,6 +120,20 @@ export async function updateWallet(
     input.excludeFromTotal ? 1 : 0,
     id,
   );
+}
+
+// Simpan urutan baru. `orderedIds` = id dompet dari atas ke bawah,
+// jadi dompet pertama dapat sort_order 1, kedua 2, dst.
+//
+// withTransactionAsync = transaksi database (mirip BeginTransaction() + Commit() di .NET):
+// kalau salah satu UPDATE gagal, SEMUA perubahan dibatalkan (rollback),
+// jadi urutan tidak pernah tersimpan setengah-setengah.
+export async function reorderWallets(db: SQLiteDatabase, orderedIds: number[]): Promise<void> {
+  await db.withTransactionAsync(async () => {
+    for (const [index, id] of orderedIds.entries()) {
+      await db.runAsync("UPDATE wallets SET sort_order = ? WHERE id = ?", index + 1, id);
+    }
+  });
 }
 
 // DELETE = ARSIP. Data tidak benar-benar dihapus, supaya transaksi lama (Tahap 5)

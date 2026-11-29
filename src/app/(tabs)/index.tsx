@@ -98,7 +98,15 @@ export default function Dashboard() {
             <SafeToSpendCard />
             <QuickInput />
 
-            <Text style={styles.sectionTitle}>Wallets</Text>
+            <View style={styles.walletHeader}>
+              <Text style={styles.sectionTitleInline}>Wallets</Text>
+              {/* Atur urutan baru berguna kalau ada lebih dari satu dompet. */}
+              {wallets.length > 1 && (
+                <Pressable onPress={() => router.push("/reorder-wallets")} hitSlop={8}>
+                  <Text style={styles.seeAll}>Reorder</Text>
+                </Pressable>
+              )}
+            </View>
             {/* ScrollView horizontal: kartu dompet berjajar dan bisa digeser ke samping.
                 Margin negatif + padding: supaya kartu bisa digeser sampai tepi layar,
                 tapi kartu pertama tetap sejajar dengan isi halaman. */}
@@ -210,11 +218,11 @@ const useStyles = makeStyles(({ colors, spacing, radius, fontSize }) => ({
     fontWeight: "700",
     color: colors.onPrimary,
   },
-  sectionTitle: {
+  walletHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     marginBottom: spacing.sm,
-    fontSize: fontSize.lg,
-    fontWeight: "700",
-    color: colors.text,
   },
   walletScroll: {
     marginHorizontal: -spacing.lg,
