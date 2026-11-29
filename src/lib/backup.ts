@@ -1,19 +1,23 @@
 import { File } from "expo-file-system";
+import { reloadAppAsync } from "expo";
 import {
   backupDatabaseAsync,
+  defaultDatabaseDirectory,
   deleteDatabaseAsync,
   openDatabaseAsync,
   type SQLiteDatabase,
 } from "expo-sqlite";
 
-import { backupFileName, backupsToDelete } from "@/lib/backupFiles";
-import { deleteFile, listFiles, uploadFile, type DriveFile } from "@/lib/driveApi";
+import { backupFileName, backupsToDelete, checkRestorable } from "@/lib/backupFiles";
+import { LATEST_DB_VERSION } from "@/db/migrations";
+import { deleteFile, downloadFile, listFiles, uploadFile, type DriveFile } from "@/lib/driveApi";
 
 // Backup database ke Google Drive (Tahap 12b).
 // Yang di-backup = salinan utuh file database (semua tabel + versi migrasi / user_version).
 
 // Nama file salinan sementara di HP (di folder database yang sama dengan dompetku.db).
 const TEMP_DB_NAME = "backup-upload.db";
+const RESTORE_DB_NAME = "backup-restore.db";
 
 // Daftar backup di Drive, terbaru dulu. Hanya file buatan fitur ini (nama diawali "dompetku-").
 export async function listBackups(): Promise<DriveFile[]> {
@@ -51,4 +55,37 @@ export async function createBackup(db: SQLiteDatabase): Promise<DriveFile> {
     // 4. Hapus file sementara dari HP.
     await deleteDatabaseAsync(TEMP_DB_NAME).catch(() => undefined);
   }
+}
+
+// Ganti SEMUA data di HP dengan isi `backup` (Tahap 12c), lalu muat ulang aplikasi.
+// Kalau ada yang gagal SEBELUM langkah 3, data di HP tidak tersentuh sama sekali.
+export async function restoreBackup(db: SQLiteDatabase, backup: DriveFile): Promise<void> {
+  try {
+    // 1. Download backup ke file sementara di folder database.
+    //    defaultDatabaseDirectory = path biasa; expo-file-system butuh bentuk URI ("file://...").
+    await downloadFile(backup.id, new File(`file://${defaultDatabaseDirectory}/${RESTORE_DB_NAME}`));
+
+    const restoreDb = await openDatabaseAsync(RESTORE_DB_NAME);
+    try {
+      // 2. Periksa dulu: benar database Dompetku? versinya tidak lebih baru dari aplikasi ini?
+      const version = await restoreDb.getFirstAsync<{ user_version: number }>("PRAGMA user_version");
+      const wallets = await restoreDb.getFirstAsync<{ name: string }>(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'wallets'",
+      );
+      const problem = checkRestorable(version?.user_version ?? 0, wallets !== null, LATEST_DB_VERSION);
+      if (problem) throw new Error(problem);
+
+      // 3. Timpa database aktif dengan isi backup. Arahnya kebalikan dari createBackup():
+      //    sumber = file backup, tujuan = database yang sedang dipakai aplikasi.
+      await backupDatabaseAsync({ sourceDatabase: restoreDb, destDatabase: db });
+    } finally {
+      await restoreDb.closeAsync();
+    }
+  } finally {
+    await deleteDatabaseAsync(RESTORE_DB_NAME).catch(() => undefined);
+  }
+
+  // 4. Muat ulang aplikasi (seperti menutup & membuka lagi). Semua Context membaca ulang data,
+  //    dan SQLiteProvider menjalankan migrasi kalau backup-nya dari versi aplikasi yang lebih lama.
+  await reloadAppAsync("Backup restored");
 }

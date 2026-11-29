@@ -325,6 +325,10 @@ const migrations: string[] = [
   `,
 ];
 
+// Versi skema terbaru = jumlah migrasi. Dipakai restore backup (Tahap 12c) untuk menolak backup
+// dari versi aplikasi yang lebih baru (skemanya tidak dikenal oleh kode ini).
+export const LATEST_DB_VERSION = migrations.length;
+
 // Dipanggil oleh <SQLiteProvider onInit={...}> setiap kali aplikasi dibuka,
 // SEBELUM halaman mana pun tampil.
 export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {

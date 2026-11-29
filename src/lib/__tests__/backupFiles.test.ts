@@ -1,4 +1,4 @@
-import { backupFileName, backupsToDelete, formatBackupTime, formatFileSize } from "@/lib/backupFiles";
+import { backupFileName, backupsToDelete, checkRestorable, formatBackupTime, formatFileSize } from "@/lib/backupFiles";
 
 describe("backupFileName", () => {
   it("uses local date and time with zero padding", () => {
@@ -30,5 +30,21 @@ describe("formatFileSize", () => {
     expect(formatFileSize(512)).toBe("512 B");
     expect(formatFileSize(245760)).toBe("240 KB");
     expect(formatFileSize(1572864)).toBe("1.5 MB");
+  });
+});
+
+describe("checkRestorable", () => {
+  it("accepts the same or an older version", () => {
+    expect(checkRestorable(14, true, 14)).toBeNull();
+    expect(checkRestorable(9, true, 14)).toBeNull();
+  });
+
+  it("rejects a newer version", () => {
+    expect(checkRestorable(15, true, 14)).toMatch(/newer version/);
+  });
+
+  it("rejects files that are not a Dompetku database", () => {
+    expect(checkRestorable(14, false, 14)).toMatch(/not a valid/);
+    expect(checkRestorable(0, true, 14)).toMatch(/not a valid/);
   });
 });

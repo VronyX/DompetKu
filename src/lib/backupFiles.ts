@@ -33,3 +33,13 @@ export function formatFileSize(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
+
+// Boleh di-restore? null = boleh; selain itu = pesan alasan ditolak (Tahap 12c).
+// - hasWalletsTable: file tanpa tabel wallets = bukan database Dompetku (atau rusak).
+// - version > latest: backup dari versi aplikasi yang lebih BARU; skemanya belum dikenal kode ini.
+// Backup versi LEBIH LAMA boleh: migrasi yang kurang akan dijalankan setelah aplikasi dimuat ulang.
+export function checkRestorable(version: number, hasWalletsTable: boolean, latest: number): string | null {
+  if (!hasWalletsTable || version === 0) return "This file is not a valid Dompetku backup.";
+  if (version > latest) return "This backup was made by a newer version of the app. Update the app first.";
+  return null;
+}

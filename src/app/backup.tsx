@@ -1,9 +1,9 @@
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, Text, View } from "react-native";
 
 import { Button, Card, Screen } from "@/components/ui";
-import { createBackup, listBackups } from "@/lib/backup";
+import { createBackup, listBackups, restoreBackup } from "@/lib/backup";
 import { formatBackupTime, formatFileSize, MAX_BACKUPS } from "@/lib/backupFiles";
 import type { DriveFile } from "@/lib/driveApi";
 import {
@@ -18,7 +18,7 @@ import { makeStyles, useTheme } from "@/theme";
 // Halaman "Backup":
 // - 12a: login Google
 // - 12b: "Back up now" + daftar backup di Drive (maksimal MAX_BACKUPS terbaru)
-// - 12c (menyusul): restore
+// - 12c: restore salah satu backup (mengganti semua data di HP)
 export default function Backup() {
   const db = useSQLiteContext();
   const { colors } = useTheme();
@@ -28,7 +28,7 @@ export default function Backup() {
   // null = daftar backup belum dimuat.
   const [backups, setBackups] = useState<DriveFile[] | null>(null);
   // Satu state untuk "sedang sibuk apa", supaya tombol lain tidak bisa ditekan bersamaan.
-  const [busy, setBusy] = useState<"signIn" | "signOut" | "backup" | null>(null);
+  const [busy, setBusy] = useState<"signIn" | "signOut" | "backup" | "restore" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -84,6 +84,24 @@ export default function Backup() {
       setBackups(await listBackups());
     });
 
+  // Restore mengganti SEMUA data di HP, jadi wajib konfirmasi dulu.
+  function confirmRestore(backup: DriveFile) {
+    Alert.alert(
+      "Restore this backup?",
+      `All data on this phone will be replaced with the backup from ${formatBackupTime(backup.createdTime)}. ` +
+        "Anything recorded after that will be lost. Tap \"Back up now\" first if you want to keep it.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Restore",
+          style: "destructive",
+          // Kalau berhasil, aplikasi dimuat ulang (halaman ini hilang), jadi tidak perlu pesan sukses.
+          onPress: () => run("restore", () => restoreBackup(db, backup)),
+        },
+      ],
+    );
+  }
+
   const isBusy = busy !== null;
 
   return (
@@ -138,13 +156,25 @@ export default function Backup() {
             style={styles.button}
           />
 
+          {busy === "restore" && <Text style={styles.detail}>Restoring... the app will reload.</Text>}
+
           {backups === null ? (
             <ActivityIndicator color={colors.primary} style={styles.loader} />
           ) : (
             backups.map((backup) => (
               <View key={backup.id} style={styles.row}>
-                <Text style={styles.rowText}>{formatBackupTime(backup.createdTime)}</Text>
-                <Text style={styles.rowSize}>{formatFileSize(backup.size)}</Text>
+                <View>
+                  <Text style={styles.rowText}>{formatBackupTime(backup.createdTime)}</Text>
+                  <Text style={styles.rowSize}>{formatFileSize(backup.size)}</Text>
+                </View>
+                <Pressable
+                  onPress={() => confirmRestore(backup)}
+                  disabled={isBusy}
+                  hitSlop={8}
+                  style={({ pressed }) => (pressed || isBusy) && styles.pressed}
+                >
+                  <Text style={styles.restore}>Restore</Text>
+                </Pressable>
               </View>
             ))
           )}
@@ -190,6 +220,7 @@ const useStyles = makeStyles(({ colors, spacing, fontSize }) => ({
   row: {
     flexDirection: "row",
     justifyContent: "space-between",
+    alignItems: "center",
     paddingVertical: spacing.md,
     borderTopWidth: 1,
     borderTopColor: colors.divider,
@@ -202,6 +233,14 @@ const useStyles = makeStyles(({ colors, spacing, fontSize }) => ({
   rowSize: {
     fontSize: fontSize.sm,
     color: colors.textMuted,
+  },
+  restore: {
+    fontSize: fontSize.sm,
+    fontWeight: "600",
+    color: colors.primary,
+  },
+  pressed: {
+    opacity: 0.5,
   },
   message: {
     marginTop: spacing.md,

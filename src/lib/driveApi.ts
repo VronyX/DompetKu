@@ -88,3 +88,12 @@ export async function uploadFile(localFile: File, name: string): Promise<DriveFi
 export async function deleteFile(id: string): Promise<void> {
   await driveFetch(`${API}/files/${id}`, { method: "DELETE" });
 }
+
+// Download isi file dari Drive ke file lokal (Tahap 12c). File tujuan yang sudah ada akan ditimpa.
+// alt=media = minta isi file (bukan metadata JSON-nya).
+export async function downloadFile(id: string, destination: File): Promise<void> {
+  await File.downloadFileAsync(`${API}/files/${id}?alt=media`, destination, {
+    headers: { Authorization: `Bearer ${await getAccessToken()}` },
+    idempotent: true,
+  });
+}
