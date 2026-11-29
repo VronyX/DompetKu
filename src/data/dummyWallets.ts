@@ -1,6 +1,7 @@
 import type { Wallet } from "@/types/wallet";
 
-// Data contoh sementara. Di Tahap 4 ini diganti dengan data dari SQLite.
+// Data contoh sementara, dipakai sebagai isi awal WalletsContext.
+// Di Tahap 4 ini diganti dengan data dari SQLite.
 export const dummyWallets: Wallet[] = [
   { id: 1, name: "BCA", type: "bank", initialBalance: 5_250_000, isArchived: false },
   { id: 2, name: "GoPay", type: "ewallet", initialBalance: 175_500, isArchived: false },

@@ -2,12 +2,14 @@ import { router } from "expo-router";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { WalletCard } from "@/components/WalletCard";
-import { dummyWallets } from "@/data/dummyWallets";
+import { useWallets } from "@/context/WalletsContext";
 import { formatRupiah } from "@/lib/formatRupiah";
 
 export default function Index() {
+  // Data diambil dari Context. Saat form menambah dompet, halaman ini otomatis render ulang.
+  const { wallets: allWallets } = useWallets();
   // Dompet yang diarsipkan (dihapus) tidak ditampilkan.
-  const wallets = dummyWallets.filter((wallet) => !wallet.isArchived);
+  const wallets = allWallets.filter((wallet) => !wallet.isArchived);
   const totalBalance = wallets.reduce((sum, wallet) => sum + wallet.initialBalance, 0);
 
   return (
