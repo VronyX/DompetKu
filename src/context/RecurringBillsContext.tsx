@@ -13,7 +13,7 @@ type RecurringBillsContextValue = {
   payday: number | null;
   // Gaji bersih per bulan (rupiah), null kalau belum diisi.
   salary: number | null;
-  // Kapan gaji terakhir dicatat (pemasukan kategori "Gaji"), untuk tombol "Gaji masuk".
+  // Kapan gaji terakhir dicatat (pemasukan kategori "Salary"), untuk tombol "Gaji masuk".
   lastSalaryAt: Date | null;
   isLoading: boolean;
   addBill: (input: RecurringBillInput) => Promise<void>;

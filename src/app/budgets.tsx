@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
+import { CategoryIcon } from "@/components/CategoryIcon";
 import { budgetStatusColor, ProgressBar } from "@/components/ProgressBar";
 import { useBudgets } from "@/context/BudgetsContext";
 import { useCategories } from "@/context/CategoriesContext";
@@ -15,6 +16,7 @@ import { daysUntil, formatDaysLeft } from "@/lib/creditCard";
 import { formatRupiah } from "@/lib/formatRupiah";
 import { makeStyles, useTheme } from "@/theme";
 import type { Budget } from "@/types/budget";
+import type { Category } from "@/types/category";
 
 // Halaman "Budget": daftar batas belanja per kategori untuk periode berjalan.
 export default function Budgets() {
@@ -30,8 +32,8 @@ export default function Budgets() {
   const totalAmount = budgets.reduce((sum, budget) => sum + budget.amount, 0);
   const totalSpent = budgets.reduce((sum, budget) => sum + budget.spent, 0);
 
-  function getCategoryName(categoryId: number): string {
-    return categories.find((category) => category.id === categoryId)?.name ?? "?";
+  function getCategory(categoryId: number): Category | undefined {
+    return categories.find((category) => category.id === categoryId);
   }
 
   // Urutkan: yang paling banyak terpakai (persentase) di atas, supaya yang perlu diwaspadai
@@ -88,7 +90,7 @@ export default function Budgets() {
             <BudgetItem
               key={budget.id}
               budget={budget}
-              categoryName={getCategoryName(budget.categoryId)}
+              category={getCategory(budget.categoryId)}
               daysLeft={daysLeft}
             />
           ))}
@@ -100,12 +102,13 @@ export default function Budgets() {
 
 type BudgetItemProps = {
   budget: Budget;
-  categoryName: string;
+  // undefined = kategorinya tidak ditemukan (seharusnya tidak terjadi).
+  category: Category | undefined;
   daysLeft: number;
 };
 
 // Satu kartu budget. Ditekan -> halaman Ubah Budget.
-function BudgetItem({ budget, categoryName, daysLeft }: BudgetItemProps) {
+function BudgetItem({ budget, category, daysLeft }: BudgetItemProps) {
   const { colors } = useTheme();
   const styles = useStyles();
   const percent = usedPercent(budget.spent, budget.amount);
@@ -118,7 +121,10 @@ function BudgetItem({ budget, categoryName, daysLeft }: BudgetItemProps) {
       onPress={() => router.push({ pathname: "/budget/[id]", params: { id: budget.id } })}
     >
       <View style={styles.cardRow}>
-        <Text style={styles.categoryName}>{categoryName}</Text>
+        <View style={styles.categoryRow}>
+          <CategoryIcon icon={category?.icon} color={category?.color ?? "gray"} />
+          <Text style={styles.categoryName}>{category?.name ?? "?"}</Text>
+        </View>
         <Text style={[styles.percent, { color: budgetStatusColor(status, colors) }]}>{percent}%</Text>
       </View>
       <Text style={styles.amountText}>
@@ -212,6 +218,11 @@ const useStyles = makeStyles(({ colors }) => ({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+  },
+  categoryRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
   categoryName: {
     fontSize: 16,

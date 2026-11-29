@@ -16,9 +16,9 @@ export function SalaryCard() {
 
   if (!shouldPromptSalary(payday, new Date(), lastSalaryAt)) return null;
 
-  // Kategori bawaan "Gaji". Dicatat dengan kategori ini supaya kartunya hilang setelah disimpan.
+  // Kategori bawaan "Salary". Dicatat dengan kategori ini supaya kartunya hilang setelah disimpan.
   const salaryCategory = categories.find(
-    (category) => category.type === "income" && category.name === "Gaji",
+    (category) => category.type === "income" && category.name === "Salary",
   );
 
   function openIncomeForm() {
@@ -28,7 +28,7 @@ export function SalaryCard() {
         type: "income",
         amount: salary !== null ? salary.toString() : "",
         categoryId: salaryCategory !== undefined ? salaryCategory.id.toString() : "",
-        note: "Gaji",
+        note: "Salary",
       },
     });
   }

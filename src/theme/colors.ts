@@ -4,6 +4,8 @@
 //
 // Ada dua set: terang (light) dan gelap (dark). Keduanya WAJIB punya kunci yang sama
 // (dijaga oleh tipe ThemeColors), jadi tidak mungkin ada warna yang lupa dibuat versi gelapnya.
+import type { CategoryColor } from "@/types/category";
+
 export type ThemeColors = {
   // --- Latar & permukaan ---
   background: string; // latar halaman
@@ -43,6 +45,12 @@ export type ThemeColors = {
   // dibedakan oleh orang buta warna. Jangan diacak/diulang; kategori ke-6 dst. masuk "Others".
   chart: string[];
   chartOther: string; // abu-abu untuk "Others"
+
+  // --- Kategori (UI-4) ---
+  // Kunci dari kolom categories.color -> warna. Record<CategoryColor, string> memaksa SEMUA
+  // kunci punya warna (kalau ada kunci baru di types/category.ts, TypeScript langsung protes).
+  // 5 warna pertama sama dengan palet grafik, sisanya tambahan.
+  category: Record<CategoryColor, string>;
 };
 
 export const lightColors: ThemeColors = {
@@ -76,6 +84,18 @@ export const lightColors: ThemeColors = {
 
   chart: ["#257DE0", "#F47230", "#00B894", "#F2A600", "#EE7FAC"],
   chartOther: "#9CA3AF",
+
+  category: {
+    blue: "#257DE0",
+    orange: "#F47230",
+    teal: "#00B894",
+    yellow: "#F2A600",
+    pink: "#EE7FAC",
+    purple: "#8B5CF6",
+    red: "#E5484D",
+    green: "#16A34A",
+    gray: "#9CA3AF",
+  },
 };
 
 // Versi gelap. Belum dipakai di UI-1 (lihat useTheme); dinyalakan di UI-5.
@@ -110,4 +130,16 @@ export const darkColors: ThemeColors = {
 
   chart: ["#338CED", "#E76624", "#00A888", "#D28E05", "#E24D8B"],
   chartOther: "#6B7280",
+
+  category: {
+    blue: "#338CED",
+    orange: "#E76624",
+    teal: "#00A888",
+    yellow: "#D28E05",
+    pink: "#E24D8B",
+    purple: "#A78BFA",
+    red: "#F87171",
+    green: "#4ADE80",
+    gray: "#6B7280",
+  },
 };

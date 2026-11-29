@@ -30,7 +30,7 @@ export type DebtMoveInput = {
 };
 
 // Kalau pembayaran MELEBIHI sisa hutang, kelebihannya dicatat sebagai apa:
-// - "keep":     tidak dikembalikan -> pemasukan (piutang) / pengeluaran (hutang), kategori "Lainnya"
+// - "keep":     tidak dikembalikan -> pemasukan (piutang) / pengeluaran (hutang), kategori "Other"
 // - "new_debt": akan dikembalikan  -> catatan hutang BARU dengan arah sebaliknya
 export type OverpayChoice = "keep" | "new_debt";
 
@@ -176,7 +176,7 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
         // Hutang:  saya bayar lebih -> uang keluar ekstra = pengeluaran.
         const type = isReceivable ? "income" : "expense";
         const otherCategory = categories.find(
-          (category) => category.type === type && category.name === "Lainnya" && !category.isArchived,
+          (category) => category.type === type && category.name === "Other" && !category.isArchived,
         );
         await transactionsDb.insertTransaction(db, {
           walletId: move.walletId,

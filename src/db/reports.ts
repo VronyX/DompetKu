@@ -35,7 +35,7 @@ export async function getIncomeExpense(
   return row ?? { income: 0, expense: 0 };
 }
 
-// Kapan gaji terakhir dicatat: pemasukan confirmed dengan kategori bawaan "Gaji" (dari migrasi 3).
+// Kapan gaji terakhir dicatat: pemasukan confirmed dengan kategori bawaan "Salary" (migrasi 3, diganti nama di migrasi 11).
 // null = belum pernah. Dipakai tombol "Gaji masuk" di beranda (shouldPromptSalary()).
 // MAX() pada teks "YYYY-MM-DD HH:MM:SS" aman, karena formatnya urut seperti angka.
 export async function getLastSalaryAt(db: SQLiteDatabase): Promise<Date | null> {

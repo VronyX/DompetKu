@@ -13,7 +13,7 @@ export const SALARY_EARLY_DAYS = 5;
 // Perlu tampilkan tombol "Gaji masuk"?
 // - Belum atur tanggal gajian -> tidak.
 // - Hari ini masih dalam SALARY_PROMPT_DAYS hari pertama siklus gajian, DAN
-// - belum ada pemasukan kategori "Gaji" sejak (awal siklus − SALARY_EARLY_DAYS).
+// - belum ada pemasukan kategori "Salary" sejak (awal siklus − SALARY_EARLY_DAYS).
 export function shouldPromptSalary(
   paydayDay: number | null,
   today: Date,

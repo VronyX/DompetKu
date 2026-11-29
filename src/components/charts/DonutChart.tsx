@@ -1,12 +1,21 @@
 import { Text, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 
+import { CategoryIcon } from "@/components/CategoryIcon";
 import { donutSegments, type DonutSlice } from "@/lib/charts";
 import { formatRupiah } from "@/lib/formatRupiah";
 import { makeStyles, useTheme } from "@/theme";
+import type { CategoryColor } from "@/types/category";
+
+// Irisan + tampilannya. Warna & ikon diambil dari kategorinya (UI-4) oleh SpendingCard,
+// jadi "Food & Drink" berwarna sama di donut, chip form, dan daftar transaksi.
+export type DonutItem = DonutSlice & {
+  color: CategoryColor;
+  icon: string;
+};
 
 type DonutChartProps = {
-  slices: DonutSlice[];
+  slices: DonutItem[];
   // Angka di tengah donut (mis. total pengeluaran).
   centerLabel: string;
   centerValue: string;
@@ -29,9 +38,7 @@ export function DonutChart({ slices, centerLabel, centerValue }: DonutChartProps
     CIRCUMFERENCE,
     GAP,
   );
-  // Warna mengikuti URUTAN tetap (slot 1, 2, ...), "Others" selalu abu-abu.
-  const colorOf = (index: number) =>
-    slices[index].isOther ? colors.chartOther : colors.chart[index];
+  const colorOf = (index: number) => colors.category[slices[index].color];
 
   return (
     <View style={styles.row}>
@@ -75,12 +82,12 @@ export function DonutChart({ slices, centerLabel, centerValue }: DonutChartProps
         </View>
       </View>
 
-      {/* Legenda: warna + nama + persen + nominal. Jadi identitas tidak hanya dari warna,
-          dan angkanya tetap terbaca walau warna irisannya samar. */}
+      {/* Legenda: ikon berwarna + nama + persen + nominal. Jadi identitas tidak hanya dari
+          warna (ada ikon & nama), dan angkanya tetap terbaca walau warna irisannya mirip. */}
       <View style={styles.legend}>
         {slices.map((slice, index) => (
           <View key={slice.key} style={styles.legendRow}>
-            <View style={[styles.swatch, { backgroundColor: colorOf(index) }]} />
+            <CategoryIcon icon={slice.icon} color={slice.color} size="sm" />
             <View style={styles.legendText}>
               <Text style={styles.legendLabel} numberOfLines={1}>
                 {slice.label} · {slice.percent}%
@@ -131,11 +138,6 @@ const useStyles = makeStyles(({ colors, spacing, fontSize }) => ({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
-  },
-  swatch: {
-    width: 10,
-    height: 10,
-    borderRadius: 3,
   },
   legendText: {
     flex: 1,

@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Alert, Text } from "react-native";
 
+import { CategoryIcon } from "@/components/CategoryIcon";
 import { useFormStyles } from "@/components/formStyles";
 import { AmountField, Chip, ChipRow, Field, FormActions, Screen } from "@/components/ui";
 import { useBudgets } from "@/context/BudgetsContext";
@@ -85,6 +86,7 @@ export function BudgetForm({ initialValue, onSubmit, footer }: BudgetFormProps) 
               <Chip
                 key={category.id}
                 label={category.name}
+                icon={<CategoryIcon icon={category.icon} color={category.color} size="sm" />}
                 selected={category.id === categoryId}
                 onPress={() => {
                   setCategoryId(category.id);

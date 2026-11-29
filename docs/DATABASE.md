@@ -32,6 +32,7 @@ yang nomornya > `user_version` dijalankan berurutan, masing-masing dalam satu tr
 | 8 | Tabel `budgets` + unique index kategori budget aktif |
 | 9 | Tabel `savings_goals` + unique index dompet target aktif |
 | 10 | Kolom `savings_goals.is_emergency_fund` + unique index (maks. satu dana darurat aktif) |
+| 11 | Kolom `categories.icon`, `categories.color`; nama kategori bawaan diganti ke bahasa Inggris + diberi ikon/warna |
 
 Setiap kali koneksi dibuka juga dijalankan: `PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;`
 
@@ -111,6 +112,8 @@ Kategori pengeluaran & pemasukan (Tahap 6). Transfer dan hutang tidak berkategor
 | `id` | INTEGER | PK, AUTOINCREMENT | |
 | `name` | TEXT | NOT NULL | |
 | `type` | TEXT | NOT NULL, CHECK in (`expense`, `income`) | |
+| `icon` | TEXT | NOT NULL, default `'pricetag'` | Migrasi 11. Nama ikon Ionicons; nama tak dikenal → ikon `pricetag` |
+| `color` | TEXT | NOT NULL, default `'gray'` | Migrasi 11. **Kunci** warna (`blue`, `orange`, `teal`, `yellow`, `pink`, `purple`, `red`, `green`, `gray`); hex-nya di `src/theme/colors.ts` (`colors.category`). Tanpa CHECK; kunci tak dikenal dibaca `gray` |
 | `is_archived` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | 1 = dihapus |
 | `created_at` | TEXT | NOT NULL, default `datetime('now')` | |
 | `updated_at` | TEXT | NOT NULL, default `datetime('now')` | |
@@ -118,14 +121,28 @@ Kategori pengeluaran & pemasukan (Tahap 6). Transfer dan hutang tidak berkategor
 Index:
 
 - `idx_categories_active_name`: UNIQUE pada (`type`, `name COLLATE NOCASE`) **WHERE `is_archived = 0`**.
-  "Lainnya" boleh ada di pengeluaran dan pemasukan sekaligus.
+  "Other" boleh ada di pengeluaran dan pemasukan sekaligus.
 
-Seed (migrasi 3):
+Kategori bawaan (seed migrasi 3, diganti nama + diberi ikon/warna di migrasi 11 lewat `UPDATE`,
+jadi `id` tetap sama):
 
-- Pengeluaran: Makan & Minum, Transportasi, Belanja, Tagihan, Hiburan, Kesehatan, Pendidikan, Lainnya
-- Pemasukan: Gaji, Bonus, Lainnya
+| Jenis | Nama (migrasi 3 → 11) | Ikon | Warna |
+| ----- | --------------------- | ---- | ----- |
+| expense | Makan & Minum → Food & Drink | `fast-food` | orange |
+| expense | Transportasi → Transport | `car` | blue |
+| expense | Belanja → Shopping | `bag-handle` | pink |
+| expense | Tagihan → Bills | `receipt` | yellow |
+| expense | Hiburan → Entertainment | `game-controller` | purple |
+| expense | Kesehatan → Health | `medkit` | red |
+| expense | Pendidikan → Education | `school` | teal |
+| expense | Lainnya → Other | `ellipsis-horizontal` | gray |
+| income | Gaji → Salary | `cash` | green |
+| income | Bonus | `gift` | teal |
+| income | Lainnya → Other | `ellipsis-horizontal` | gray |
 
-Kamus kata kunci di `src/lib/categorize.ts` merujuk ke **nama** kategori ini.
+Kamus kata kunci di `src/lib/categorize.ts` merujuk ke **nama** kategori ini (kata kuncinya tetap
+bahasa Indonesia). Kode lain yang merujuk nama: "Salary" (`SalaryCard`, `reports.ts`),
+"Other" (`TransactionsContext`, lebih bayar), "Bills" (default `RecurringBillForm`).
 Kalau nanti ada fitur ganti nama kategori, kamus itu perlu dipindah ke database.
 
 ### Tebak kategori otomatis
@@ -135,7 +152,7 @@ Urutan (`suggestCategory` di `src/context/CategoriesContext.tsx`):
 1. **Riwayat**: `category_id` transaksi terbaru (belum diarsipkan, kategorinya masih aktif)
    dengan `type` sama dan `note` sama persis (`COLLATE NOCASE`). Lihat `findCategoryIdFromHistory()`.
 2. **Kata kunci**: kata di catatan dicocokkan dengan kamus (`guessCategoryByKeyword()`).
-3. **"Lainnya"** sesuai jenis. Catatan kosong → NULL.
+3. **"Other"** sesuai jenis. Catatan kosong → NULL.
 
 ## Tabel `settings`
 
@@ -168,7 +185,7 @@ Tagihan bulanan: kos, listrik, langganan, cicilan (Tahap 8).
 | `amount` | INTEGER | NOT NULL, CHECK `> 0` | Perkiraan nominal per bulan (rupiah) |
 | `due_day` | INTEGER | NOT NULL, CHECK 1–31 | Tanggal jatuh tempo tiap bulan |
 | `wallet_id` | INTEGER | NOT NULL, FK `wallets(id)` ON DELETE RESTRICT | Dompet yang biasa dipakai membayar |
-| `category_id` | INTEGER | FK `categories(id)` ON DELETE RESTRICT, boleh NULL | Default "Tagihan" |
+| `category_id` | INTEGER | FK `categories(id)` ON DELETE RESTRICT, boleh NULL | Default "Bills" |
 | `is_archived` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | 1 = dihapus |
 | `created_at` | TEXT | NOT NULL, default `datetime('now')` | Bulan sebelum tagihan dibuat tidak ditagih |
 | `updated_at` | TEXT | NOT NULL, default `datetime('now')` | |
@@ -218,7 +235,7 @@ Operasi (semuanya di `TransactionsContext`):
 - **Pelunasan**: 1 transaksi berlawanan arah dengan `debt_id` yang sama, sebesar maksimal sisa.
 - **Lebih bayar** (nominal > sisa, `splitPayment()`): pelunasan sebesar sisa, lalu kelebihannya
   (dalam `withTransactionAsync` yang sama) dicatat sesuai pilihan user:
-  - *tidak dikembalikan* → `income` (piutang) / `expense` (hutang), kategori "Lainnya", tanpa `debt_id`;
+  - *tidak dikembalikan* → `income` (piutang) / `expense` (hutang), kategori "Other", tanpa `debt_id`;
   - *akan dikembalikan* → baris `debts` **baru** dengan arah sebaliknya + transaksi pembukanya
     (piutang dibayar lebih → saya berhutang kelebihannya, `debt_in`).
 - **Ikhlaskan sisa** (kurang bayar tapi dianggap lunas): `forgiven_amount` = yang sudah diikhlaskan + sisa.

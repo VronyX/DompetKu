@@ -1,9 +1,10 @@
 import { router } from "expo-router";
 import { Text } from "react-native";
 
-import { DonutChart } from "@/components/charts/DonutChart";
+import { DonutChart, type DonutItem } from "@/components/charts/DonutChart";
 import { Card } from "@/components/ui";
 import { useBudgets } from "@/context/BudgetsContext";
+import { useCategories } from "@/context/CategoriesContext";
 import type { CategoryTotal } from "@/db/reports";
 import { formatBudgetPeriod } from "@/lib/budget";
 import { topCategories } from "@/lib/charts";
@@ -19,7 +20,19 @@ type SpendingCardProps = {
 export function SpendingCard({ expenseByCategory }: SpendingCardProps) {
   const styles = useStyles();
   const { period } = useBudgets();
-  const slices = topCategories(expenseByCategory);
+  const { categories } = useCategories();
+  // Tempelkan warna & ikon kategori ke setiap irisan. "Others" (gabungan) dan transaksi
+  // tanpa kategori -> abu-abu dengan ikon umum.
+  const slices: DonutItem[] = topCategories(expenseByCategory).map((slice) => {
+    const category = slice.isOther
+      ? undefined
+      : categories.find((item) => item.id.toString() === slice.key);
+    return {
+      ...slice,
+      color: category?.color ?? "gray",
+      icon: category?.icon ?? (slice.isOther ? "apps" : "help"),
+    };
+  });
   const total = expenseByCategory.reduce((sum, item) => sum + item.total, 0);
 
   return (

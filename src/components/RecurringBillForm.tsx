@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Alert, Text } from "react-native";
 
+import { CategoryIcon } from "@/components/CategoryIcon";
 import { AmountField, Chip, ChipRow, Field, FormActions, Screen, TextField } from "@/components/ui";
 import { WalletPicker } from "@/components/WalletPicker";
 import { useCategories } from "@/context/CategoriesContext";
@@ -11,7 +12,7 @@ import { makeStyles } from "@/theme";
 
 const MAX_NAME_LENGTH = 30;
 // Kategori yang dipilih otomatis untuk tagihan baru (nama dari seed migrasi 3).
-const DEFAULT_CATEGORY_NAME = "Tagihan";
+const DEFAULT_CATEGORY_NAME = "Bills";
 
 type FormErrors = {
   name?: string;
@@ -167,6 +168,7 @@ export function RecurringBillForm({ initialValue, onSubmit, footer }: RecurringB
               <Chip
                 key={category.id}
                 label={category.name}
+                icon={<CategoryIcon icon={category.icon} color={category.color} size="sm" />}
                 selected={selected}
                 onPress={() => setCategoryId(selected ? null : category.id)}
               />

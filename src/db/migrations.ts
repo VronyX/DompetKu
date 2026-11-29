@@ -239,6 +239,29 @@ const migrations: string[] = [
   CREATE UNIQUE INDEX idx_savings_goals_active_emergency ON savings_goals (is_emergency_fund)
     WHERE is_archived = 0 AND is_emergency_fund = 1;
   `,
+
+  // 11: ikon & warna kategori + nama kategori bawaan ke bahasa Inggris (UI-4)
+  `
+  -- icon  = nama ikon Ionicons. color = KUNCI warna (mis. 'orange'), hex-nya ada di tema.
+  -- Sengaja tanpa CHECK untuk color: kunci yang tidak dikenal dibaca sebagai 'gray' oleh kode
+  -- (toCategory), jadi menambah warna baru nanti tidak perlu membangun ulang tabel.
+  ALTER TABLE categories ADD COLUMN icon  TEXT NOT NULL DEFAULT 'pricetag';
+  ALTER TABLE categories ADD COLUMN color TEXT NOT NULL DEFAULT 'gray';
+
+  -- Ganti nama kategori bawaan (dari migrasi 3). UPDATE, bukan hapus + buat baru,
+  -- jadi id tetap sama dan transaksi/budget lama tetap terhubung lewat category_id.
+  UPDATE categories SET name = 'Food & Drink',  icon = 'fast-food',           color = 'orange', updated_at = datetime('now') WHERE type = 'expense' AND name = 'Makan & Minum';
+  UPDATE categories SET name = 'Transport',     icon = 'car',                 color = 'blue',   updated_at = datetime('now') WHERE type = 'expense' AND name = 'Transportasi';
+  UPDATE categories SET name = 'Shopping',      icon = 'bag-handle',          color = 'pink',   updated_at = datetime('now') WHERE type = 'expense' AND name = 'Belanja';
+  UPDATE categories SET name = 'Bills',         icon = 'receipt',             color = 'yellow', updated_at = datetime('now') WHERE type = 'expense' AND name = 'Tagihan';
+  UPDATE categories SET name = 'Entertainment', icon = 'game-controller',     color = 'purple', updated_at = datetime('now') WHERE type = 'expense' AND name = 'Hiburan';
+  UPDATE categories SET name = 'Health',        icon = 'medkit',              color = 'red',    updated_at = datetime('now') WHERE type = 'expense' AND name = 'Kesehatan';
+  UPDATE categories SET name = 'Education',     icon = 'school',              color = 'teal',   updated_at = datetime('now') WHERE type = 'expense' AND name = 'Pendidikan';
+  UPDATE categories SET name = 'Other',         icon = 'ellipsis-horizontal', color = 'gray',   updated_at = datetime('now') WHERE type = 'expense' AND name = 'Lainnya';
+  UPDATE categories SET name = 'Salary',        icon = 'cash',                color = 'green',  updated_at = datetime('now') WHERE type = 'income'  AND name = 'Gaji';
+  UPDATE categories SET                         icon = 'gift',                color = 'teal',   updated_at = datetime('now') WHERE type = 'income'  AND name = 'Bonus';
+  UPDATE categories SET name = 'Other',         icon = 'ellipsis-horizontal', color = 'gray',   updated_at = datetime('now') WHERE type = 'income'  AND name = 'Lainnya';
+  `,
 ];
 
 // Dipanggil oleh <SQLiteProvider onInit={...}> setiap kali aplikasi dibuka,

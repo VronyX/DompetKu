@@ -86,7 +86,7 @@ export function QuickInput() {
     }
   }
 
-  // Teks pratinjau, mis. "Pengeluaran · Rp25.000 · BCA · Makan & Minum"
+  // Teks pratinjau, mis. "Pengeluaran · Rp25.000 · BCA · Food & Drink"
   const previewParts = [
     parsed.type === "income" ? "Pemasukan" : "Pengeluaran",
     parsed.amount !== null ? formatRupiah(parsed.amount) : "nominal?",

@@ -11,7 +11,7 @@ type CategoriesContextValue = {
   // Tebak kategori untuk sebuah catatan. Urutan:
   //   1. riwayat (kategori terakhir untuk catatan yang sama persis)
   //   2. kamus kata kunci
-  //   3. "Lainnya"  (catatan kosong -> null)
+  //   3. "Other"    (catatan kosong -> null)
   suggestCategory: (note: string | null, type: CategoryType) => Promise<number | null>;
 };
 

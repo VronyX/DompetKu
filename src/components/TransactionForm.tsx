@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Alert, Text, View } from "react-native";
 
+import { CategoryIcon } from "@/components/CategoryIcon";
 import { DateField } from "@/components/DateField";
 import {
   AmountField,
@@ -278,6 +279,7 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
                 <Chip
                   key={category.id}
                   label={category.name}
+                  icon={<CategoryIcon icon={category.icon} color={category.color} size="sm" />}
                   selected={selected}
                   onPress={() => {
                     // Tekan lagi kategori yang sedang terpilih = batalkan pilihan (tanpa kategori).
