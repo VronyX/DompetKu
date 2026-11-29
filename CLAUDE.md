@@ -61,4 +61,8 @@ Stack: Expo + TypeScript + Expo Router + expo-sqlite. All UI text in English (la
   - [x] UI-4. Visuals + UX: category icons/colors (migration 11, `CategoryIcon`), transaction colors per type + per-day cards in Transactions, faster add-transaction form (`CategoryGrid`, last-used wallet), all UI text in English ✅
   - [x] UI-5. Dark mode follows the phone setting (`useColorScheme` in `useTheme`), navigation `ThemeProvider` via `src/theme/navigation.ts`, `StatusBar style="auto"`; final check ✅
 - [ ] 11. Development build + reading m-banking notifications
+  - [x] 11a. Development build: `expo-dev-client`, `android.package = com.vronyx.dompetku`, local build (`npx expo run:android`); Windows needs ninja ≥ 1.12 in `Sdk\cmake\3.22.1\bin` (260-char path limit) ✅
+  - [ ] 11b. Notification listener + permission; debug screen showing raw notifications from BCA mobile, blu, BRImo, D-Bank PRO, GoPay, OVO
+  - [ ] 11c. Parser per bank (unit tests) → save as `draft`
+  - [ ] 11d. Draft review screen (confirm / edit / discard) + draft badge on Dashboard
 - [ ] 12. Backup to Google Drive (needs the development build from stage 11 for Google sign-in)
