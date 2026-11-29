@@ -1,3 +1,4 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, Text, View } from "react-native";
 
 import { IconCircle } from "@/components/CategoryIcon";
@@ -112,10 +113,17 @@ export function TransactionItem({
           {subtitle}
         </Text>
       </View>
-      <Text style={[styles.amount, amountStyle]}>
-        {isIncoming ? "+" : ""}
-        {formatRupiah(signedAmount)}
-      </Text>
+      {/* Di-exclude dari laporan (migrasi 13): ikon mata dicoret + nominal abu-abu, supaya
+          terlihat sekilas bahwa transaksi ini tidak ikut total pemasukan/pengeluaran. */}
+      <View style={styles.amountColumn}>
+        <Text style={[styles.amount, transaction.excludeFromReport ? styles.excluded : amountStyle]}>
+          {isIncoming ? "+" : ""}
+          {formatRupiah(signedAmount)}
+        </Text>
+        {transaction.excludeFromReport && (
+          <Ionicons name="eye-off-outline" size={14} color={colors.textMuted} />
+        )}
+      </View>
     </Pressable>
   );
 }
@@ -145,9 +153,16 @@ const useStyles = makeStyles(({ colors }) => ({
     fontSize: 13,
     color: colors.textMuted,
   },
+  amountColumn: {
+    alignItems: "flex-end",
+    gap: 2,
+  },
   amount: {
     fontSize: 15,
     fontWeight: "700",
+  },
+  excluded: {
+    color: colors.textMuted,
   },
   incoming: {
     color: colors.income,

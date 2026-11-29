@@ -105,7 +105,9 @@ export function computeSafeToSpend(
 ): SafeToSpend {
   const payday = nextPayday(paydayDay, today);
   const daysLeft = daysUntil(payday, today);
-  const activeWallets = wallets.filter((wallet) => !wallet.isArchived);
+  // Dompet yang di-exclude (migrasi 13) dianggap tidak ada: saldonya bukan uang siap pakai,
+  // dan kalau kartu kredit, tagihannya juga tidak ikut dikurangkan.
+  const activeWallets = wallets.filter((wallet) => !wallet.isArchived && !wallet.excludeFromTotal);
 
   // Uang siap pakai: semua dompet kecuali kartu kredit (saldo kartu kredit = utang, bukan uang)
   // dan dompet tabungan (uangnya untuk target, bukan untuk belanja).

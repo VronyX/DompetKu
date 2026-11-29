@@ -28,6 +28,7 @@ function tx(
     occurredAt: toDbDateTime(local),
     debtId: null,
     status,
+    excludeFromReport: false,
     isArchived: false,
   };
 }
@@ -102,5 +103,14 @@ describe("sumIncomeExpense", () => {
       tx(new Date(2026, 10, 5), "expense", 99_000, "draft"),
     ];
     expect(sumIncomeExpense(transactions)).toEqual({ income: 5_000_000, expense: 25_000 });
+  });
+
+  it("skips transactions excluded from reports", () => {
+    const transactions = [
+      tx(new Date(2026, 10, 1), "expense", 25_000),
+      { ...tx(new Date(2026, 10, 2), "expense", 8_000_000), excludeFromReport: true }, // beli HP dari tabungan
+      { ...tx(new Date(2026, 10, 3), "income", 500_000), excludeFromReport: true }, // reimburse kantor
+    ];
+    expect(sumIncomeExpense(transactions)).toEqual({ income: 0, expense: 25_000 });
   });
 });

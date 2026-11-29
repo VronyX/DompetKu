@@ -54,7 +54,11 @@ export function WalletCard({ wallet, onPress, style }: WalletCardProps) {
           <Text style={styles.name} numberOfLines={1}>
             {wallet.name}
           </Text>
-          <Text style={styles.type}>{typeLabels[wallet.type]}</Text>
+          <Text style={styles.type}>
+            {typeLabels[wallet.type]}
+            {/* Migrasi 13: saldonya tidak dijumlahkan ke total. */}
+            {wallet.excludeFromTotal ? " · Excluded" : ""}
+          </Text>
         </View>
         <Text style={[styles.balance, balance < 0 && styles.negative]}>
           {formatRupiah(balance)}

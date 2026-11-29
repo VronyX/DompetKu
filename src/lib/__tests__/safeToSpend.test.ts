@@ -19,6 +19,7 @@ function wallet(partial: Partial<Wallet>): Wallet {
     creditLimit: null,
     statementDay: null,
     dueDay: null,
+    excludeFromTotal: false,
     isArchived: false,
     ...partial,
   };
@@ -120,6 +121,23 @@ describe("computeSafeToSpend", () => {
     expect(result.spendable).toBe(2_500_000);
     expect(result.safeAmount).toBe(2_500_000);
     expect(result.perDay).toBe(104_166); // dibulatkan ke bawah
+  });
+
+  it("dompet excluded tidak dihitung, termasuk tagihan kartu kreditnya", () => {
+    const result = computeSafeToSpend(
+      [
+        wallet({ balance: 1_000_000 }),
+        wallet({ id: 2, balance: 5_000_000, excludeFromTotal: true }), // uang kantor
+        // Kartu kantor jatuh tempo sebelum gajian, tapi di-exclude -> tidak mengurangi.
+        wallet({ id: 3, type: "credit_card", balance: -300_000, dueDay: 10, excludeFromTotal: true }),
+      ],
+      [],
+      25,
+      today,
+    );
+    expect(result.spendable).toBe(1_000_000);
+    expect(result.dueItems).toEqual([]);
+    expect(result.safeAmount).toBe(1_000_000);
   });
 
   it("dompet arsip dan kartu kredit tidak dihitung sebagai uang", () => {

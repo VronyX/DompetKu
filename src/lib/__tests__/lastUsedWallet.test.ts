@@ -14,6 +14,7 @@ function tx(id: number, walletId: number, occurredAt = "2026-11-01 10:00:00"): T
     occurredAt,
     debtId: null,
     status: "confirmed",
+    excludeFromReport: false,
     isArchived: false,
   };
 }

@@ -30,7 +30,8 @@ export function QuickInput() {
   const parsed = parseQuickInput(text, activeWallets);
   // Dompet tidak disebut + dompet aktif cuma satu -> pakai dompet itu (sama seperti di form).
   const walletId = parsed.walletId ?? (activeWallets.length === 1 ? activeWallets[0].id : null);
-  const walletName = activeWallets.find((wallet) => wallet.id === walletId)?.name;
+  const wallet = activeWallets.find((item) => item.id === walletId);
+  const walletName = wallet?.name;
   const categoryName = categories.find((category) => category.id === previewCategoryId)?.name;
   const isComplete = parsed.amount !== null && walletId !== null;
 
@@ -76,6 +77,8 @@ export function QuickInput() {
         // Ditebak ulang saat menyimpan (bukan memakai pratinjau), supaya pasti hasil terbaru.
         categoryId: await suggestCategory(parsed.note, parsed.type),
         occurredAt: toDbDateTime(new Date()),
+        // Dompet yang di-exclude -> transaksinya juga tidak masuk laporan (sama dengan form).
+        excludeFromReport: wallet?.excludeFromTotal ?? false,
       });
       setText("");
     } catch (error) {

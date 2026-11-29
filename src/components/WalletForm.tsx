@@ -2,7 +2,16 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Alert, Text, View } from "react-native";
 
-import { AmountField, Chip, ChipRow, Field, FormActions, Screen, TextField } from "@/components/ui";
+import {
+  AmountField,
+  Chip,
+  ChipRow,
+  Field,
+  FormActions,
+  Screen,
+  TextField,
+  ToggleField,
+} from "@/components/ui";
 import { useWallets } from "@/context/WalletsContext";
 import type { WalletInput } from "@/db/wallets";
 import { makeStyles } from "@/theme";
@@ -92,6 +101,7 @@ export function WalletForm({
   // Tanggal disimpan sebagai teks selama diketik (supaya bisa kosong), baru diubah ke angka saat simpan.
   const [statementDay, setStatementDay] = useState(initialValue?.statementDay?.toString() ?? "");
   const [dueDay, setDueDay] = useState(initialValue?.dueDay?.toString() ?? "");
+  const [excludeFromTotal, setExcludeFromTotal] = useState(initialValue?.excludeFromTotal ?? false);
   const [errors, setErrors] = useState<FormErrors>({});
   // true selama menunggu database selesai menyimpan, supaya tombol tidak ditekan dua kali.
   const [isSaving, setIsSaving] = useState(false);
@@ -169,6 +179,7 @@ export function WalletForm({
         creditLimit: isCreditCard && creditLimit !== null && creditLimit > 0 ? creditLimit : null,
         statementDay: isCreditCard ? parseDay(statementDay) : null,
         dueDay: isCreditCard ? parseDay(dueDay) : null,
+        excludeFromTotal,
       });
       router.back();
     } catch (error) {
@@ -268,6 +279,14 @@ export function WalletForm({
           </Text>
         </>
       )}
+
+      {/* --- Exclude (migrasi 13) --- */}
+      <ToggleField
+        label="Exclude from total"
+        hint="For money that isn't really yours (e.g. office or entrusted money). The balance is still shown, but not added to Total balance, Safe to spend, or net worth. New transactions from this wallet are excluded from reports by default."
+        value={excludeFromTotal}
+        onChange={setExcludeFromTotal}
+      />
 
       <FormActions onSave={handleSave} isSaving={isSaving} />
 

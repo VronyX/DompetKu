@@ -80,6 +80,8 @@ export function sumIncomeExpense(transactions: Transaction[]): { income: number;
   let expense = 0;
   for (const transaction of transactions) {
     if (transaction.status !== "confirmed") continue;
+    // Migrasi 13: di-exclude dari laporan -> tidak dijumlahkan (saldo dompet tetap berubah).
+    if (transaction.excludeFromReport) continue;
     if (transaction.type === "income") income += transaction.amount;
     if (transaction.type === "expense") expense += transaction.amount;
   }

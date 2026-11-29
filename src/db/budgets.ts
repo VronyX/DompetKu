@@ -41,6 +41,7 @@ export async function getActiveBudgets(
       AND t.type = 'expense'
       AND t.status = 'confirmed'
       AND t.is_archived = 0
+      AND t.exclude_from_report = 0  -- migrasi 13: transaksi yang di-exclude tidak memakai budget
       AND t.occurred_at >= ?
       AND t.occurred_at < ?
      WHERE b.is_archived = 0

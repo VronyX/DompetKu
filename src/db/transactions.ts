@@ -15,7 +15,15 @@ export type TransactionInput = {
   note: string | null;
   categoryId: number | null;
   occurredAt: string; // format database, lihat toDbDateTime()
+  // Tidak ikut laporan (migrasi 13). Untuk jenis selain expense/income selalu disimpan false.
+  excludeFromReport: boolean;
 };
+
+// Aturan: hanya pemasukan/pengeluaran yang bisa di-exclude dari laporan.
+// Dipakai saat INSERT/UPDATE supaya aturan ini dijaga di satu tempat.
+function excludeValue(input: TransactionInput): number {
+  return input.excludeFromReport && (input.type === "expense" || input.type === "income") ? 1 : 0;
+}
 
 type TransactionRow = {
   id: number;
@@ -28,6 +36,7 @@ type TransactionRow = {
   occurred_at: string;
   debt_id: number | null;
   status: TransactionStatus;
+  exclude_from_report: number;
   is_archived: number;
 };
 
@@ -43,13 +52,14 @@ function toTransaction(row: TransactionRow): Transaction {
     occurredAt: row.occurred_at,
     debtId: row.debt_id,
     status: row.status,
+    excludeFromReport: row.exclude_from_report === 1,
     isArchived: row.is_archived === 1,
   };
 }
 
 // Kolom yang dibaca, dipakai bersama oleh semua query SELECT di file ini.
 const COLUMNS = `id, wallet_id, to_wallet_id, type, amount, note, category_id, occurred_at, debt_id,
-  status, is_archived`;
+  status, exclude_from_report, is_archived`;
 
 // READ: SEMUA transaksi yang belum dihapus, paling baru di atas.
 // UI-2: dulu dibatasi 50 terbaru; sekarang tab Transactions butuh semua bulan.
@@ -106,8 +116,8 @@ export async function insertTransaction(
   const result = await db.runAsync(
     `INSERT INTO transactions
        (wallet_id, to_wallet_id, type, amount, note, category_id, occurred_at,
-        recurring_bill_id, bill_period, debt_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        recurring_bill_id, bill_period, debt_id, exclude_from_report)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     input.walletId,
     input.toWalletId,
     input.type,
@@ -118,6 +128,7 @@ export async function insertTransaction(
     links.billLink?.recurringBillId ?? null,
     links.billLink?.billPeriod ?? null,
     links.debtId ?? null,
+    excludeValue(input),
   );
   return result.lastInsertRowId;
 }
@@ -131,7 +142,7 @@ export async function updateTransaction(
   await db.runAsync(
     `UPDATE transactions
      SET wallet_id = ?, to_wallet_id = ?, type = ?, amount = ?, note = ?, category_id = ?,
-         occurred_at = ?, updated_at = datetime('now')
+         occurred_at = ?, exclude_from_report = ?, updated_at = datetime('now')
      WHERE id = ?`,
     input.walletId,
     input.toWalletId,
@@ -140,6 +151,7 @@ export async function updateTransaction(
     input.note,
     input.categoryId,
     input.occurredAt,
+    excludeValue(input),
     id,
   );
 }

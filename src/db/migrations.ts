@@ -299,6 +299,22 @@ const migrations: string[] = [
     ('Gift',              'income',  'sparkles',         'pink',   50),
     ('Refund',            'income',  'return-down-back', 'cyan',   60);
   `,
+
+  // 13: "exclude" untuk dompet & transaksi
+  // Baris lama otomatis 0 (= ikut dihitung seperti sebelumnya).
+  `
+  -- Dompet yang saldonya TIDAK dijumlahkan ke total (Total balance, Safe to spend, net worth,
+  -- skor kesehatan), mis. uang kantor / titipan. Saldonya sendiri tetap dihitung & ditampilkan.
+  ALTER TABLE wallets
+    ADD COLUMN exclude_from_total INTEGER NOT NULL DEFAULT 0 CHECK (exclude_from_total IN (0, 1));
+
+  -- Transaksi pemasukan/pengeluaran yang TIDAK ikut laporan (ringkasan, grafik, budget, skor).
+  -- Saldo dompet TETAP berubah, karena uangnya memang keluar/masuk.
+  -- Hanya berarti untuk 'expense' / 'income' (transfer & hutang memang tidak masuk laporan);
+  -- untuk jenis lain kode selalu menyimpan 0.
+  ALTER TABLE transactions
+    ADD COLUMN exclude_from_report INTEGER NOT NULL DEFAULT 0 CHECK (exclude_from_report IN (0, 1));
+  `,
 ];
 
 // Dipanggil oleh <SQLiteProvider onInit={...}> setiap kali aplikasi dibuka,

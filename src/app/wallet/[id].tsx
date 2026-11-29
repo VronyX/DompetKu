@@ -74,6 +74,7 @@ export default function EditWallet() {
         creditLimit: wallet.creditLimit,
         statementDay: wallet.statementDay,
         dueDay: wallet.dueDay,
+        excludeFromTotal: wallet.excludeFromTotal,
       }}
       editingId={walletId}
       currentBalance={wallet.balance}

@@ -46,7 +46,11 @@ export default function Dashboard() {
   // Dompet yang diarsipkan (dihapus) tidak ditampilkan.
   const wallets = allWallets.filter((wallet) => !wallet.isArchived);
   // Saldo hasil hitungan SQL (Tahap 5), tidak pernah disimpan.
-  const totalBalance = wallets.reduce((sum, wallet) => sum + wallet.balance, 0);
+  // Dompet yang di-exclude (migrasi 13) tetap tampil di daftar, tapi tidak dijumlahkan.
+  const excludedCount = wallets.filter((wallet) => wallet.excludeFromTotal).length;
+  const totalBalance = wallets
+    .filter((wallet) => !wallet.excludeFromTotal)
+    .reduce((sum, wallet) => sum + wallet.balance, 0);
   // Context sudah memuat SEMUA transaksi (terbaru di atas); Dashboard cukup 5 pertama.
   const recent = transactions.slice(0, RECENT_COUNT);
 
@@ -77,6 +81,11 @@ export default function Dashboard() {
         <View style={styles.summary}>
           <Text style={styles.summaryLabel}>Total balance</Text>
           <Text style={styles.summaryAmount}>{formatRupiah(totalBalance)}</Text>
+          {excludedCount > 0 && (
+            <Text style={styles.summaryNote}>
+              {excludedCount} excluded wallet{excludedCount > 1 ? "s" : ""} not counted
+            </Text>
+          )}
         </View>
 
         {!hasWallets ? (
@@ -188,6 +197,11 @@ const useStyles = makeStyles(({ colors, spacing, radius, fontSize }) => ({
   },
   summaryLabel: {
     fontSize: fontSize.sm,
+    color: colors.primarySoft,
+  },
+  summaryNote: {
+    marginTop: spacing.xs,
+    fontSize: fontSize.xs,
     color: colors.primarySoft,
   },
   summaryAmount: {

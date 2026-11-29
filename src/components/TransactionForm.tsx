@@ -12,6 +12,7 @@ import {
   Screen,
   Segment,
   TextField,
+  ToggleField,
 } from "@/components/ui";
 import { WalletPicker } from "@/components/WalletPicker";
 import { useCategories } from "@/context/CategoriesContext";
@@ -99,6 +100,12 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
   // true = user sudah memilih kategori sendiri -> tebakan otomatis berhenti menimpa.
   // Mode Ubah dianggap "sudah dipilih", supaya kategori transaksi lama tidak berubah diam-diam.
   const [isCategoryManual, setIsCategoryManual] = useState(initialValue !== undefined);
+  // "Exclude from reports" (migrasi 13). null = user belum menyentuh sakelar -> nilainya
+  // MENGIKUTI dompet yang dipilih (dompet excluded -> transaksi ikut excluded).
+  // Mode Ubah: langsung berisi nilai transaksi lama, supaya tidak berubah diam-diam.
+  const [excludeOverride, setExcludeOverride] = useState<boolean | null>(
+    initialValue?.excludeFromReport ?? null,
+  );
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSaving, setIsSaving] = useState(false);
 
@@ -106,6 +113,10 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
   // Transaksi hutang (Tahap 9) hanya bisa DIUBAH di sini (nominal, dompet, tanggal, catatan).
   // Jenisnya dikunci: kalau debt_out diubah jadi expense, hitungan sisa hutang jadi kacau.
   const isDebt = type === "debt_out" || type === "debt_in";
+  // Nilai sakelar = "derived value": dihitung saat render dari state lain, tidak disimpan
+  // terpisah. Jadi kalau dompet diganti, sakelarnya langsung ikut tanpa useEffect.
+  const selectedWallet = walletOptions.find((wallet) => wallet.id === walletId);
+  const excludeFromReport = excludeOverride ?? selectedWallet?.excludeFromTotal ?? false;
   // Pilihan "Ke" = semua pilihan dompet kecuali dompet asal (tidak bisa transfer ke diri sendiri).
   const toWalletOptions = walletOptions.filter((wallet) => wallet.id !== walletId);
 
@@ -175,6 +186,8 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
         // Transfer & hutang tidak berkategori (dan tidak ikut laporan pengeluaran/pemasukan).
         categoryId: isTransfer || isDebt ? null : categoryId,
         occurredAt: toDbDateTime(occurredAt),
+        // Hanya berlaku untuk pengeluaran/pemasukan (db/transactions.ts menyimpan 0 untuk jenis lain).
+        excludeFromReport,
       });
       router.back();
     } catch (error) {
@@ -290,6 +303,16 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
         placeholder={isTransfer ? "e.g. GoPay top-up" : "e.g. lunch, salary"}
         maxLength={MAX_NOTE_LENGTH}
       />
+
+      {/* --- Exclude from reports: hanya pengeluaran/pemasukan (migrasi 13) --- */}
+      {!isTransfer && !isDebt && (
+        <ToggleField
+          label="Exclude from reports"
+          hint="The wallet balance still changes, but this isn't counted in income/expense totals, charts, budgets, or the health score."
+          value={excludeFromReport}
+          onChange={setExcludeOverride}
+        />
+      )}
 
       {/* --- Tanggal: paling bawah, karena default "hari ini" jarang diubah --- */}
       <Field label="Date">

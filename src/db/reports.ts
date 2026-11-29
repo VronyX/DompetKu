@@ -27,6 +27,7 @@ export async function getIncomeExpense(
      WHERE type IN ('income', 'expense')
        AND status = 'confirmed'
        AND is_archived = 0
+       AND exclude_from_report = 0  -- migrasi 13
        AND occurred_at >= ?
        AND occurred_at < ?`,
     toDbDateTime(start),
@@ -72,6 +73,7 @@ export async function getExpenseByCategory(
      WHERE t.type = 'expense'
        AND t.status = 'confirmed'
        AND t.is_archived = 0
+       AND t.exclude_from_report = 0  -- migrasi 13
        AND t.occurred_at >= ?
        AND t.occurred_at < ?
      GROUP BY t.category_id

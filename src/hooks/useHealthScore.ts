@@ -50,10 +50,14 @@ export function useHealthScore(): HealthData {
 
   const today = new Date();
   const activeWallets = wallets.filter((wallet) => !wallet.isArchived);
-  const liquidCash = activeWallets
+  // Dompet yang di-exclude (migrasi 13) tidak ikut uang tunai, tagihan kartu kredit, dan net worth.
+  // (Dana darurat tetap dicari dari activeWallets: kalau dompetnya sengaja ditandai sebagai
+  // dana darurat, saldonya tetap dipakai walau dompetnya di-exclude dari total.)
+  const countedWallets = activeWallets.filter((wallet) => !wallet.excludeFromTotal);
+  const liquidCash = countedWallets
     .filter((wallet) => wallet.type !== "credit_card")
     .reduce((sum, wallet) => sum + wallet.balance, 0);
-  const creditCardBills = activeWallets
+  const creditCardBills = countedWallets
     .filter((wallet) => wallet.type === "credit_card")
     .reduce((sum, wallet) => sum + outstandingBill(wallet.balance), 0);
   const payable = totalRemaining(debts, "payable");
@@ -82,7 +86,7 @@ export function useHealthScore(): HealthData {
     health,
     incomeExpense,
     netWorth: netWorth({
-      walletBalances: activeWallets.reduce((sum, wallet) => sum + wallet.balance, 0),
+      walletBalances: countedWallets.reduce((sum, wallet) => sum + wallet.balance, 0),
       receivable,
       payable,
     }),

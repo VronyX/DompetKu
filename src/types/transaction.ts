@@ -22,5 +22,8 @@ export type Transaction = {
   // Hutang/piutang yang terhubung (Tahap 9). Hanya diisi untuk debt_out / debt_in.
   debtId: number | null;
   status: TransactionStatus;
+  // true = tidak ikut laporan pemasukan/pengeluaran (saldo tetap berubah). Migrasi 13.
+  // Hanya bisa true untuk expense/income.
+  excludeFromReport: boolean;
   isArchived: boolean;
 };

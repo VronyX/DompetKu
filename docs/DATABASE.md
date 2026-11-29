@@ -34,6 +34,7 @@ yang nomornya > `user_version` dijalankan berurutan, masing-masing dalam satu tr
 | 10 | Kolom `savings_goals.is_emergency_fund` + unique index (maks. satu dana darurat aktif) |
 | 11 | Kolom `categories.icon`, `categories.color`; nama kategori bawaan diganti ke bahasa Inggris + diberi ikon/warna |
 | 12 | Kolom `categories.sort_order`; 13 kategori bawaan baru (9 pengeluaran, 4 pemasukan) |
+| 13 | Kolom `wallets.exclude_from_total`, `transactions.exclude_from_report` |
 
 Setiap kali koneksi dibuka juga dijalankan: `PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;`
 
@@ -53,6 +54,7 @@ Dompet / rekening: bank, e-wallet, tunai, kartu kredit.
 | `credit_limit` | INTEGER | boleh NULL, CHECK NULL atau `> 0` | Migrasi 4. Limit kartu kredit (rupiah) |
 | `statement_day` | INTEGER | boleh NULL, CHECK NULL atau 1–31 | Migrasi 4. Tanggal cetak tagihan tiap bulan |
 | `due_day` | INTEGER | boleh NULL, CHECK NULL atau 1–31 | Migrasi 4. Tanggal jatuh tempo tiap bulan |
+| `exclude_from_total` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | Migrasi 13. 1 = saldo tidak dijumlahkan ke Total balance, Safe to spend, net worth, dan skor kesehatan (uang tunai & tagihan kartu kredit). Saldonya sendiri tetap dihitung & tampil |
 
 Kolom `credit_limit`, `statement_day`, `due_day` **hanya** diisi untuk `type = 'credit_card'`;
 dompet lain selalu NULL (diatur oleh form, `WalletForm.tsx`). Untuk kartu kredit pun boleh NULL
@@ -87,6 +89,7 @@ Setiap uang masuk/keluar/pindah. Form transaksi memakai `expense`, `income`, dan
 | `recurring_bill_id` | INTEGER | FK `recurring_bills(id)` ON DELETE RESTRICT, boleh NULL | Migrasi 5. Tagihan rutin yang dibayar oleh transaksi ini |
 | `bill_period` | TEXT | boleh NULL, CHECK NULL atau `GLOB 'YYYY-MM'` | Migrasi 5. Bulan tagihan yang dibayar, mis. `2026-12` |
 | `debt_id` | INTEGER | FK `debts(id)` ON DELETE RESTRICT, boleh NULL | Migrasi 6. Hutang/piutang milik transaksi ini. Diisi **hanya** untuk `debt_out`/`debt_in` (diatur kode, bukan CHECK) |
+| `exclude_from_report` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | Migrasi 13. 1 = tidak ikut laporan pemasukan/pengeluaran (lihat "Exclude" di bawah). Saldo dompet **tetap** berubah. Hanya bisa 1 untuk `expense`/`income` (dijaga `excludeValue()` di `src/db/transactions.ts`) |
 
 `recurring_bill_id` dan `bill_period` diisi **bersamaan** (atau NULL bersamaan), hanya lewat tombol
 "Bayar" di halaman Gajian & Tagihan (`insertTransaction(..., billLink)`). Form Ubah Transaksi tidak
@@ -439,3 +442,19 @@ Saldo kartu kredit negatif = utang. Dihitung di `src/lib/creditCard.ts` (tidak d
 - Bayar tagihan = `transfer` dari bank ke kartu kredit (saldo bank turun, saldo kartu naik).
   Bukan `expense`, supaya belanjanya tidak terhitung dua kali.
 Laporan pemasukan/pengeluaran (nanti) hanya memakai `income`/`expense`; `transfer` dan `debt_*` tidak ikut.
+
+## Exclude (migrasi 13)
+
+Dua tanda terpisah:
+
+| Tanda | Contoh | Yang TIDAK ikut | Yang tetap |
+| ----- | ------ | --------------- | ---------- |
+| `wallets.exclude_from_total` | uang kantor, titipan | Total balance (Dashboard), Safe to spend (saldo + tagihan kartu kreditnya), net worth, uang tunai & tagihan kartu kredit di skor kesehatan | saldo dompet itu sendiri, dana darurat (kalau dompetnya target dana darurat) |
+| `transactions.exclude_from_report` | beli HP dari tabungan, belanja kantor yang di-reimburse | `getIncomeExpense` (skor kesehatan, grafik batang), `getExpenseByCategory` (donut), budget terpakai, `sumIncomeExpense` (ringkasan bulan & total harian tab Transactions) | saldo dompet |
+
+Hubungan keduanya: transaksi **baru** dari dompet yang di-exclude otomatis `exclude_from_report = 1`
+(form transaksi, input cepat, bayar tagihan, hutang, split bill), tapi di form bisa dimatikan.
+Jadi aturan laporan cukup satu: lihat `exclude_from_report` di transaksinya saja.
+
+Tidak terpengaruh: deteksi kartu "Payday?" (`getLastSalaryAt`) tetap menghitung gaji yang di-exclude.
+

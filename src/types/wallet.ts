@@ -17,5 +17,7 @@ export type Wallet = {
   statementDay: number | null;
   // Tanggal jatuh tempo tiap bulan (1–31).
   dueDay: number | null;
+  // true = saldonya tidak dijumlahkan ke total (Total balance, Safe to spend, net worth). Migrasi 13.
+  excludeFromTotal: boolean;
   isArchived: boolean;
 };

@@ -47,6 +47,7 @@ export default function EditTransaction() {
         note: transaction.note,
         categoryId: transaction.categoryId,
         occurredAt: transaction.occurredAt,
+        excludeFromReport: transaction.excludeFromReport,
       }}
       onSubmit={(input) => updateTransaction(transactionId, input)}
       footer={

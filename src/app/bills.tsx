@@ -82,6 +82,8 @@ export default function Bills() {
                   note: bill.name,
                   categoryId: bill.categoryId,
                   occurredAt: toDbDateTime(new Date()),
+                  // Dompet yang di-exclude -> pembayaran juga tidak masuk laporan (migrasi 13).
+                  excludeFromReport: wallet.excludeFromTotal,
                 },
                 { recurringBillId: bill.id, billPeriod: occurrence.period },
               );

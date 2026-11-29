@@ -71,13 +71,20 @@ const TransactionsContext = createContext<TransactionsContextValue | null>(null)
 // Tahap 10a: "terpakai" di budget juga dihitung dari transaksi -> BudgetsContext ikut dibaca ulang.
 export function TransactionsProvider({ children }: { children: ReactNode }) {
   const db = useSQLiteContext();
-  const { reloadWallets } = useWallets();
+  const { wallets, reloadWallets } = useWallets();
   const { reloadBills } = useRecurringBills();
   const { reloadDebts } = useDebts();
   const { reloadBudgets } = useBudgets();
   const { categories } = useCategories();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+
+  // Transaksi otomatis (hutang, lebih bayar, split bill) dari dompet yang di-exclude ikut
+  // di-exclude dari laporan, sama seperti default di form (migrasi 13).
+  // Untuk jenis hutang nilainya tetap disimpan 0 (lihat excludeValue di db/transactions.ts).
+  function isWalletExcluded(walletId: number): boolean {
+    return wallets.find((wallet) => wallet.id === walletId)?.excludeFromTotal ?? false;
+  }
 
   useEffect(() => {
     transactionsDb
@@ -136,6 +143,7 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
           note: openingNote(debt.direction, debt.personName, debt.note),
           categoryId: null, // hutang tidak berkategori (tidak masuk laporan)
           occurredAt: move.occurredAt,
+          excludeFromReport: isWalletExcluded(move.walletId),
         },
         { debtId },
       );
@@ -165,6 +173,7 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
             note: repaymentNote(debt.direction, debt.personName),
             categoryId: null,
             occurredAt: move.occurredAt,
+            excludeFromReport: isWalletExcluded(move.walletId),
           },
           { debtId: debt.id },
         );
@@ -188,6 +197,7 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
             : `Overpayment to ${debt.personName}`,
           categoryId: otherCategory?.id ?? null,
           occurredAt: move.occurredAt,
+          excludeFromReport: isWalletExcluded(move.walletId),
         });
       } else {
         // Kelebihan akan dikembalikan -> hutang baru arah sebaliknya, uangnya ke dompet yang sama.
@@ -209,6 +219,7 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
             note: openingNote(direction, debt.personName, note),
             categoryId: null,
             occurredAt: move.occurredAt,
+            excludeFromReport: isWalletExcluded(move.walletId),
           },
           { debtId: newDebtId },
         );
@@ -230,6 +241,7 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
           note: split.note,
           categoryId: split.categoryId,
           occurredAt: split.occurredAt,
+          excludeFromReport: isWalletExcluded(split.walletId),
         });
       }
       const title = split.note ?? "Split bill";
@@ -249,6 +261,7 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
             note: `${title} (${person.name}'s share)`,
             categoryId: null,
             occurredAt: split.occurredAt,
+            excludeFromReport: isWalletExcluded(split.walletId),
           },
           { debtId },
         );
