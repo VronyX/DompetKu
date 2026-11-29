@@ -26,6 +26,7 @@ yang nomornya > `user_version` dijalankan berurutan, masing-masing dalam satu tr
 | 2 | Tabel `transactions` + index `wallet_id`, `to_wallet_id`, `occurred_at` |
 | 3 | Tabel `categories` + seed kategori bawaan; kolom `transactions.category_id` + index |
 | 4 | Kolom kartu kredit di `wallets`: `credit_limit`, `statement_day`, `due_day` |
+| 5 | Tabel `settings` + tabel `recurring_bills`; kolom `transactions.recurring_bill_id`, `transactions.bill_period` + index |
 
 Setiap kali koneksi dibuka juga dijalankan: `PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;`
 
@@ -76,6 +77,13 @@ Setiap uang masuk/keluar/pindah. Form memakai `expense`, `income`, dan `transfer
 | `is_archived` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | 1 = dihapus |
 | `created_at` | TEXT | NOT NULL, default `datetime('now')` | Kapan dicatat |
 | `updated_at` | TEXT | NOT NULL, default `datetime('now')` | Di-update manual oleh query UPDATE |
+| `recurring_bill_id` | INTEGER | FK `recurring_bills(id)` ON DELETE RESTRICT, boleh NULL | Migrasi 5. Tagihan rutin yang dibayar oleh transaksi ini |
+| `bill_period` | TEXT | boleh NULL, CHECK NULL atau `GLOB 'YYYY-MM'` | Migrasi 5. Bulan tagihan yang dibayar, mis. `2026-12` |
+
+`recurring_bill_id` dan `bill_period` diisi **bersamaan** (atau NULL bersamaan), hanya lewat tombol
+"Bayar" di halaman Gajian & Tagihan (`insertTransaction(..., billLink)`). Form Ubah Transaksi tidak
+mengubah keduanya. Bulan disimpan terpisah dari `occurred_at` supaya bayar lebih awal / terlambat
+tetap tercatat untuk bulan yang benar.
 
 Constraint tabel:
 
@@ -83,7 +91,8 @@ Constraint tabel:
 - `CHECK (to_wallet_id IS NULL OR to_wallet_id <> wallet_id)`: tidak bisa transfer ke dompet yang sama.
 
 Index: `idx_transactions_wallet` (`wallet_id`), `idx_transactions_to_wallet` (`to_wallet_id`),
-`idx_transactions_occurred_at` (`occurred_at`), `idx_transactions_category` (`category_id`).
+`idx_transactions_occurred_at` (`occurred_at`), `idx_transactions_category` (`category_id`),
+`idx_transactions_recurring_bill` (`recurring_bill_id`).
 
 Rencana: kolom `debt_id` (FK ke tabel `debts`) ditambahkan lewat migrasi baru di Tahap 9.
 
@@ -121,6 +130,66 @@ Urutan (`suggestCategory` di `src/context/CategoriesContext.tsx`):
    dengan `type` sama dan `note` sama persis (`COLLATE NOCASE`). Lihat `findCategoryIdFromHistory()`.
 2. **Kata kunci**: kata di catatan dicocokkan dengan kamus (`guessCategoryByKeyword()`).
 3. **"Lainnya"** sesuai jenis. Catatan kosong → NULL.
+
+## Tabel `settings`
+
+Pengaturan aplikasi sebagai pasangan key → value (Tahap 8). Disimpan di database (bukan
+AsyncStorage) supaya ikut ter-backup. Query di `src/db/settings.ts` (`getSetting` / `setSetting` = UPSERT).
+
+| Kolom | Tipe | Aturan | Keterangan |
+| ----- | ---- | ------ | ---------- |
+| `key` | TEXT | PK | Nama pengaturan (lihat `SettingKey`) |
+| `value` | TEXT | NOT NULL | Selalu teks; diubah ke angka oleh kode yang membaca |
+| `updated_at` | TEXT | NOT NULL, default `datetime('now')` | |
+
+Key yang dipakai:
+
+| Key | Contoh | Arti |
+| --- | ------ | ---- |
+| `payday` | `25` | Tanggal gajian tiap bulan (1–31) |
+
+## Tabel `recurring_bills`
+
+Tagihan bulanan: kos, listrik, langganan, cicilan (Tahap 8).
+
+| Kolom | Tipe | Aturan | Keterangan |
+| ----- | ---- | ------ | ---------- |
+| `id` | INTEGER | PK, AUTOINCREMENT | |
+| `name` | TEXT | NOT NULL | Maks 30 karakter (divalidasi di form) |
+| `amount` | INTEGER | NOT NULL, CHECK `> 0` | Perkiraan nominal per bulan (rupiah) |
+| `due_day` | INTEGER | NOT NULL, CHECK 1–31 | Tanggal jatuh tempo tiap bulan |
+| `wallet_id` | INTEGER | NOT NULL, FK `wallets(id)` ON DELETE RESTRICT | Dompet yang biasa dipakai membayar |
+| `category_id` | INTEGER | FK `categories(id)` ON DELETE RESTRICT, boleh NULL | Default "Tagihan" |
+| `is_archived` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | 1 = dihapus |
+| `created_at` | TEXT | NOT NULL, default `datetime('now')` | Bulan sebelum tagihan dibuat tidak ditagih |
+| `updated_at` | TEXT | NOT NULL, default `datetime('now')` | |
+
+### Status "sudah dibayar" (tidak disimpan)
+
+Sama seperti saldo, status bayar **dihitung**: satu bulan dianggap lunas kalau ada transaksi
+`confirmed`, belum diarsipkan, dengan `recurring_bill_id` = tagihan itu dan `bill_period` = bulan itu
+(`getAllRecurringBills()` → `paidPeriods`). Hapus transaksinya → bulan itu kembali belum dibayar.
+
+Tagihan yang sedang berjalan (`currentBillOccurrence()` di `src/lib/safeToSpend.ts`) = bulan paling
+awal yang belum dibayar, mulai dari bulan ini. Bulan yang jatuh temponya sebelum `created_at` dilewati.
+Bulan-bulan sebelum bulan ini tidak dicek lagi.
+
+Bayar tagihan = `expense` dari `wallet_id` tagihan, nominal `amount`, catatan = nama tagihan.
+
+## Aman dibelanjakan sampai gajian
+
+Dihitung di `computeSafeToSpend()` (`src/lib/safeToSpend.ts`), tidak disimpan:
+
+```
+aman = uang siap pakai − tagihan rutin sebelum gajian − tagihan kartu kredit sebelum gajian
+per hari = aman ÷ sisa hari sampai gajian (dibulatkan ke bawah; 0 kalau minus)
+```
+
+- Gajian berikutnya = tanggal `payday` **setelah** hari ini (hari gajian → bulan depan).
+- Uang siap pakai = saldo semua dompet aktif **selain** kartu kredit.
+- Tagihan rutin: yang belum dibayar dengan jatuh tempo < gajian (termasuk yang terlambat).
+- Kartu kredit: seluruh tagihan (`outstandingBill`) kalau jatuh tempo berikutnya < gajian.
+  Kartu tanpa `due_day` tidak dihitung.
 
 ## Perhitungan saldo
 

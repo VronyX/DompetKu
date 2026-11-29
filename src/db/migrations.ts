@@ -113,6 +113,46 @@ const migrations: string[] = [
   ALTER TABLE wallets
     ADD COLUMN due_day INTEGER CHECK (due_day IS NULL OR due_day BETWEEN 1 AND 31);
   `,
+
+  // 5: pengaturan, tagihan rutin, dan penghubung transaksi -> tagihan (Tahap 8)
+  `
+  -- Pengaturan aplikasi sebagai pasangan key -> value (mirip appsettings.json, tapi di database
+  -- supaya ikut ter-backup). Value selalu TEXT; kode yang membaca mengubahnya ke angka bila perlu.
+  -- Contoh: ('payday', '25') = gajian tiap tanggal 25.
+  CREATE TABLE settings (
+    key        TEXT PRIMARY KEY,
+    value      TEXT NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  -- Tagihan yang datang tiap bulan (kos, listrik, Netflix, ...).
+  -- Status "sudah dibayar" TIDAK disimpan di sini; dihitung dari transaksi yang terhubung.
+  CREATE TABLE recurring_bills (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    name        TEXT    NOT NULL,
+    -- Perkiraan nominal per bulan (rupiah).
+    amount      INTEGER NOT NULL CHECK (amount > 0),
+    -- Tanggal jatuh tempo tiap bulan.
+    due_day     INTEGER NOT NULL CHECK (due_day BETWEEN 1 AND 31),
+    -- Biasanya dibayar dari dompet mana.
+    wallet_id   INTEGER NOT NULL REFERENCES wallets (id) ON DELETE RESTRICT,
+    category_id INTEGER REFERENCES categories (id) ON DELETE RESTRICT,
+    is_archived INTEGER NOT NULL DEFAULT 0 CHECK (is_archived IN (0, 1)),
+    created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
+    updated_at  TEXT    NOT NULL DEFAULT (datetime('now'))
+  );
+
+  -- Transaksi pembayaran tagihan: tagihan mana, dan untuk bulan apa ("YYYY-MM").
+  -- Bulannya disimpan terpisah dari occurred_at supaya bayar lebih awal / terlambat tetap
+  -- tercatat untuk bulan yang benar. Keduanya diisi bersamaan atau NULL bersamaan (diatur kode).
+  ALTER TABLE transactions
+    ADD COLUMN recurring_bill_id INTEGER REFERENCES recurring_bills (id) ON DELETE RESTRICT;
+  ALTER TABLE transactions
+    ADD COLUMN bill_period TEXT
+      CHECK (bill_period IS NULL OR bill_period GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]');
+
+  CREATE INDEX idx_transactions_recurring_bill ON transactions (recurring_bill_id);
+  `,
 ];
 
 // Dipanggil oleh <SQLiteProvider onInit={...}> setiap kali aplikasi dibuka,

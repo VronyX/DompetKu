@@ -2,9 +2,11 @@ import { router } from "expo-router";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { QuickInput } from "@/components/QuickInput";
+import { SafeToSpendCard } from "@/components/SafeToSpendCard";
 import { TransactionItem } from "@/components/TransactionItem";
 import { WalletCard } from "@/components/WalletCard";
 import { useCategories } from "@/context/CategoriesContext";
+import { useRecurringBills } from "@/context/RecurringBillsContext";
 import { useTransactions } from "@/context/TransactionsContext";
 import { useWallets } from "@/context/WalletsContext";
 import { formatRupiah } from "@/lib/formatRupiah";
@@ -13,6 +15,7 @@ export default function Index() {
   const { wallets: allWallets, isLoading: isLoadingWallets } = useWallets();
   const { transactions, isLoading: isLoadingTransactions } = useTransactions();
   const { categories, isLoading: isLoadingCategories } = useCategories();
+  const { isLoading: isLoadingBills } = useRecurringBills();
 
   // Dompet yang diarsipkan (dihapus) tidak ditampilkan.
   const wallets = allWallets.filter((wallet) => !wallet.isArchived);
@@ -32,7 +35,7 @@ export default function Index() {
     return categories.find((category) => category.id === categoryId)?.name ?? null;
   }
 
-  if (isLoadingWallets || isLoadingTransactions || isLoadingCategories) {
+  if (isLoadingWallets || isLoadingTransactions || isLoadingCategories || isLoadingBills) {
     return (
       <View style={[styles.screen, styles.center]}>
         <ActivityIndicator size="large" color="#208AEF" />
@@ -69,7 +72,8 @@ export default function Index() {
               <Text style={styles.summaryAmount}>{formatRupiah(totalBalance)}</Text>
             </View>
 
-            {/* Input cepat hanya muncul kalau sudah ada dompet. */}
+            {/* Kartu "aman dibelanjakan" & input cepat hanya muncul kalau sudah ada dompet. */}
+            {wallets.length > 0 && <SafeToSpendCard />}
             {wallets.length > 0 && <QuickInput />}
 
             {wallets.length === 0 ? (

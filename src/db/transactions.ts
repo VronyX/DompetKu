@@ -62,14 +62,25 @@ export async function getRecentTransactions(db: SQLiteDatabase): Promise<Transac
   return rows.map(toTransaction);
 }
 
-// CREATE
+// Penghubung ke tagihan rutin (Tahap 8): transaksi ini membayar tagihan mana, untuk bulan apa.
+// Sengaja dipisah dari TransactionInput: hanya diisi saat MEMBUAT transaksi lewat tombol "Bayar",
+// dan tidak ikut berubah saat transaksinya diubah lewat form biasa.
+export type BillLink = {
+  recurringBillId: number;
+  billPeriod: string; // "YYYY-MM", lihat toPeriod()
+};
+
+// CREATE. billLink boleh tidak diisi (transaksi biasa) -> kedua kolomnya NULL.
 export async function insertTransaction(
   db: SQLiteDatabase,
   input: TransactionInput,
+  billLink?: BillLink,
 ): Promise<number> {
   const result = await db.runAsync(
-    `INSERT INTO transactions (wallet_id, to_wallet_id, type, amount, note, category_id, occurred_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO transactions
+       (wallet_id, to_wallet_id, type, amount, note, category_id, occurred_at,
+        recurring_bill_id, bill_period)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     input.walletId,
     input.toWalletId,
     input.type,
@@ -77,6 +88,8 @@ export async function insertTransaction(
     input.note,
     input.categoryId,
     input.occurredAt,
+    billLink?.recurringBillId ?? null,
+    billLink?.billPeriod ?? null,
   );
   return result.lastInsertRowId;
 }

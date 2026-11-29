@@ -24,7 +24,8 @@ function daysInMonth(year: number, month: number): number {
 
 // Tanggal `day` di bulan tertentu. Kalau bulannya lebih pendek, dipakai hari terakhir.
 // Contoh: day 31 di Februari 2027 -> 28 Feb 2027.
-function dateInMonth(year: number, month: number, day: number): Date {
+// Di-export karena dipakai juga oleh src/lib/safeToSpend.ts (Tahap 8).
+export function dateInMonth(year: number, month: number, day: number): Date {
   return new Date(year, month, Math.min(day, daysInMonth(year, month)));
 }
 
