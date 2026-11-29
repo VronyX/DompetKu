@@ -20,7 +20,24 @@ const MAX_NAME_LENGTH = 30;
 type FormErrors = {
   name?: string;
   type?: string;
+  statementDay?: string;
+  dueDay?: string;
 };
+
+// Teks input tanggal ("15") -> angka, atau null kalau kosong.
+// Hanya angka yang diterima (keyboard number-pad), jadi Number() aman.
+function parseDay(text: string): number | null {
+  const trimmed = text.trim();
+  return trimmed === "" ? null : Number(trimmed);
+}
+
+// Pesan error kalau tanggal tidak valid; undefined kalau valid atau kosong (boleh dikosongkan).
+function validateDay(text: string): string | undefined {
+  const day = parseDay(text);
+  if (day === null) return undefined;
+  if (!Number.isInteger(day) || day < 1 || day > 31) return "Isi tanggal 1 sampai 31.";
+  return undefined;
+}
 
 type WalletFormProps = {
   // Isi awal form. Kosong = mode "Tambah"; terisi = mode "Ubah".
@@ -43,6 +60,11 @@ export function WalletForm({ initialValue, editingId, onSubmit, footer }: Wallet
   const [amount, setAmount] = useState<number | null>(
     initialValue ? Math.abs(initialValue.initialBalance) : null,
   );
+  // --- Khusus kartu kredit ---
+  const [creditLimit, setCreditLimit] = useState<number | null>(initialValue?.creditLimit ?? null);
+  // Tanggal disimpan sebagai teks selama diketik (supaya bisa kosong), baru diubah ke angka saat simpan.
+  const [statementDay, setStatementDay] = useState(initialValue?.statementDay?.toString() ?? "");
+  const [dueDay, setDueDay] = useState(initialValue?.dueDay?.toString() ?? "");
   const [errors, setErrors] = useState<FormErrors>({});
   // true selama menunggu database selesai menyimpan, supaya tombol tidak ditekan dua kali.
   const [isSaving, setIsSaving] = useState(false);
@@ -73,6 +95,14 @@ export function WalletForm({ initialValue, editingId, onSubmit, footer }: Wallet
       result.type = "Pilih jenis dompet.";
     }
 
+    // Tanggal hanya dicek kalau jenisnya kartu kredit (field-nya tidak tampil untuk jenis lain).
+    if (isCreditCard) {
+      const statementError = validateDay(statementDay);
+      if (statementError) result.statementDay = statementError;
+      const dueError = validateDay(dueDay);
+      if (dueError) result.dueDay = dueError;
+    }
+
     return result;
   }
 
@@ -91,6 +121,11 @@ export function WalletForm({ initialValue, editingId, onSubmit, footer }: Wallet
         type,
         // Kartu kredit: yang diisi user adalah tagihan, jadi disimpan sebagai saldo negatif (utang).
         initialBalance: isCreditCard ? -value : value,
+        // Bukan kartu kredit -> selalu NULL, walau user sempat mengisi lalu ganti jenis.
+        // Limit 0 dianggap "tidak diisi" (kolom database hanya menerima > 0).
+        creditLimit: isCreditCard && creditLimit !== null && creditLimit > 0 ? creditLimit : null,
+        statementDay: isCreditCard ? parseDay(statementDay) : null,
+        dueDay: isCreditCard ? parseDay(dueDay) : null,
       });
       router.back();
     } catch (error) {
@@ -167,6 +202,64 @@ export function WalletForm({ initialValue, editingId, onSubmit, footer }: Wallet
           ? "Isi jumlah tagihan yang belum dibayar. Akan dicatat sebagai saldo minus."
           : "Boleh dikosongkan (dianggap Rp0)."}
       </Text>
+
+      {/* --- Khusus kartu kredit: hanya tampil kalau jenisnya Kartu Kredit --- */}
+      {isCreditCard && (
+        <>
+          <Text style={styles.label}>Limit kartu</Text>
+          <View style={styles.amountRow}>
+            <Text style={styles.prefix}>Rp</Text>
+            <TextInput
+              style={styles.amountInput}
+              value={formatRupiahInput(creditLimit)}
+              onChangeText={(text) => setCreditLimit(parseRupiahInput(text))}
+              placeholder="0"
+              placeholderTextColor="#9CA3AF"
+              keyboardType="number-pad"
+            />
+          </View>
+
+          {/* Dua input tanggal berdampingan. */}
+          <View style={styles.dayRow}>
+            <View style={styles.dayField}>
+              <Text style={styles.label}>Tanggal cetak</Text>
+              <TextInput
+                style={[styles.input, errors.statementDay && styles.inputError]}
+                value={statementDay}
+                onChangeText={(text) => {
+                  setStatementDay(text);
+                  if (errors.statementDay) setErrors((prev) => ({ ...prev, statementDay: undefined }));
+                }}
+                placeholder="Mis. 25"
+                placeholderTextColor="#9CA3AF"
+                keyboardType="number-pad"
+                maxLength={2}
+              />
+              {errors.statementDay && <Text style={styles.errorText}>{errors.statementDay}</Text>}
+            </View>
+            <View style={styles.dayField}>
+              <Text style={styles.label}>Jatuh tempo</Text>
+              <TextInput
+                style={[styles.input, errors.dueDay && styles.inputError]}
+                value={dueDay}
+                onChangeText={(text) => {
+                  setDueDay(text);
+                  if (errors.dueDay) setErrors((prev) => ({ ...prev, dueDay: undefined }));
+                }}
+                placeholder="Mis. 10"
+                placeholderTextColor="#9CA3AF"
+                keyboardType="number-pad"
+                maxLength={2}
+              />
+              {errors.dueDay && <Text style={styles.errorText}>{errors.dueDay}</Text>}
+            </View>
+          </View>
+          <Text style={styles.hint}>
+            Tanggal setiap bulan. Kalau bulannya lebih pendek (mis. tanggal 31 di Februari),
+            dipakai hari terakhir bulan itu. Boleh dikosongkan.
+          </Text>
+        </>
+      )}
 
       {/* --- Tombol --- */}
       <Pressable
@@ -266,6 +359,13 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     fontSize: 16,
     color: "#111827",
+  },
+  dayRow: {
+    flexDirection: "row",
+    gap: 12,
+  },
+  dayField: {
+    flex: 1, // dua kolom sama lebar
   },
   hint: {
     marginTop: 4,

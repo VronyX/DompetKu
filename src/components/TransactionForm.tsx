@@ -10,17 +10,26 @@ import { formatDate, fromDbDateTime, isSameDay, toDbDateTime, yesterday } from "
 import { formatRupiahInput, parseRupiahInput } from "@/lib/rupiahInput";
 import type { TransactionType } from "@/types/transaction";
 
-// Tahap 5 baru dua jenis ini. Transfer (Tahap 7) dan hutang (Tahap 9) menyusul.
+// Jenis yang bisa dipilih di form. Hutang (debt_out/debt_in) menyusul di Tahap 9.
 const typeOptions: { value: TransactionType; label: string }[] = [
   { value: "expense", label: "Pengeluaran" },
   { value: "income", label: "Pemasukan" },
+  { value: "transfer", label: "Transfer" },
 ];
+
+// Warna tombol segment yang sedang terpilih, per jenis.
+const segmentColors: Partial<Record<TransactionType, string>> = {
+  expense: "#DC2626", // merah
+  income: "#16A34A", // hijau
+  transfer: "#208AEF", // biru (netral: total uangmu tidak berubah)
+};
 
 const MAX_NOTE_LENGTH = 100;
 
 type FormErrors = {
   amount?: string;
   wallet?: string;
+  toWallet?: string;
 };
 
 type TransactionFormProps = {
@@ -42,7 +51,10 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
   // Pilihan dompet = dompet aktif. Saat mengubah transaksi lama yang dompetnya sudah diarsipkan,
   // dompet itu tetap ditampilkan supaya pilihannya tidak "hilang".
   const walletOptions = wallets.filter(
-    (wallet) => !wallet.isArchived || wallet.id === initialValue?.walletId,
+    (wallet) =>
+      !wallet.isArchived ||
+      wallet.id === initialValue?.walletId ||
+      wallet.id === initialValue?.toWalletId,
   );
 
   const [type, setType] = useState<TransactionType>(start.type ?? "expense");
@@ -52,6 +64,8 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
   const [walletId, setWalletId] = useState<number | null>(
     start.walletId ?? (walletOptions.length === 1 ? walletOptions[0].id : null),
   );
+  // Dompet tujuan, hanya dipakai kalau jenisnya transfer.
+  const [toWalletId, setToWalletId] = useState<number | null>(start.toWalletId ?? null);
   // Disimpan sebagai Date di state; baru diubah ke teks database saat menyimpan.
   const [occurredAt, setOccurredAt] = useState<Date>(
     initialValue ? fromDbDateTime(initialValue.occurredAt) : new Date(),
@@ -70,6 +84,10 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
   const isYesterday = isSameDay(occurredAt, yesterday());
   const isOtherDate = !isToday && !isYesterday;
 
+  const isTransfer = type === "transfer";
+  // Pilihan "Ke" = semua pilihan dompet kecuali dompet asal (tidak bisa transfer ke diri sendiri).
+  const toWalletOptions = walletOptions.filter((wallet) => wallet.id !== walletId);
+
   // Kategori yang bisa dipilih: yang aktif dan jenisnya sama. Kategori yang sedang terpilih
   // tetap ditampilkan walau sudah diarsipkan (sama seperti pilihan dompet di atas).
   const categoryOptions = categories.filter(
@@ -83,7 +101,7 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
   // (Mirip CancellationToken di C#.)
   useEffect(() => {
     if (isCategoryManual) return;
-    // Kategori hanya untuk pengeluaran/pemasukan (transfer & hutang menyusul di Tahap 7 & 9).
+    // Kategori hanya untuk pengeluaran/pemasukan. Transfer & hutang tidak berkategori.
     if (type !== "expense" && type !== "income") return;
     let cancelled = false;
     suggestCategory(note, type).then((suggested) => {
@@ -120,7 +138,10 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
       result.amount = "Nominal wajib diisi dan lebih dari 0.";
     }
     if (walletId === null) {
-      result.wallet = "Pilih dompet.";
+      result.wallet = isTransfer ? "Pilih dompet asal." : "Pilih dompet.";
+    }
+    if (isTransfer && (toWalletId === null || toWalletId === walletId)) {
+      result.toWallet = "Pilih dompet tujuan.";
     }
     return result;
   }
@@ -135,11 +156,14 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
       const trimmedNote = note.trim();
       await onSubmit({
         walletId,
+        // Aturan database: hanya transfer yang boleh punya dompet tujuan.
+        toWalletId: isTransfer ? toWalletId : null,
         type,
         amount,
         // Catatan kosong disimpan sebagai NULL (bukan string kosong) supaya "tidak ada" jelas.
         note: trimmedNote === "" ? null : trimmedNote,
-        categoryId,
+        // Transfer tidak berkategori (dan tidak ikut laporan pengeluaran/pemasukan).
+        categoryId: isTransfer ? null : categoryId,
         occurredAt: toDbDateTime(occurredAt),
       });
       router.back();
@@ -177,7 +201,7 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
               key={option.value}
               style={[
                 styles.segmentItem,
-                selected && (option.value === "expense" ? styles.segmentExpense : styles.segmentIncome),
+                selected && { backgroundColor: segmentColors[option.value] },
               ]}
               onPress={() => handleTypeChange(option.value)}
             >
@@ -209,8 +233,8 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
       </View>
       {errors.amount && <Text style={styles.errorText}>{errors.amount}</Text>}
 
-      {/* --- Dompet --- */}
-      <Text style={styles.label}>Dompet</Text>
+      {/* --- Dompet (asal) --- */}
+      <Text style={styles.label}>{isTransfer ? "Dari" : "Dompet"}</Text>
       <View style={styles.chipRow}>
         {walletOptions.map((wallet) => {
           const selected = wallet.id === walletId;
@@ -220,6 +244,8 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
               style={[styles.chip, selected && styles.chipSelected]}
               onPress={() => {
                 setWalletId(wallet.id);
+                // Asal = tujuan tidak boleh, jadi tujuan dikosongkan dan harus dipilih ulang.
+                if (wallet.id === toWalletId) setToWalletId(null);
                 if (errors.wallet) setErrors((prev) => ({ ...prev, wallet: undefined }));
               }}
             >
@@ -231,6 +257,40 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
         })}
       </View>
       {errors.wallet && <Text style={styles.errorText}>{errors.wallet}</Text>}
+
+      {/* --- Dompet tujuan: hanya untuk transfer --- */}
+      {isTransfer && (
+        <>
+          <Text style={styles.label}>Ke</Text>
+          {walletOptions.length < 2 ? (
+            <Text style={styles.hint}>Transfer butuh minimal dua dompet.</Text>
+          ) : (
+            <View style={styles.chipRow}>
+              {toWalletOptions.map((wallet) => {
+                const selected = wallet.id === toWalletId;
+                return (
+                  <Pressable
+                    key={wallet.id}
+                    style={[styles.chip, selected && styles.chipSelected]}
+                    onPress={() => {
+                      setToWalletId(wallet.id);
+                      if (errors.toWallet) setErrors((prev) => ({ ...prev, toWallet: undefined }));
+                    }}
+                  >
+                    <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
+                      {wallet.name}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
+          {errors.toWallet && <Text style={styles.errorText}>{errors.toWallet}</Text>}
+          <Text style={styles.hint}>
+            Bayar tagihan kartu kredit = transfer dari bank ke kartu kredit (bukan pengeluaran).
+          </Text>
+        </>
+      )}
 
       {/* --- Tanggal --- */}
       <Text style={styles.label}>Tanggal</Text>
@@ -261,37 +321,41 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
         style={styles.input}
         value={note}
         onChangeText={setNote}
-        placeholder="Contoh: makan siang, gaji"
+        placeholder={isTransfer ? "Contoh: isi saldo GoPay" : "Contoh: makan siang, gaji"}
         placeholderTextColor="#9CA3AF"
         maxLength={MAX_NOTE_LENGTH}
       />
       <Text style={styles.hint}>Boleh dikosongkan.</Text>
 
-      {/* --- Kategori --- */}
-      <Text style={styles.label}>Kategori</Text>
-      <View style={styles.chipRow}>
-        {categoryOptions.map((category) => {
-          const selected = category.id === categoryId;
-          return (
-            <Pressable
-              key={category.id}
-              style={[styles.chip, selected && styles.chipSelected]}
-              onPress={() => {
-                // Tekan lagi kategori yang sedang terpilih = batalkan pilihan (tanpa kategori).
-                setCategoryId(selected ? null : category.id);
-                setIsCategoryManual(true);
-              }}
-            >
-              <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
-                {category.name}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-      <Text style={styles.hint}>
-        {isCategoryManual ? "Dipilih manual." : "Ditebak otomatis dari catatan."}
-      </Text>
+      {/* --- Kategori: tidak untuk transfer --- */}
+      {!isTransfer && (
+        <>
+          <Text style={styles.label}>Kategori</Text>
+          <View style={styles.chipRow}>
+            {categoryOptions.map((category) => {
+              const selected = category.id === categoryId;
+              return (
+                <Pressable
+                  key={category.id}
+                  style={[styles.chip, selected && styles.chipSelected]}
+                  onPress={() => {
+                    // Tekan lagi kategori yang sedang terpilih = batalkan pilihan (tanpa kategori).
+                    setCategoryId(selected ? null : category.id);
+                    setIsCategoryManual(true);
+                  }}
+                >
+                  <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
+                    {category.name}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Text style={styles.hint}>
+            {isCategoryManual ? "Dipilih manual." : "Ditebak otomatis dari catatan."}
+          </Text>
+        </>
+      )}
 
       {/* --- Tombol --- */}
       <Pressable
@@ -334,16 +398,10 @@ const styles = StyleSheet.create({
     backgroundColor: "#E5E7EB",
   },
   segmentItem: {
-    flex: 1, // dua tombol berbagi lebar sama rata
+    flex: 1, // tombol-tombol berbagi lebar sama rata
     paddingVertical: 10,
     borderRadius: 10,
     alignItems: "center",
-  },
-  segmentExpense: {
-    backgroundColor: "#DC2626",
-  },
-  segmentIncome: {
-    backgroundColor: "#16A34A",
   },
   segmentText: {
     fontSize: 15,

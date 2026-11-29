@@ -19,6 +19,8 @@ type TransactionItemProps = {
   transaction: Transaction;
   // Nama dompet diberikan oleh halaman (diambil dari WalletsContext berdasarkan walletId).
   walletName: string;
+  // Nama dompet tujuan, hanya untuk transfer (null untuk jenis lain).
+  toWalletName: string | null;
   // null = tanpa kategori (tidak ditampilkan).
   categoryName: string | null;
   onPress?: () => void;
@@ -27,12 +29,18 @@ type TransactionItemProps = {
 export function TransactionItem({
   transaction,
   walletName,
+  toWalletName,
   categoryName,
   onPress,
 }: TransactionItemProps) {
+  const isTransfer = transaction.type === "transfer";
   const isIncoming = incomingTypes.includes(transaction.type);
   // amount di database selalu positif; tanda +/- hanya untuk tampilan.
-  const signedAmount = isIncoming ? transaction.amount : -transaction.amount;
+  // Transfer tanpa tanda: uangnya hanya pindah, total uangmu tetap.
+  const signedAmount = isTransfer || isIncoming ? transaction.amount : -transaction.amount;
+  // Transfer: "BCA → GoPay". Jenis lain: nama dompet saja.
+  const walletLabel = isTransfer ? `${walletName} → ${toWalletName ?? "?"}` : walletName;
+  const amountStyle = isTransfer ? styles.transfer : isIncoming ? styles.incoming : styles.outgoing;
 
   return (
     <Pressable style={({ pressed }) => [styles.row, pressed && styles.pressed]} onPress={onPress}>
@@ -42,12 +50,12 @@ export function TransactionItem({
           {transaction.note ?? typeLabels[transaction.type]}
         </Text>
         <Text style={styles.subtitle} numberOfLines={1}>
-          {walletName}
+          {walletLabel}
           {categoryName ? ` · ${categoryName}` : ""} ·{" "}
           {formatDateLabel(fromDbDateTime(transaction.occurredAt))}
         </Text>
       </View>
-      <Text style={[styles.amount, isIncoming ? styles.incoming : styles.outgoing]}>
+      <Text style={[styles.amount, amountStyle]}>
         {isIncoming ? "+" : ""}
         {formatRupiah(signedAmount)}
       </Text>
@@ -89,5 +97,8 @@ const styles = StyleSheet.create({
   },
   outgoing: {
     color: "#DC2626",
+  },
+  transfer: {
+    color: "#6B7280",
   },
 });

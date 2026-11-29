@@ -15,6 +15,9 @@ type WalletRow = {
   name: string;
   type: WalletType;
   initial_balance: number;
+  credit_limit: number | null;
+  statement_day: number | null;
+  due_day: number | null;
   is_archived: number;
   balance: number; // kolom hasil hitungan (alias "AS balance"), bukan kolom tabel
 };
@@ -27,6 +30,9 @@ function toWallet(row: WalletRow): Wallet {
     type: row.type,
     initialBalance: row.initial_balance,
     balance: row.balance,
+    creditLimit: row.credit_limit,
+    statementDay: row.statement_day,
+    dueDay: row.due_day,
     isArchived: row.is_archived === 1,
   };
 }
@@ -46,6 +52,7 @@ export async function getAllWallets(db: SQLiteDatabase): Promise<Wallet[]> {
   const rows = await db.getAllAsync<WalletRow>(
     `SELECT
        w.id, w.name, w.type, w.initial_balance, w.is_archived,
+       w.credit_limit, w.statement_day, w.due_day,
        w.initial_balance + COALESCE((
          SELECT SUM(
            CASE
@@ -71,10 +78,14 @@ export async function insertWallet(db: SQLiteDatabase, input: WalletInput): Prom
   // Tanda "?" = parameter. Nilainya diisi oleh SQLite dengan aman (anti SQL injection),
   // sama seperti parameter @name di SqlCommand / Dapper.
   const result = await db.runAsync(
-    "INSERT INTO wallets (name, type, initial_balance) VALUES (?, ?, ?)",
+    `INSERT INTO wallets (name, type, initial_balance, credit_limit, statement_day, due_day)
+     VALUES (?, ?, ?, ?, ?, ?)`,
     input.name,
     input.type,
     input.initialBalance,
+    input.creditLimit,
+    input.statementDay,
+    input.dueDay,
   );
   return result.lastInsertRowId;
 }
@@ -87,11 +98,16 @@ export async function updateWallet(
 ): Promise<void> {
   await db.runAsync(
     `UPDATE wallets
-     SET name = ?, type = ?, initial_balance = ?, updated_at = datetime('now')
+     SET name = ?, type = ?, initial_balance = ?,
+         credit_limit = ?, statement_day = ?, due_day = ?,
+         updated_at = datetime('now')
      WHERE id = ?`,
     input.name,
     input.type,
     input.initialBalance,
+    input.creditLimit,
+    input.statementDay,
+    input.dueDay,
     id,
   );
 }

@@ -25,6 +25,7 @@ yang nomornya > `user_version` dijalankan berurutan, masing-masing dalam satu tr
 | 1 | Tabel `wallets` + unique index nama dompet aktif |
 | 2 | Tabel `transactions` + index `wallet_id`, `to_wallet_id`, `occurred_at` |
 | 3 | Tabel `categories` + seed kategori bawaan; kolom `transactions.category_id` + index |
+| 4 | Kolom kartu kredit di `wallets`: `credit_limit`, `statement_day`, `due_day` |
 
 Setiap kali koneksi dibuka juga dijalankan: `PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;`
 
@@ -41,6 +42,14 @@ Dompet / rekening: bank, e-wallet, tunai, kartu kredit.
 | `is_archived` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | 1 = dihapus (disembunyikan) |
 | `created_at` | TEXT | NOT NULL, default `datetime('now')` | |
 | `updated_at` | TEXT | NOT NULL, default `datetime('now')` | Di-update manual oleh query UPDATE |
+| `credit_limit` | INTEGER | boleh NULL, CHECK NULL atau `> 0` | Migrasi 4. Limit kartu kredit (rupiah) |
+| `statement_day` | INTEGER | boleh NULL, CHECK NULL atau 1–31 | Migrasi 4. Tanggal cetak tagihan tiap bulan |
+| `due_day` | INTEGER | boleh NULL, CHECK NULL atau 1–31 | Migrasi 4. Tanggal jatuh tempo tiap bulan |
+
+Kolom `credit_limit`, `statement_day`, `due_day` **hanya** diisi untuk `type = 'credit_card'`;
+dompet lain selalu NULL (diatur oleh form, `WalletForm.tsx`). Untuk kartu kredit pun boleh NULL
+(belum diisi). Kalau tanggalnya tidak ada di bulan itu (mis. 31 di Februari), dipakai hari
+terakhir bulan itu (lihat `nextDayOfMonth()` di `src/lib/creditCard.ts`).
 
 Index:
 
@@ -50,7 +59,8 @@ Index:
 
 ## Tabel `transactions`
 
-Setiap uang masuk/keluar/pindah. Tahap 5 baru memakai `expense` dan `income` di form.
+Setiap uang masuk/keluar/pindah. Form memakai `expense`, `income`, dan `transfer` (Tahap 7);
+`debt_out`/`debt_in` menyusul di Tahap 9.
 
 | Kolom | Tipe | Aturan | Keterangan |
 | ----- | ---- | ------ | ---------- |
@@ -127,4 +137,14 @@ saldo = initial_balance + SUM(efek tiap transaksi)
 | `transfer` | − amount | + amount |
 
 Hanya transaksi dengan `status = 'confirmed'` **dan** `is_archived = 0` yang dihitung.
+
+### Kartu kredit
+
+Saldo kartu kredit negatif = utang. Dihitung di `src/lib/creditCard.ts` (tidak disimpan):
+
+- Tagihan = `-saldo` kalau saldo < 0, selain itu 0 (`outstandingBill()`).
+- Sisa limit = `credit_limit + saldo` (`availableCredit()`).
+- Belanja pakai kartu = `expense` dari kartu kredit (saldo kartu makin minus).
+- Bayar tagihan = `transfer` dari bank ke kartu kredit (saldo bank turun, saldo kartu naik).
+  Bukan `expense`, supaya belanjanya tidak terhitung dua kali.
 Laporan pemasukan/pengeluaran (nanti) hanya memakai `income`/`expense`; `transfer` dan `debt_*` tidak ikut.

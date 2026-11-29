@@ -39,6 +39,11 @@ export function formatDate(date: Date): string {
   return `${date.getDate()} ${monthNames[date.getMonth()]} ${date.getFullYear()}`;
 }
 
+// Contoh: "29 Nov" (tanpa tahun). Dipakai untuk tanggal jatuh tempo kartu kredit.
+export function formatDayMonth(date: Date): string {
+  return `${date.getDate()} ${monthNames[date.getMonth()]}`;
+}
+
 // "Hari ini", "Kemarin", atau "29 Nov 2026".
 export function formatDateLabel(date: Date): string {
   if (isSameDay(date, new Date())) return "Hari ini";

@@ -66,6 +66,7 @@ export function QuickInput() {
     try {
       await addTransaction({
         walletId,
+        toWalletId: null, // input cepat hanya pengeluaran/pemasukan
         type: parsed.type,
         amount: parsed.amount,
         note: parsed.note,

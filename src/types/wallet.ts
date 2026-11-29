@@ -10,5 +10,12 @@ export type Wallet = {
   initialBalance: number;
   // Saldo saat ini = hasil HITUNGAN query SQL (lihat getAllWallets), bukan kolom di tabel.
   balance: number;
+  // --- Khusus kartu kredit (Tahap 7). Dompet lain selalu null. ---
+  // Limit kartu dalam rupiah.
+  creditLimit: number | null;
+  // Tanggal cetak tagihan tiap bulan (1–31).
+  statementDay: number | null;
+  // Tanggal jatuh tempo tiap bulan (1–31).
+  dueDay: number | null;
   isArchived: boolean;
 };

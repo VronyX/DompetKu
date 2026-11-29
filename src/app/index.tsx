@@ -54,6 +54,7 @@ export default function Index() {
           <TransactionItem
             transaction={item}
             walletName={getWalletName(item.walletId)}
+            toWalletName={item.toWalletId !== null ? getWalletName(item.toWalletId) : null}
             categoryName={getCategoryName(item.categoryId)}
             onPress={() =>
               router.push({ pathname: "/transaction/[id]", params: { id: item.id } })

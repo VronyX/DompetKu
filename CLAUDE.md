@@ -46,7 +46,7 @@ Stack: Expo + TypeScript + Expo Router + expo-sqlite. All UI text in Indonesian;
 - [x] 4b. Average down calculator (stocks): pure functions in `src/lib/averageDown.ts` + unit tests (Jest); simulate buying, lots needed for a target average, step-by-step buy plan, BEP after fees (fee settings), 1 lot = 100 shares ✅
 - [x] 5. Transactions: table, add form, balance computed via SQL ✅
 - [x] 6. Quick input "kopi 25rb bca" (text parsing) + automatic categories ✅
-- [ ] 7. Transfers & credit cards (limit, statement date, due date)
+- [x] 7. Transfers & credit cards (limit, statement date, due date) ✅
 - [ ] 8. Safe-to-spend until payday + recurring bills
 - [ ] 9. Split bill + debts and receivables
 - [ ] 10. Backup to Google Drive

@@ -38,6 +38,7 @@ export default function EditTransaction() {
     <TransactionForm
       initialValue={{
         walletId: transaction.walletId,
+        toWalletId: transaction.toWalletId,
         type: transaction.type,
         amount: transaction.amount,
         note: transaction.note,

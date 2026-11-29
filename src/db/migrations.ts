@@ -100,6 +100,19 @@ const migrations: string[] = [
 
   CREATE INDEX idx_transactions_category ON transactions (category_id);
   `,
+
+  // 4: info kartu kredit di tabel dompet (Tahap 7)
+  // Tiga kolom ini hanya diisi untuk type = 'credit_card'; dompet lain selalu NULL.
+  // Baris lama otomatis berisi NULL, jadi kartu kredit lama tinggal dilengkapi lewat halaman Ubah.
+  // CHECK boleh dipakai di ADD COLUMN; "IS NULL OR ..." supaya NULL tetap diizinkan.
+  `
+  ALTER TABLE wallets
+    ADD COLUMN credit_limit INTEGER CHECK (credit_limit IS NULL OR credit_limit > 0);
+  ALTER TABLE wallets
+    ADD COLUMN statement_day INTEGER CHECK (statement_day IS NULL OR statement_day BETWEEN 1 AND 31);
+  ALTER TABLE wallets
+    ADD COLUMN due_day INTEGER CHECK (due_day IS NULL OR due_day BETWEEN 1 AND 31);
+  `,
 ];
 
 // Dipanggil oleh <SQLiteProvider onInit={...}> setiap kali aplikasi dibuka,

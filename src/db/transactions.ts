@@ -4,9 +4,12 @@ import type { Transaction, TransactionStatus, TransactionType } from "@/types/tr
 
 // Semua query untuk tabel `transactions` (pola "Repository", sama seperti src/db/wallets.ts).
 
-// Data yang diisi lewat form. Kolom lain (status, to_wallet_id, dll.) diatur oleh sistem.
+// Data yang diisi lewat form. Kolom lain (status, is_archived, dll.) diatur oleh sistem.
 export type TransactionInput = {
   walletId: number;
+  // Dompet tujuan. WAJIB diisi untuk transfer, WAJIB null untuk jenis lain
+  // (database menolaknya lewat CHECK kalau aturan ini dilanggar).
+  toWalletId: number | null;
   type: TransactionType;
   amount: number;
   note: string | null;
@@ -65,9 +68,10 @@ export async function insertTransaction(
   input: TransactionInput,
 ): Promise<number> {
   const result = await db.runAsync(
-    `INSERT INTO transactions (wallet_id, type, amount, note, category_id, occurred_at)
-     VALUES (?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO transactions (wallet_id, to_wallet_id, type, amount, note, category_id, occurred_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
     input.walletId,
+    input.toWalletId,
     input.type,
     input.amount,
     input.note,
@@ -85,10 +89,11 @@ export async function updateTransaction(
 ): Promise<void> {
   await db.runAsync(
     `UPDATE transactions
-     SET wallet_id = ?, type = ?, amount = ?, note = ?, category_id = ?, occurred_at = ?,
-         updated_at = datetime('now')
+     SET wallet_id = ?, to_wallet_id = ?, type = ?, amount = ?, note = ?, category_id = ?,
+         occurred_at = ?, updated_at = datetime('now')
      WHERE id = ?`,
     input.walletId,
+    input.toWalletId,
     input.type,
     input.amount,
     input.note,
