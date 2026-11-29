@@ -18,19 +18,19 @@ export default function EditGoal() {
   if (!goal) {
     return (
       <View style={[formStyles.screen, { alignItems: "center", justifyContent: "center" }]}>
-        <Text style={formStyles.emptyText}>Target tidak ditemukan.</Text>
+        <Text style={formStyles.emptyText}>Goal not found.</Text>
       </View>
     );
   }
 
   function confirmArchive() {
     Alert.alert(
-      "Hapus target?",
-      `Target "${goal?.name}" dihapus. Dompet dan saldonya tetap ada.`,
+      "Delete goal?",
+      `The "${goal?.name}" goal will be deleted. The wallet and its balance are kept.`,
       [
-        { text: "Batal", style: "cancel" },
+        { text: "Cancel", style: "cancel" },
         {
-          text: "Hapus",
+          text: "Delete",
           style: "destructive",
           onPress: async () => {
             await archiveGoal(goalId);
@@ -53,7 +53,7 @@ export default function EditGoal() {
       onSubmit={(input) => updateGoal(goalId, input)}
       footer={
         <Button
-          title="Hapus Target"
+          title="Delete Goal"
           variant="danger"
           onPress={confirmArchive}
           style={{ marginTop: 24 }}

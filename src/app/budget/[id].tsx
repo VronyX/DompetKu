@@ -21,7 +21,7 @@ export default function EditBudget() {
   if (!budget) {
     return (
       <View style={[formStyles.screen, { alignItems: "center", justifyContent: "center" }]}>
-        <Text style={formStyles.emptyText}>Budget tidak ditemukan.</Text>
+        <Text style={formStyles.emptyText}>Budget not found.</Text>
       </View>
     );
   }
@@ -30,12 +30,12 @@ export default function EditBudget() {
 
   function confirmArchive() {
     Alert.alert(
-      "Hapus budget?",
-      `Budget "${categoryName}" dihapus. Transaksinya tidak ikut terhapus.`,
+      "Delete budget?",
+      `The "${categoryName}" budget will be deleted. Its transactions are kept.`,
       [
-        { text: "Batal", style: "cancel" },
+        { text: "Cancel", style: "cancel" },
         {
-          text: "Hapus",
+          text: "Delete",
           style: "destructive",
           onPress: async () => {
             await archiveBudget(budgetId);
@@ -52,7 +52,7 @@ export default function EditBudget() {
       onSubmit={(input) => updateBudget(budgetId, input)}
       footer={
         <Button
-          title="Hapus Budget"
+          title="Delete Budget"
           variant="danger"
           onPress={confirmArchive}
           style={{ marginTop: 24 }}

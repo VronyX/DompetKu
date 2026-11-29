@@ -11,21 +11,21 @@ import type { Wallet, WalletType } from "@/types/wallet";
 const typeLabels: Record<WalletType, string> = {
   bank: "Bank",
   ewallet: "E-Wallet",
-  cash: "Tunai",
-  credit_card: "Kartu Kredit",
+  cash: "Cash",
+  credit_card: "Credit Card",
 };
 
-// Baris info kartu kredit, mis. "Sisa limit Rp8.500.000 · Jatuh tempo 10 Des (11 hari lagi)".
+// Baris info kartu kredit, mis. "Available Rp8.500.000 · Due 10 Dec (in 11 days)".
 // Bagian yang datanya belum diisi (limit / jatuh tempo) dilewati saja.
 function creditCardInfo(wallet: Wallet): string | null {
   const parts: string[] = [];
   if (wallet.creditLimit !== null) {
-    parts.push(`Sisa limit ${formatRupiah(availableCredit(wallet.creditLimit, wallet.balance))}`);
+    parts.push(`Available ${formatRupiah(availableCredit(wallet.creditLimit, wallet.balance))}`);
   }
   if (wallet.dueDay !== null) {
     const today = new Date();
     const due = nextDayOfMonth(wallet.dueDay, today);
-    parts.push(`Jatuh tempo ${formatDayMonth(due)} (${formatDaysLeft(daysUntil(due, today))})`);
+    parts.push(`Due ${formatDayMonth(due)} (${formatDaysLeft(daysUntil(due, today))})`);
   }
   return parts.length > 0 ? parts.join(" · ") : null;
 }

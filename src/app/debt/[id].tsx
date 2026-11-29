@@ -54,7 +54,7 @@ export default function DebtDetail() {
   if (!debt || debt.isArchived) {
     return (
       <View style={[formStyles.screen, styles.center]}>
-        <Text style={formStyles.emptyText}>Hutang tidak ditemukan.</Text>
+        <Text style={formStyles.emptyText}>Debt not found.</Text>
       </View>
     );
   }
@@ -74,12 +74,12 @@ export default function DebtDetail() {
   // Teks pilihan kelebihan bayar, tergantung arah hutang.
   const overpayOptions: { value: OverpayChoice; label: string }[] = isReceivable
     ? [
-        { value: "keep", label: "Pemasukan (tidak dikembalikan)" },
-        { value: "new_debt", label: `Saya kembalikan ke ${debt.personName} nanti` },
+        { value: "keep", label: "Income (keep it)" },
+        { value: "new_debt", label: `I'll pay ${debt.personName} back later` },
       ]
     : [
-        { value: "keep", label: "Pengeluaran (tidak perlu dikembalikan)" },
-        { value: "new_debt", label: `${debt.personName} kembalikan nanti` },
+        { value: "keep", label: "Expense (no need to pay back)" },
+        { value: "new_debt", label: `${debt.personName} pays it back later` },
       ];
 
   function getWalletName(id: number): string {
@@ -89,15 +89,15 @@ export default function DebtDetail() {
   async function savePayment() {
     if (!debt) return;
     if (shownAmount <= 0) {
-      setError("Nominal wajib diisi dan lebih dari 0.");
+      setError("Enter an amount greater than 0.");
       return;
     }
     if (extra > 0 && overpay === null) {
-      setError(`Pilih kelebihan ${formatRupiah(extra)} dicatat sebagai apa.`);
+      setError(`Choose how to record the extra ${formatRupiah(extra)}.`);
       return;
     }
     if (shownWalletId === null) {
-      setError("Pilih dompet.");
+      setError("Choose a wallet.");
       return;
     }
     setError(null);
@@ -113,7 +113,7 @@ export default function DebtDetail() {
       setOverpay(null);
     } catch (err) {
       console.error(err);
-      Alert.alert("Gagal menyimpan", "Pembayaran tidak bisa dicatat. Coba lagi.");
+      Alert.alert("Couldn't save", "The payment couldn't be recorded. Please try again.");
     } finally {
       setIsSaving(false);
     }
@@ -121,25 +121,25 @@ export default function DebtDetail() {
 
   function confirmForgive() {
     if (!debt) return;
-    const title = isReceivable ? "Ikhlaskan sisa piutang?" : "Sisa hutang dibebaskan?";
+    const title = isReceivable ? "Forgive the remaining amount?" : "Remaining debt forgiven?";
     const message = isReceivable
-      ? `Sisa ${formatRupiah(debt.remaining)} dari ${debt.personName} tidak ditagih lagi dan dianggap lunas.`
-      : `Sisa ${formatRupiah(debt.remaining)} ke ${debt.personName} tidak perlu dibayar dan dianggap lunas.`;
-    Alert.alert(title, `${message} Saldo dompet tidak berubah.`, [
-      { text: "Batal", style: "cancel" },
-      { text: isReceivable ? "Ikhlaskan" : "Ya, lunas", onPress: () => forgiveRemaining(debt) },
+      ? `${debt.personName} no longer owes the remaining ${formatRupiah(debt.remaining)}; it counts as settled.`
+      : `You don't need to pay ${debt.personName} the remaining ${formatRupiah(debt.remaining)}; it counts as settled.`;
+    Alert.alert(title, `${message} Wallet balances don't change.`, [
+      { text: "Cancel", style: "cancel" },
+      { text: isReceivable ? "Forgive" : "Yes, settled", onPress: () => forgiveRemaining(debt) },
     ]);
   }
 
   function confirmArchive() {
     Alert.alert(
-      "Hapus catatan hutang?",
-      "Semua transaksi pinjam & pelunasan di catatan ini ikut dihapus, dan saldo dompet dihitung ulang. " +
-        "Kalau hutangnya sudah lunas, tidak perlu dihapus.",
+      "Delete this debt?",
+      "All lending and repayment transactions in it are deleted too, and wallet balances are recalculated. " +
+        "If it's already settled, there's no need to delete it.",
       [
-        { text: "Batal", style: "cancel" },
+        { text: "Cancel", style: "cancel" },
         {
-          text: "Hapus",
+          text: "Delete",
           style: "destructive",
           onPress: async () => {
             await archiveDebt(debtId);
@@ -154,32 +154,32 @@ export default function DebtDetail() {
     <Screen>
       {/* --- Ringkasan --- */}
       <Card>
-        <Text style={styles.kind}>{isReceivable ? "Piutang" : "Hutang"}</Text>
+        <Text style={styles.kind}>{isReceivable ? "Receivable" : "Debt"}</Text>
         <Text style={styles.person}>{debt.personName}</Text>
         {debt.note && <Text style={styles.note}>{debt.note}</Text>}
         <View style={styles.summaryRow}>
-          <Text style={styles.summaryLabel}>{isReceivable ? "Dipinjamkan" : "Dipinjam"}</Text>
+          <Text style={styles.summaryLabel}>{isReceivable ? "Lent" : "Borrowed"}</Text>
           <Text style={styles.summaryValue}>{formatRupiah(debt.principal)}</Text>
         </View>
         <View style={styles.summaryRow}>
-          <Text style={styles.summaryLabel}>Sudah dibayar</Text>
+          <Text style={styles.summaryLabel}>Paid</Text>
           <Text style={styles.summaryValue}>{formatRupiah(debt.paid)}</Text>
         </View>
         {debt.forgiven > 0 && (
           <View style={styles.summaryRow}>
             <Text style={styles.summaryLabel}>
-              {isReceivable ? "Diikhlaskan" : "Dibebaskan"}{" "}
+              {isReceivable ? "Forgiven" : "Waived"}{" "}
               <Text style={styles.link} onPress={() => cancelForgiven(debt.id)}>
-                (batalkan)
+                (undo)
               </Text>
             </Text>
             <Text style={styles.summaryValue}>{formatRupiah(debt.forgiven)}</Text>
           </View>
         )}
         <View style={styles.summaryRow}>
-          <Text style={styles.remainingLabel}>Sisa</Text>
+          <Text style={styles.remainingLabel}>Remaining</Text>
           <Text style={[styles.remainingValue, settled && styles.settled]}>
-            {settled ? "Lunas ✓" : formatRupiah(debt.remaining)}
+            {settled ? "Settled ✓" : formatRupiah(debt.remaining)}
           </Text>
         </View>
       </Card>
@@ -188,11 +188,11 @@ export default function DebtDetail() {
       {!settled && (
         <>
           <Text style={formStyles.sectionTitle}>
-            {isReceivable ? `Terima pembayaran dari ${debt.personName}` : "Bayar hutang"}
+            {isReceivable ? `Receive payment from ${debt.personName}` : "Pay debt"}
           </Text>
           <AmountField
-            label="Nominal"
-            hint="Bisa dicicil (isi sebagian), atau lebih dari sisa kalau bayarnya tidak pas."
+            label="Amount"
+            hint="You can pay in installments (part of it), or more than what's left if the amount isn't exact."
             value={shownAmount}
             onChange={(value) => {
               // Dikosongkan -> 0 (bukan null), supaya tidak langsung kembali ke default.
@@ -204,7 +204,7 @@ export default function DebtDetail() {
           {/* --- Kelebihan bayar: hanya muncul kalau nominal > sisa --- */}
           {extra > 0 && (
             <>
-              <Field label={`Kelebihan ${formatRupiah(extra)} dicatat sebagai`}>
+              <Field label={`Record the extra ${formatRupiah(extra)} as`}>
                 <ChipRow>
                   {overpayOptions.map((option) => (
                     <Chip
@@ -222,7 +222,7 @@ export default function DebtDetail() {
             </>
           )}
 
-          <Field label={isReceivable ? "Masuk ke" : "Dibayar dari"}>
+          <Field label={isReceivable ? "Received into" : "Paid from"}>
             <WalletPicker
               wallets={activeWallets}
               value={shownWalletId}
@@ -233,14 +233,14 @@ export default function DebtDetail() {
             />
           </Field>
 
-          <Field label="Tanggal">
+          <Field label="Date">
             <DateField value={occurredAt} onChange={setOccurredAt} />
           </Field>
 
           {error !== null && <Text style={formStyles.errorText}>{error}</Text>}
 
           <Button
-            title={isSaving ? "Menyimpan..." : "Catat Pembayaran"}
+            title={isSaving ? "Saving..." : "Record Payment"}
             onPress={savePayment}
             disabled={isSaving}
             style={styles.payButton}
@@ -249,14 +249,14 @@ export default function DebtDetail() {
           {/* Kurang bayar tapi dianggap lunas: tanpa transaksi, saldo tidak berubah. */}
           <Pressable style={styles.forgiveButton} onPress={confirmForgive}>
             <Text style={styles.link}>
-              {isReceivable ? "Ikhlaskan sisa" : "Sisa dibebaskan"} {formatRupiah(debt.remaining)}
+              {isReceivable ? "Forgive remaining" : "Waive remaining"} {formatRupiah(debt.remaining)}
             </Text>
           </Pressable>
         </>
       )}
 
       {/* --- Riwayat --- */}
-      <Text style={formStyles.sectionTitle}>Riwayat</Text>
+      <Text style={formStyles.sectionTitle}>History</Text>
       <View style={styles.history}>
         {history.map((transaction) => (
           <TransactionItem
@@ -273,7 +273,7 @@ export default function DebtDetail() {
       </View>
 
       <Button
-        title="Hapus Catatan Hutang"
+        title="Delete Debt"
         variant="danger"
         onPress={confirmArchive}
         style={styles.deleteButton}

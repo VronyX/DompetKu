@@ -50,9 +50,9 @@ export function daysUntil(target: Date, today: Date): number {
   return Math.round((end.getTime() - start.getTime()) / msPerDay);
 }
 
-// "hari ini", "besok", atau "16 hari lagi".
+// "today", "tomorrow", atau "in 16 days".
 export function formatDaysLeft(days: number): string {
-  if (days === 0) return "hari ini";
-  if (days === 1) return "besok";
-  return `${days} hari lagi`;
+  if (days === 0) return "today";
+  if (days === 1) return "tomorrow";
+  return `in ${days} days`;
 }

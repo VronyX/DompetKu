@@ -86,8 +86,8 @@ export function GoalForm({ initialValue, onSubmit, footer }: GoalFormProps) {
     getIncomeExpense(db, range.start, range.end).then((result) => setMonthlyExpense(result.expense));
   }, [db]);
   const suggestions = [
-    { label: "pengeluaran 30 hari", base: monthlyExpense },
-    { label: "gaji", base: salary ?? 0 },
+    { label: "30-day expenses", base: monthlyExpense },
+    { label: "salary", base: salary ?? 0 },
   ]
     .filter((suggestion) => suggestion.base > 0)
     .map((suggestion) => ({
@@ -109,9 +109,9 @@ export function GoalForm({ initialValue, onSubmit, footer }: GoalFormProps) {
 
   function validate(): FormErrors {
     const result: FormErrors = {};
-    if (name.trim() === "") result.name = "Nama target wajib diisi.";
-    if (targetAmount === null || targetAmount <= 0) result.targetAmount = "Isi nominal target.";
-    if (walletId === null) result.walletId = "Pilih dompet tabungan.";
+    if (name.trim() === "") result.name = "Enter a goal name.";
+    if (targetAmount === null || targetAmount <= 0) result.targetAmount = "Enter a target amount.";
+    if (walletId === null) result.walletId = "Choose a savings wallet.";
     return result;
   }
 
@@ -126,7 +126,7 @@ export function GoalForm({ initialValue, onSubmit, footer }: GoalFormProps) {
       router.back();
     } catch (error) {
       console.error(error);
-      Alert.alert("Gagal menyimpan", "Target tidak bisa disimpan. Coba lagi.");
+      Alert.alert("Couldn't save", "The goal couldn't be saved. Please try again.");
       setIsSaving(false);
     }
   }
@@ -139,14 +139,14 @@ export function GoalForm({ initialValue, onSubmit, footer }: GoalFormProps) {
     <Screen>
       {/* --- Nama --- */}
       <TextField
-        label="Nama target"
+        label="Goal name"
         error={errors.name}
         value={name}
         onChangeText={(text) => {
           setName(text);
           clearError("name");
         }}
-        placeholder="Contoh: Dana darurat, Liburan"
+        placeholder="e.g. Emergency fund, Vacation"
         maxLength={MAX_NAME_LENGTH}
         autoCapitalize="sentences"
       />
@@ -154,17 +154,17 @@ export function GoalForm({ initialValue, onSubmit, footer }: GoalFormProps) {
       {/* --- Dana darurat? --- */}
       {canBeEmergencyFund && (
         <Field
-          label="Jenis"
+          label="Type"
           hint={
             isEmergencyFund
-              ? "Saldo dompet target ini dipakai sebagai dana darurat di Skor Kesehatan Keuangan."
+              ? "This goal's wallet balance is used as your emergency fund in the Financial Health score."
               : undefined
           }
         >
           <Segment
             options={[
-              { value: false, label: "Tabungan biasa" },
-              { value: true, label: "Dana darurat" },
+              { value: false, label: "Regular savings" },
+              { value: true, label: "Emergency fund" },
             ]}
             value={isEmergencyFund}
             onChange={setIsEmergencyFund}
@@ -184,7 +184,7 @@ export function GoalForm({ initialValue, onSubmit, footer }: GoalFormProps) {
       />
       {isEmergencyFund && suggestions.length > 0 && (
         <>
-          <Text style={styles.hint}>Saran (ketuk untuk memakai):</Text>
+          <Text style={styles.hint}>Suggestions (tap to use):</Text>
           <ChipRow>
             {suggestions.map((suggestion) => (
               <Chip
@@ -200,8 +200,8 @@ export function GoalForm({ initialValue, onSubmit, footer }: GoalFormProps) {
           </ChipRow>
           {monthlyExpense > 0 && salary !== null && monthlyExpense < salary / 2 && (
             <Text style={styles.hint}>
-              Pengeluaran 30 hari masih jauh di bawah gaji. Mungkin belum semua tercatat, jadi saran
-              dari gaji lebih aman.
+              Your 30-day expenses are far below your salary. Maybe not everything is recorded yet, so the
+              salary-based suggestion is safer.
             </Text>
           )}
         </>
@@ -209,13 +209,13 @@ export function GoalForm({ initialValue, onSubmit, footer }: GoalFormProps) {
 
       {/* --- Dompet --- */}
       <Field
-        label="Dompet tabungan"
+        label="Savings wallet"
         error={errors.walletId}
-        hint='Uang terkumpul = saldo dompet ini. Pakai dompet khusus (mis. kantong tabungan di bank), jangan dompet harian. Saldonya tidak dihitung di "aman dibelanjakan".'
+        hint={`Amount saved = this wallet's balance. Use a dedicated wallet (e.g. a savings pocket at your bank), not your everyday one. Its balance isn't counted in "Safe to spend".`}
       >
         {walletOptions.length === 0 ? (
           <Text style={styles.hint}>
-            Tidak ada dompet yang bisa dipilih. Buat dompet khusus tabungan dulu di beranda.
+            No wallets to choose from. Create a wallet just for savings on the dashboard first.
           </Text>
         ) : (
           <WalletPicker
@@ -230,15 +230,15 @@ export function GoalForm({ initialValue, onSubmit, footer }: GoalFormProps) {
       </Field>
 
       {/* --- Tenggat (opsional) --- */}
-      <Field label="Tenggat">
+      <Field label="Deadline">
         <ChipRow>
           <Chip
-            label="Tanpa tenggat"
+            label="No deadline"
             selected={targetDate === null}
             onPress={() => setTargetDate(null)}
           />
           <Chip
-            label={targetDate !== null ? formatDate(fromDateOnly(targetDate)) : "Pilih tanggal"}
+            label={targetDate !== null ? formatDate(fromDateOnly(targetDate)) : "Pick a date"}
             selected={targetDate !== null}
             onPress={openDatePicker}
           />

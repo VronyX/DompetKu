@@ -12,8 +12,8 @@ import type { WalletType } from "@/types/wallet";
 const typeOptions: { value: WalletType; label: string }[] = [
   { value: "bank", label: "Bank" },
   { value: "ewallet", label: "E-Wallet" },
-  { value: "cash", label: "Tunai" },
-  { value: "credit_card", label: "Kartu Kredit" },
+  { value: "cash", label: "Cash" },
+  { value: "credit_card", label: "Credit Card" },
 ];
 
 const MAX_NAME_LENGTH = 30;
@@ -36,7 +36,7 @@ function parseDay(text: string): number | null {
 function validateDay(text: string): string | undefined {
   const day = parseDay(text);
   if (day === null) return undefined;
-  if (!Number.isInteger(day) || day < 1 || day > 31) return "Isi tanggal 1 sampai 31.";
+  if (!Number.isInteger(day) || day < 1 || day > 31) return "Enter a day from 1 to 31.";
   return undefined;
 }
 
@@ -104,9 +104,9 @@ export function WalletForm({
     const trimmed = name.trim();
 
     if (trimmed === "") {
-      result.name = "Nama dompet wajib diisi.";
+      result.name = "Enter a wallet name.";
     } else if (trimmed.length > MAX_NAME_LENGTH) {
-      result.name = `Nama maksimal ${MAX_NAME_LENGTH} karakter.`;
+      result.name = `Name can be at most ${MAX_NAME_LENGTH} characters.`;
     } else {
       // Nama tidak boleh sama dengan dompet aktif lain (tidak peduli huruf besar/kecil).
       const isDuplicate = wallets.some(
@@ -115,11 +115,11 @@ export function WalletForm({
           !wallet.isArchived &&
           wallet.name.toLowerCase() === trimmed.toLowerCase(),
       );
-      if (isDuplicate) result.name = "Sudah ada dompet dengan nama ini.";
+      if (isDuplicate) result.name = "A wallet with this name already exists.";
     }
 
     if (type === null) {
-      result.type = "Pilih jenis dompet.";
+      result.type = "Choose a wallet type.";
     }
 
     // Tanggal hanya dicek kalau jenisnya kartu kredit (field-nya tidak tampil untuk jenis lain).
@@ -174,7 +174,7 @@ export function WalletForm({
     } catch (error) {
       // Mis. database menolak karena nama kembar (unique index) atau error lain.
       console.error(error);
-      Alert.alert("Gagal menyimpan", "Dompet tidak bisa disimpan. Coba lagi.");
+      Alert.alert("Couldn't save", "The wallet couldn't be saved. Please try again.");
       setIsSaving(false);
     }
   }
@@ -183,7 +183,7 @@ export function WalletForm({
     <Screen>
       {/* --- Nama --- */}
       <TextField
-        label="Nama dompet"
+        label="Wallet name"
         error={errors.name}
         value={name}
         onChangeText={(text) => {
@@ -191,13 +191,13 @@ export function WalletForm({
           // Hapus pesan error saat user mulai memperbaiki.
           if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
         }}
-        placeholder="Contoh: BCA, GoPay"
+        placeholder="e.g. BCA, GoPay"
         maxLength={MAX_NAME_LENGTH}
         autoCapitalize="words"
       />
 
       {/* --- Jenis --- */}
-      <Field label="Jenis" error={errors.type}>
+      <Field label="Type" error={errors.type}>
         <ChipRow>
           {typeOptions.map((option) => (
             <Chip
@@ -215,13 +215,13 @@ export function WalletForm({
 
       {/* --- Saldo awal / tagihan --- */}
       <AmountField
-        label={isCreditCard ? "Tagihan saat ini" : "Saldo awal"}
+        label={isCreditCard ? "Current bill" : "Starting balance"}
         hint={
           isCreditCard
             ? initialValue
-              ? "Tagihan sekarang (sudah termasuk transaksi). Ubah kalau tidak sesuai dengan bank."
-              : "Isi jumlah tagihan yang belum dibayar. Akan dicatat sebagai saldo minus."
-            : "Boleh dikosongkan (dianggap Rp0)."
+              ? "Current bill (transactions included). Change it if it doesn't match your bank."
+              : "Enter the unpaid bill amount. It's recorded as a negative balance."
+            : "Optional (counts as Rp0)."
         }
         // Yang ditampilkan: angka bertitik. Yang disimpan di state: integer.
         value={amount}
@@ -231,40 +231,40 @@ export function WalletForm({
       {/* --- Khusus kartu kredit: hanya tampil kalau jenisnya Kartu Kredit --- */}
       {isCreditCard && (
         <>
-          <AmountField label="Limit kartu" value={creditLimit} onChange={setCreditLimit} />
+          <AmountField label="Credit limit" value={creditLimit} onChange={setCreditLimit} />
 
           {/* Dua input tanggal berdampingan. */}
           <View style={styles.dayRow}>
             <TextField
               style={styles.dayField}
-              label="Tanggal cetak"
+              label="Statement day"
               error={errors.statementDay}
               value={statementDay}
               onChangeText={(text) => {
                 setStatementDay(text);
                 if (errors.statementDay) setErrors((prev) => ({ ...prev, statementDay: undefined }));
               }}
-              placeholder="Mis. 25"
+              placeholder="e.g. 25"
               keyboardType="number-pad"
               maxLength={2}
             />
             <TextField
               style={styles.dayField}
-              label="Jatuh tempo"
+              label="Due day"
               error={errors.dueDay}
               value={dueDay}
               onChangeText={(text) => {
                 setDueDay(text);
                 if (errors.dueDay) setErrors((prev) => ({ ...prev, dueDay: undefined }));
               }}
-              placeholder="Mis. 10"
+              placeholder="e.g. 10"
               keyboardType="number-pad"
               maxLength={2}
             />
           </View>
           <Text style={styles.hint}>
-            Tanggal setiap bulan. Kalau bulannya lebih pendek (mis. tanggal 31 di Februari),
-            dipakai hari terakhir bulan itu. Boleh dikosongkan.
+            Day of each month. In shorter months (e.g. the 31st in February),
+            the last day of the month is used. Optional.
           </Text>
         </>
       )}

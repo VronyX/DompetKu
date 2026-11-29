@@ -27,9 +27,9 @@ export function SafeToSpendCard() {
         style={({ pressed }) => [styles.card, pressed && styles.pressed]}
         onPress={openBills}
       >
-        <Text style={styles.title}>Aman dibelanjakan</Text>
+        <Text style={styles.title}>Safe to spend</Text>
         <Text style={styles.info}>
-          Atur tanggal gajian & tagihan rutin untuk melihat berapa yang aman dipakai sampai gajian.
+          Set your payday and recurring bills to see how much is safe to spend until payday.
         </Text>
       </Pressable>
     );
@@ -48,7 +48,7 @@ export function SafeToSpendCard() {
       onPress={openBills}
     >
       <Text style={styles.title}>
-        Aman dibelanjakan sampai gajian ({formatDayMonth(result.payday)},{" "}
+        Safe to spend until payday ({formatDayMonth(result.payday)},{" "}
         {formatDaysLeft(result.daysLeft)})
       </Text>
       <Text style={[styles.amount, isShort && styles.negative]}>
@@ -56,26 +56,26 @@ export function SafeToSpendCard() {
       </Text>
       <Text style={[styles.info, isShort && styles.negative]}>
         {isShort
-          ? "Uang tidak cukup untuk tagihan sebelum gajian."
-          : `± ${formatRupiah(result.perDay)} / hari`}
+          ? "Not enough money for the bills before payday."
+          : `± ${formatRupiah(result.perDay)} / day`}
       </Text>
 
       {/* Rincian: dari mana angka di atas berasal. */}
       <View style={styles.breakdown}>
         <View style={styles.row}>
-          <Text style={styles.rowLabel}>Uang siap pakai (tanpa kartu kredit)</Text>
+          <Text style={styles.rowLabel}>Available cash (excluding credit cards)</Text>
           <Text style={styles.rowValue}>{formatRupiah(result.spendable)}</Text>
         </View>
         {result.reserved !== 0 && (
           <Text style={styles.rowLabel}>
-            Tabungan {formatRupiah(result.reserved)} tidak dihitung (untuk target tabungan).
+            Savings of {formatRupiah(result.reserved)} not counted (set aside for goals).
           </Text>
         )}
         {/* key pakai index: nama tagihan bisa kembar, dan daftar ini tidak diubah urutannya. */}
         {result.dueItems.map((item, index) => (
           <View key={index} style={styles.row}>
             <Text style={styles.rowLabel}>
-              {item.kind === "credit_card" ? "Tagihan " : ""}
+              {item.kind === "credit_card" ? "Bill: " : ""}
               {item.name} ({formatDayMonth(item.dueDate)})
             </Text>
             <Text style={styles.rowValue}>-{formatRupiah(item.amount)}</Text>

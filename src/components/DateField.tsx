@@ -26,10 +26,10 @@ export function DateField({ value, onChange }: DateFieldProps) {
   }
 
   const chips = [
-    { label: "Hari ini", selected: isToday, onPress: () => onChange(new Date()) },
-    { label: "Kemarin", selected: isYesterday, onPress: () => onChange(yesterday()) },
+    { label: "Today", selected: isToday, onPress: () => onChange(new Date()) },
+    { label: "Yesterday", selected: isYesterday, onPress: () => onChange(yesterday()) },
     {
-      label: isOtherDate ? formatDate(value) : "Pilih tanggal",
+      label: isOtherDate ? formatDate(value) : "Pick a date",
       selected: isOtherDate,
       onPress: openDatePicker,
     },

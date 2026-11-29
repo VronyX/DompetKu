@@ -26,7 +26,7 @@ export default function Health() {
       <View style={styles.card}>
         {health.score === null || health.grade === null ? (
           <Text style={styles.detail}>
-            Belum cukup data. Catat pemasukan & pengeluaran selama beberapa minggu, lalu cek lagi.
+            Not enough data yet. Record income and expenses for a few weeks, then check again.
           </Text>
         ) : (
           <View style={styles.scoreRow}>
@@ -35,30 +35,30 @@ export default function Health() {
           </View>
         )}
         <Text style={styles.detail}>
-          30 hari terakhir: pemasukan {formatRupiah(incomeExpense.income)}, pengeluaran{" "}
+          Last 30 days: income {formatRupiah(incomeExpense.income)}, expenses{" "}
           {formatRupiah(incomeExpense.expense)}.
         </Text>
       </View>
 
       {/* --- Kekayaan bersih --- */}
       <View style={[styles.card, { marginTop: 12 }]}>
-        <Text style={styles.detail}>Kekayaan bersih</Text>
+        <Text style={styles.detail}>Net worth</Text>
         <Text style={[styles.netWorth, netWorth < 0 && { color: colors.danger }]}>
           {formatRupiah(netWorth)}
         </Text>
         <Text style={styles.detail}>
-          Saldo semua dompet (termasuk RDN; tagihan kartu kredit sudah dikurangi) + piutang − hutang.
+          All wallet balances (including RDN; credit card bills already subtracted) + receivables − debts.
         </Text>
       </View>
 
       {/* --- Rincian --- */}
-      <Text style={styles.sectionTitle}>Rincian</Text>
+      <Text style={styles.sectionTitle}>Breakdown</Text>
       <View style={styles.list}>
         {health.components.map((component) => (
           <View key={component.key} style={styles.card}>
             <View style={styles.componentHeader}>
               <Text style={styles.componentLabel}>
-                {component.label} <Text style={styles.weight}>(bobot {component.weight}%)</Text>
+                {component.label} <Text style={styles.weight}>(weight {component.weight}%)</Text>
               </Text>
               <Text style={styles.componentScore}>
                 {component.score === null ? "–" : component.score}
@@ -69,7 +69,7 @@ export default function Health() {
             )}
             <Text style={styles.detail}>{component.detail}</Text>
             {component.score === null && (
-              <Text style={styles.detail}>Tidak ikut dihitung sampai datanya ada.</Text>
+              <Text style={styles.detail}>Not counted until there is data.</Text>
             )}
             {component.tip !== null && <Text style={styles.tip}>💡 {component.tip}</Text>}
           </View>

@@ -14,13 +14,13 @@ import type { DebtDirection } from "@/types/debt";
 const directionOptions: { value: DebtDirection; label: string; hint: string }[] = [
   {
     value: "receivable",
-    label: "Saya meminjamkan",
-    hint: "Piutang: uang keluar dari dompetmu, nanti dia yang mengembalikan.",
+    label: "I lend",
+    hint: "Receivable: money leaves your wallet; they pay you back later.",
   },
   {
     value: "payable",
-    label: "Saya meminjam",
-    hint: "Hutang: uang masuk ke dompetmu, nanti kamu yang mengembalikan.",
+    label: "I borrow",
+    hint: "Debt: money comes into your wallet; you pay it back later.",
   },
 ];
 
@@ -55,9 +55,9 @@ export default function AddDebt() {
 
   function validate(): FormErrors {
     const result: FormErrors = {};
-    if (personName.trim() === "") result.personName = "Nama orang wajib diisi.";
-    if (amount === null || amount <= 0) result.amount = "Nominal wajib diisi dan lebih dari 0.";
-    if (walletId === null) result.wallet = "Pilih dompet.";
+    if (personName.trim() === "") result.personName = "Enter the person's name.";
+    if (amount === null || amount <= 0) result.amount = "Enter an amount greater than 0.";
+    if (walletId === null) result.wallet = "Choose a wallet.";
     return result;
   }
 
@@ -76,7 +76,7 @@ export default function AddDebt() {
       router.back();
     } catch (error) {
       console.error(error);
-      Alert.alert("Gagal menyimpan", "Hutang tidak bisa disimpan. Coba lagi.");
+      Alert.alert("Couldn't save", "The debt couldn't be saved. Please try again.");
       setIsSaving(false);
     }
   }
@@ -89,21 +89,21 @@ export default function AddDebt() {
 
       {/* --- Nama orang --- */}
       <TextField
-        label={direction === "receivable" ? "Dipinjamkan ke" : "Pinjam dari"}
+        label={direction === "receivable" ? "Lent to" : "Borrowed from"}
         error={errors.personName}
         value={personName}
         onChangeText={(text) => {
           setPersonName(text);
           if (errors.personName) setErrors((prev) => ({ ...prev, personName: undefined }));
         }}
-        placeholder="Contoh: Andi"
+        placeholder="e.g. Andi"
         maxLength={MAX_NAME_LENGTH}
         autoFocus
       />
 
       {/* --- Nominal --- */}
       <AmountField
-        label="Nominal"
+        label="Amount"
         error={errors.amount}
         value={amount}
         onChange={(value) => {
@@ -114,7 +114,7 @@ export default function AddDebt() {
 
       {/* --- Dompet --- */}
       <Field
-        label={direction === "receivable" ? "Uang keluar dari" : "Uang masuk ke"}
+        label={direction === "receivable" ? "Paid from" : "Received into"}
         error={errors.wallet}
       >
         <WalletPicker
@@ -128,17 +128,17 @@ export default function AddDebt() {
       </Field>
 
       {/* --- Tanggal --- */}
-      <Field label="Tanggal">
+      <Field label="Date">
         <DateField value={occurredAt} onChange={setOccurredAt} />
       </Field>
 
       {/* --- Catatan --- */}
       <TextField
-        label="Catatan"
-        hint="Boleh dikosongkan."
+        label="Note"
+        hint="Optional."
         value={note}
         onChangeText={setNote}
-        placeholder="Contoh: bensin, bayar kos"
+        placeholder="e.g. fuel, rent"
         maxLength={MAX_NOTE_LENGTH}
       />
 

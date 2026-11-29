@@ -170,7 +170,7 @@ Key yang dipakai:
 | Key | Contoh | Arti |
 | --- | ------ | ---- |
 | `payday` | `25` | Tanggal gajian tiap bulan (1–31) |
-| `salary` | `8000000` | Gaji bersih per bulan (rupiah). Patokan skor kesehatan & tombol "Gaji masuk" |
+| `salary` | `8000000` | Gaji bersih per bulan (rupiah). Patokan skor kesehatan & kartu "Payday?" |
 | `stock_buy_fee_percent` | `0.15` | Fee beli saham dalam persen, untuk kalkulator average down (Tahap 10c) |
 | `stock_sell_fee_percent` | `0.25` | Fee jual saham dalam persen, termasuk pajak, untuk kalkulator average down (Tahap 10c) |
 
@@ -358,7 +358,7 @@ bobotnya dibagi ke komponen lain.
 **Kekayaan bersih** (`netWorth()`) = saldo semua dompet aktif (kartu kredit sudah minus, RDN ikut)
 + piutang − hutang. Nilai saham tidak dihitung (tidak dicatat).
 
-## Tombol "Gaji masuk"
+## Kartu "Payday?" (dulu "Gaji masuk")
 
 Tidak disimpan. `shouldPromptSalary()` (`src/lib/salary.ts`) menampilkan kartu di beranda kalau:
 hari ini masih 7 hari pertama siklus gajian (`currentBudgetPeriod`) **dan** belum ada pemasukan

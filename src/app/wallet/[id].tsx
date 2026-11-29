@@ -22,7 +22,7 @@ export default function EditWallet() {
   if (!wallet) {
     return (
       <View style={styles.notFound}>
-        <Text style={styles.notFoundText}>Dompet tidak ditemukan.</Text>
+        <Text style={styles.notFoundText}>Wallet not found.</Text>
       </View>
     );
   }
@@ -41,7 +41,7 @@ export default function EditWallet() {
         type: "transfer",
         toWalletId: walletId.toString(),
         amount: bill > 0 ? bill.toString() : "",
-        note: `Bayar tagihan ${wallet?.name}`,
+        note: `Pay ${wallet?.name} bill`,
       },
     });
   }
@@ -49,12 +49,12 @@ export default function EditWallet() {
   function confirmArchive() {
     // Alert dengan beberapa tombol = dialog konfirmasi bawaan Android.
     Alert.alert(
-      "Hapus dompet?",
-      `"${wallet?.name}" akan disembunyikan dari daftar. Data lamanya tetap disimpan.`,
+      "Delete wallet?",
+      `"${wallet?.name}" will be hidden from the list. Its history is kept.`,
       [
-        { text: "Batal", style: "cancel" },
+        { text: "Cancel", style: "cancel" },
         {
-          text: "Hapus",
+          text: "Delete",
           style: "destructive",
           onPress: async () => {
             await archiveWallet(walletId);
@@ -82,14 +82,14 @@ export default function EditWallet() {
         <>
           {isCreditCard && (
             <Button
-              title={bill > 0 ? `Bayar Tagihan (${formatRupiah(bill)})` : "Bayar Tagihan"}
+              title={bill > 0 ? `Pay Bill (${formatRupiah(bill)})` : "Pay Bill"}
               variant="outline"
               onPress={payBill}
               style={styles.footerButton}
             />
           )}
           <Button
-            title="Hapus Dompet"
+            title="Delete Wallet"
             variant="danger"
             onPress={confirmArchive}
             style={styles.footerButton}

@@ -184,8 +184,8 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
           type,
           amount: extra,
           note: isReceivable
-            ? `Kelebihan bayar dari ${debt.personName}`
-            : `Kelebihan bayar ke ${debt.personName}`,
+            ? `Overpayment from ${debt.personName}`
+            : `Overpayment to ${debt.personName}`,
           categoryId: otherCategory?.id ?? null,
           occurredAt: move.occurredAt,
         });
@@ -193,7 +193,7 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
         // Kelebihan akan dikembalikan -> hutang baru arah sebaliknya, uangnya ke dompet yang sama.
         // Piutang dibayar lebih -> saya sekarang BERHUTANG kelebihannya (debt_in).
         const direction = oppositeDirection(debt.direction);
-        const note = "Kelebihan bayar";
+        const note = "Overpayment";
         const newDebtId = await debtsDb.insertDebt(db, {
           personName: debt.personName,
           direction,
@@ -246,7 +246,7 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
             toWalletId: null,
             type: "debt_out",
             amount: person.amount,
-            note: `${title} (bagian ${person.name})`,
+            note: `${title} (${person.name}'s share)`,
             categoryId: null,
             occurredAt: split.occurredAt,
           },

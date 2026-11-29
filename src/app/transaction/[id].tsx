@@ -18,16 +18,16 @@ export default function EditTransaction() {
   if (!transaction) {
     return (
       <View style={styles.notFound}>
-        <Text style={styles.notFoundText}>Transaksi tidak ditemukan.</Text>
+        <Text style={styles.notFoundText}>Transaction not found.</Text>
       </View>
     );
   }
 
   function confirmArchive() {
-    Alert.alert("Hapus transaksi?", "Saldo dompet akan dihitung ulang tanpa transaksi ini.", [
-      { text: "Batal", style: "cancel" },
+    Alert.alert("Delete transaction?", "The wallet balance will be recalculated without it.", [
+      { text: "Cancel", style: "cancel" },
       {
-        text: "Hapus",
+        text: "Delete",
         style: "destructive",
         onPress: async () => {
           await archiveTransaction(transactionId);
@@ -51,7 +51,7 @@ export default function EditTransaction() {
       onSubmit={(input) => updateTransaction(transactionId, input)}
       footer={
         <Button
-          title="Hapus Transaksi"
+          title="Delete Transaction"
           variant="danger"
           onPress={confirmArchive}
           style={styles.footerButton}

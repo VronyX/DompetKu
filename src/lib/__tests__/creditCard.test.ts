@@ -91,8 +91,8 @@ describe("daysUntil", () => {
 
 describe("formatDaysLeft", () => {
   it("label", () => {
-    expect(formatDaysLeft(0)).toBe("hari ini");
-    expect(formatDaysLeft(1)).toBe("besok");
-    expect(formatDaysLeft(16)).toBe("16 hari lagi");
+    expect(formatDaysLeft(0)).toBe("today");
+    expect(formatDaysLeft(1)).toBe("tomorrow");
+    expect(formatDaysLeft(16)).toBe("in 16 days");
   });
 });

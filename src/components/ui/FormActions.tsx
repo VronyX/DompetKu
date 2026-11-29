@@ -12,13 +12,13 @@ type FormActionsProps = {
   onCancel?: () => void;
 };
 
-// Pasangan tombol "Simpan" + "Batal" di bawah setiap form.
-export function FormActions({ onSave, isSaving, saveLabel = "Simpan", onCancel }: FormActionsProps) {
+// Pasangan tombol "Save" + "Cancel" di bawah setiap form.
+export function FormActions({ onSave, isSaving, saveLabel = "Save", onCancel }: FormActionsProps) {
   const styles = useStyles();
   return (
     <View style={styles.container}>
-      <Button title={isSaving ? "Menyimpan..." : saveLabel} onPress={onSave} disabled={isSaving} />
-      <Button title="Batal" variant="secondary" onPress={onCancel ?? (() => router.back())} />
+      <Button title={isSaving ? "Saving..." : saveLabel} onPress={onSave} disabled={isSaving} />
+      <Button title="Cancel" variant="secondary" onPress={onCancel ?? (() => router.back())} />
     </View>
   );
 }

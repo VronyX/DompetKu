@@ -18,19 +18,19 @@ export default function EditBill() {
   if (!bill) {
     return (
       <View style={styles.notFound}>
-        <Text style={styles.notFoundText}>Tagihan tidak ditemukan.</Text>
+        <Text style={styles.notFoundText}>Bill not found.</Text>
       </View>
     );
   }
 
   function confirmArchive() {
     Alert.alert(
-      "Hapus tagihan?",
-      `"${bill?.name}" tidak akan ditagih lagi. Transaksi pembayaran lama tetap tersimpan.`,
+      "Delete bill?",
+      `"${bill?.name}" will no longer be due. Past payment transactions are kept.`,
       [
-        { text: "Batal", style: "cancel" },
+        { text: "Cancel", style: "cancel" },
         {
-          text: "Hapus",
+          text: "Delete",
           style: "destructive",
           onPress: async () => {
             await archiveBill(billId);
@@ -53,7 +53,7 @@ export default function EditBill() {
       onSubmit={(input) => updateBill(billId, input)}
       footer={
         <Button
-          title="Hapus Tagihan"
+          title="Delete Bill"
           variant="danger"
           onPress={confirmArchive}
           style={styles.footerButton}

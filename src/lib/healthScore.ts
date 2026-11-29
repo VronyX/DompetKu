@@ -55,7 +55,7 @@ export type HealthComponent = {
   tip: string | null;
 };
 
-export type HealthGrade = "Sehat" | "Cukup" | "Perlu perhatian" | "Kurang sehat";
+export type HealthGrade = "Healthy" | "Fair" | "Needs attention" | "Unhealthy";
 
 export type HealthScore = {
   // null kalau belum ada satu pun komponen yang bisa dihitung.
@@ -76,14 +76,14 @@ function toScore(ratio: number): number {
 }
 
 function savingsComponent(input: HealthInput): HealthComponent {
-  const base = { key: "savings" as const, label: "Rasio menabung", weight: 25 };
+  const base = { key: "savings" as const, label: "Savings rate", weight: 25 };
   // Pakai pemasukan yang benar-benar tercatat. Kalau belum ada, pakai gaji dari pengaturan.
   const useSalary = input.income <= 0 && input.salary !== null && input.salary > 0;
   const income = useSalary ? (input.salary ?? 0) : input.income;
   if (income <= 0) {
-    return { ...base, score: null, detail: "Belum ada pemasukan 30 hari terakhir.", tip: null };
+    return { ...base, score: null, detail: "No income in the last 30 days.", tip: null };
   }
-  const incomeLabel = useSalary ? "gaji" : "pemasukan 30 hari terakhir";
+  const incomeLabel = useSalary ? "salary" : "income from the last 30 days";
   // Boleh minus: pengeluaran lebih besar dari pemasukan.
   const ratePercent = Math.round(((income - input.expense) * 100) / income);
   const score = toScore(ratePercent / TARGET_SAVINGS_RATE);
@@ -92,19 +92,19 @@ function savingsComponent(input: HealthInput): HealthComponent {
     score,
     detail:
       ratePercent >= 0
-        ? `Sisa ${ratePercent}% dari ${incomeLabel}.`
-        : `Pengeluaran melebihi ${incomeLabel} ${-ratePercent}%.`,
+        ? `${ratePercent}% of your ${incomeLabel} is left over.`
+        : `Spending is ${-ratePercent}% over your ${incomeLabel}.`,
     tip:
       score < 100
-        ? `Usahakan minimal ${TARGET_SAVINGS_RATE}% pemasukan tidak terpakai. Cek budget kategori terbesar.`
+        ? `Try to keep at least ${TARGET_SAVINGS_RATE}% of your income unspent. Check the budget of your biggest category.`
         : null,
   };
 }
 
 function emergencyComponent(input: HealthInput): HealthComponent {
-  const base = { key: "emergency" as const, label: "Dana darurat", weight: 25 };
+  const base = { key: "emergency" as const, label: "Emergency fund", weight: 25 };
   if (input.expense <= 0) {
-    return { ...base, score: null, detail: "Belum ada pengeluaran 30 hari terakhir.", tip: null };
+    return { ...base, score: null, detail: "No expenses in the last 30 days.", tip: null };
   }
   // Pakai dompet dana darurat kalau sudah ditandai; kalau belum, perkiraan dari semua uang tunai.
   const hasFund = input.emergencyFund !== null;
@@ -116,20 +116,20 @@ function emergencyComponent(input: HealthInput): HealthComponent {
     ...base,
     score,
     detail: hasFund
-      ? `Dana darurat cukup untuk ${months.toFixed(1)} bulan pengeluaran.`
-      : `Semua uang tunai cukup untuk ${months.toFixed(1)} bulan pengeluaran (perkiraan: belum ada target dana darurat).`,
+      ? `Your emergency fund covers ${months.toFixed(1)} months of expenses.`
+      : `All your cash covers ${months.toFixed(1)} months of expenses (estimate: no emergency fund goal yet).`,
     tip: !hasFund
-      ? `Buat target tabungan dan tandai "Dana darurat" supaya hitungannya akurat. Target ${TARGET_EMERGENCY_MONTHS} bulan = ${target}.`
+      ? `Create a savings goal and mark it as "Emergency fund" for an accurate number. Target: ${TARGET_EMERGENCY_MONTHS} months = ${target}.`
       : score < 100
-        ? `Target ${TARGET_EMERGENCY_MONTHS} bulan = ${target}.`
+        ? `Target: ${TARGET_EMERGENCY_MONTHS} months = ${target}.`
         : null,
   };
 }
 
 function debtComponent(input: HealthInput): HealthComponent {
-  const base = { key: "debt" as const, label: "Hutang", weight: 20 };
+  const base = { key: "debt" as const, label: "Debt", weight: 20 };
   if (input.debtTotal <= 0) {
-    return { ...base, score: 100, detail: "Tidak ada hutang & tagihan kartu kredit.", tip: null };
+    return { ...base, score: 100, detail: "No debts or credit card bills.", tip: null };
   }
   // Patokan: gaji (kalau diisi), kalau tidak pemasukan 30 hari terakhir.
   const hasSalary = input.salary !== null && input.salary > 0;
@@ -138,7 +138,7 @@ function debtComponent(input: HealthInput): HealthComponent {
     return {
       ...base,
       score: null,
-      detail: `Hutang ${formatRupiah(input.debtTotal)}, tapi belum ada pemasukan untuk dibandingkan.`,
+      detail: `Debt of ${formatRupiah(input.debtTotal)}, but no income to compare it with yet.`,
       tip: null,
     };
   }
@@ -147,30 +147,30 @@ function debtComponent(input: HealthInput): HealthComponent {
   return {
     ...base,
     score,
-    detail: `Hutang ${formatRupiah(input.debtTotal)} = ${Math.round(ratio * 100)}% ${hasSalary ? "gaji" : "pemasukan"} sebulan.`,
-    tip: "Lunasi tagihan kartu kredit penuh tiap bulan dan cicil hutang yang paling besar dulu.",
+    detail: `Debt of ${formatRupiah(input.debtTotal)} = ${Math.round(ratio * 100)}% of a month's ${hasSalary ? "salary" : "income"}.`,
+    tip: "Pay your credit card bill in full every month and pay down the biggest debt first.",
   };
 }
 
 function budgetComponent(input: HealthInput): HealthComponent {
-  const base = { key: "budget" as const, label: "Disiplin budget", weight: 15 };
+  const base = { key: "budget" as const, label: "Budget discipline", weight: 15 };
   if (input.budgetCount === 0) {
-    return { ...base, score: null, detail: "Belum ada budget.", tip: null };
+    return { ...base, score: null, detail: "No budgets yet.", tip: null };
   }
   const okCount = input.budgetCount - input.budgetOverCount;
   const score = toScore(okCount / input.budgetCount);
   return {
     ...base,
     score,
-    detail: `${okCount} dari ${input.budgetCount} budget belum terlewati periode ini.`,
-    tip: score < 100 ? "Kurangi belanja di kategori yang lewat, atau sesuaikan budgetnya." : null,
+    detail: `${okCount} of ${input.budgetCount} budgets are within their limit this period.`,
+    tip: score < 100 ? "Cut back in the categories over budget, or adjust those budgets." : null,
   };
 }
 
 function billsComponent(input: HealthInput): HealthComponent {
-  const base = { key: "bills" as const, label: "Tagihan tepat waktu", weight: 15 };
+  const base = { key: "bills" as const, label: "Bills on time", weight: 15 };
   if (input.billCount === 0) {
-    return { ...base, score: null, detail: "Belum ada tagihan rutin.", tip: null };
+    return { ...base, score: null, detail: "No recurring bills yet.", tip: null };
   }
   const score = toScore(1 - input.billOverdueCount / input.billCount);
   return {
@@ -178,17 +178,17 @@ function billsComponent(input: HealthInput): HealthComponent {
     score,
     detail:
       input.billOverdueCount === 0
-        ? "Tidak ada tagihan yang terlambat."
-        : `${input.billOverdueCount} tagihan terlambat dibayar.`,
-    tip: score < 100 ? "Bayar tagihan yang terlambat di halaman Gajian & Tagihan." : null,
+        ? "No overdue bills."
+        : `${input.billOverdueCount} bill(s) paid late.`,
+    tip: score < 100 ? "Pay overdue bills on the Payday & Bills page." : null,
   };
 }
 
 export function gradeFor(score: number): HealthGrade {
-  if (score >= 80) return "Sehat";
-  if (score >= 60) return "Cukup";
-  if (score >= 40) return "Perlu perhatian";
-  return "Kurang sehat";
+  if (score >= 80) return "Healthy";
+  if (score >= 60) return "Fair";
+  if (score >= 40) return "Needs attention";
+  return "Unhealthy";
 }
 
 export function computeHealthScore(input: HealthInput): HealthScore {

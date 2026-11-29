@@ -9,10 +9,10 @@ import type { ThemeColors } from "@/theme/colors";
 // Warna per predikat. Di-export untuk halaman Skor Kesehatan.
 export function gradeColor(grade: HealthGrade, colors: ThemeColors): string {
   const byGrade: Record<HealthGrade, string> = {
-    Sehat: colors.success,
-    Cukup: colors.primary,
-    "Perlu perhatian": colors.warning,
-    "Kurang sehat": colors.danger,
+    Healthy: colors.success,
+    Fair: colors.primary,
+    "Needs attention": colors.warning,
+    Unhealthy: colors.danger,
   };
   return byGrade[grade];
 }
@@ -28,9 +28,9 @@ export function HealthCard() {
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
       onPress={() => router.push("/health")}
     >
-      <Text style={styles.title}>Skor Kesehatan Keuangan</Text>
+      <Text style={styles.title}>Financial health</Text>
       {isLoading ? null : health.score === null || health.grade === null ? (
-        <Text style={styles.info}>Catat pemasukan & pengeluaran dulu untuk melihat skor.</Text>
+        <Text style={styles.info}>Record some income and expenses to see your score.</Text>
       ) : (
         <View style={styles.row}>
           <Text style={[styles.score, { color: gradeColor(health.grade, colors) }]}>{health.score}</Text>

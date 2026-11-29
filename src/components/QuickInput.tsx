@@ -80,17 +80,17 @@ export function QuickInput() {
       setText("");
     } catch (error) {
       console.error(error);
-      Alert.alert("Gagal menyimpan", "Transaksi tidak bisa disimpan. Coba lagi.");
+      Alert.alert("Couldn't save", "The transaction couldn't be saved. Please try again.");
     } finally {
       setIsSaving(false);
     }
   }
 
-  // Teks pratinjau, mis. "Pengeluaran · Rp25.000 · BCA · Food & Drink"
+  // Teks pratinjau, mis. "Expense · Rp25.000 · BCA · Food & Drink"
   const previewParts = [
-    parsed.type === "income" ? "Pemasukan" : "Pengeluaran",
-    parsed.amount !== null ? formatRupiah(parsed.amount) : "nominal?",
-    walletName ?? "dompet?",
+    parsed.type === "income" ? "Income" : "Expense",
+    parsed.amount !== null ? formatRupiah(parsed.amount) : "amount?",
+    walletName ?? "wallet?",
   ];
   if (categoryName) previewParts.push(categoryName);
 
@@ -116,7 +116,7 @@ export function QuickInput() {
           onPress={handleSubmit}
           disabled={isSaving}
         >
-          <Text style={styles.buttonText}>{isComplete || text === "" ? "Catat" : "Detail"}</Text>
+          <Text style={styles.buttonText}>{isComplete || text === "" ? "Add" : "Details"}</Text>
         </Pressable>
       </View>
 
@@ -124,7 +124,7 @@ export function QuickInput() {
         <Text style={styles.preview} numberOfLines={2}>
           {previewParts.join(" · ")}
           {parsed.note ? ` · "${parsed.note}"` : ""}
-          {!isComplete && "\nBelum lengkap: tekan Detail untuk melengkapi di form."}
+          {!isComplete && "\nIncomplete: tap Details to finish it in the form."}
         </Text>
       )}
     </View>

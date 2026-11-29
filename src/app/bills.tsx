@@ -32,22 +32,22 @@ export default function Bills() {
   async function savePayday() {
     const day = Number(paydayText);
     if (paydayText.trim() === "" || !Number.isInteger(day) || day < 1 || day > 31) {
-      setPaydayError("Isi tanggal 1 sampai 31.");
+      setPaydayError("Enter a day from 1 to 31.");
       return;
     }
     setPaydayError(null);
     await setPayday(day);
-    Alert.alert("Tersimpan", `Tanggal gajian: setiap tanggal ${day}.`);
+    Alert.alert("Saved", `Payday: day ${day} of every month.`);
   }
 
   async function saveSalary() {
     if (salaryInput === null || salaryInput <= 0) {
-      setSalaryError("Isi gaji bersih per bulan.");
+      setSalaryError("Enter your monthly take-home salary.");
       return;
     }
     setSalaryError(null);
     await setSalary(salaryInput);
-    Alert.alert("Tersimpan", `Gaji per bulan: ${formatRupiah(salaryInput)}.`);
+    Alert.alert("Saved", `Monthly salary: ${formatRupiah(salaryInput)}.`);
   }
 
   // Bayar = buat satu transaksi PENGELUARAN yang terhubung ke tagihan & bulannya.
@@ -56,21 +56,21 @@ export default function Bills() {
     const wallet = wallets.find((w) => w.id === bill.walletId);
     if (!wallet || wallet.isArchived) {
       Alert.alert(
-        "Dompet sudah dihapus",
-        "Ubah tagihan ini dan pilih dompet lain untuk membayar.",
+        "Wallet deleted",
+        "Edit this bill and choose another wallet to pay from.",
       );
       return;
     }
 
     const occurrence = currentBillOccurrence(bill, new Date());
     Alert.alert(
-      `Bayar ${bill.name}?`,
-      `Catat pengeluaran ${formatRupiah(bill.amount)} dari ${wallet.name} ` +
-        `untuk tagihan ${formatPeriod(occurrence.period)}.`,
+      `Pay ${bill.name}?`,
+      `Record a ${formatRupiah(bill.amount)} expense from ${wallet.name} ` +
+        `for the ${formatPeriod(occurrence.period)} bill.`,
       [
-        { text: "Batal", style: "cancel" },
+        { text: "Cancel", style: "cancel" },
         {
-          text: "Bayar",
+          text: "Pay",
           onPress: async () => {
             try {
               await addTransaction(
@@ -87,7 +87,7 @@ export default function Bills() {
               );
             } catch (error) {
               console.error(error);
-              Alert.alert("Gagal", "Pembayaran tidak bisa dicatat. Coba lagi.");
+              Alert.alert("Failed", "The payment couldn't be recorded. Please try again.");
             }
           },
         },
@@ -101,8 +101,8 @@ export default function Bills() {
     const walletName = wallets.find((w) => w.id === bill.walletId)?.name ?? "?";
     const days = daysUntil(occurrence.dueDate, today);
     const dueText = occurrence.isOverdue
-      ? `Terlambat ${-days} hari (${formatDayMonth(occurrence.dueDate)})`
-      : `Jatuh tempo ${formatDayMonth(occurrence.dueDate)} (${formatDaysLeft(days)})`;
+      ? `${-days} days overdue (${formatDayMonth(occurrence.dueDate)})`
+      : `Due ${formatDayMonth(occurrence.dueDate)} (${formatDaysLeft(days)})`;
     return { text: `${dueText} · ${walletName}`, isOverdue: occurrence.isOverdue };
   }
 
@@ -113,7 +113,7 @@ export default function Bills() {
       keyboardShouldPersistTaps="handled"
     >
       {/* --- Tanggal gajian --- */}
-      <Text style={styles.sectionTitle}>Tanggal gajian</Text>
+      <Text style={styles.sectionTitle}>Payday</Text>
       <View style={styles.paydayRow}>
         <TextInput
           style={[styles.input, paydayError !== null && styles.inputError]}
@@ -122,7 +122,7 @@ export default function Bills() {
             setPaydayText(text);
             setPaydayError(null);
           }}
-          placeholder="Mis. 25"
+          placeholder="e.g. 25"
           placeholderTextColor={colors.textSubtle}
           keyboardType="number-pad"
           maxLength={2}
@@ -131,16 +131,16 @@ export default function Bills() {
           style={({ pressed }) => [styles.smallButton, pressed && styles.pressed]}
           onPress={savePayday}
         >
-          <Text style={styles.smallButtonText}>Simpan</Text>
+          <Text style={styles.smallButtonText}>Save</Text>
         </Pressable>
       </View>
       {paydayError !== null && <Text style={styles.errorText}>{paydayError}</Text>}
       <Text style={styles.hint}>
-        Gajian setiap bulan di tanggal ini. Kalau bulannya lebih pendek, dipakai hari terakhir.
+        You get paid on this day every month. In shorter months, the last day is used.
       </Text>
 
       {/* --- Jumlah gaji --- */}
-      <Text style={styles.sectionTitle}>Gaji per bulan</Text>
+      <Text style={styles.sectionTitle}>Monthly salary</Text>
       <View style={styles.paydayRow}>
         <View style={[styles.amountRow, salaryError !== null && styles.inputError]}>
           <Text style={styles.prefix}>Rp</Text>
@@ -160,26 +160,26 @@ export default function Bills() {
           style={({ pressed }) => [styles.smallButton, pressed && styles.pressed]}
           onPress={saveSalary}
         >
-          <Text style={styles.smallButtonText}>Simpan</Text>
+          <Text style={styles.smallButtonText}>Save</Text>
         </Pressable>
       </View>
       {salaryError !== null && <Text style={styles.errorText}>{salaryError}</Text>}
       <Text style={styles.hint}>
-        Gaji bersih (yang masuk rekening). Dipakai untuk skor kesehatan dan tombol &quot;Gaji
-        masuk&quot; di beranda. Gajinya tetap perlu dicatat sebagai pemasukan supaya saldo bertambah.
+        Take-home pay (what reaches your account). Used for the health score and the &quot;Payday?&quot;
+        card on the dashboard. You still need to record it as income for your balance to go up.
       </Text>
 
       {/* --- Daftar tagihan --- */}
       <View style={styles.headerRow}>
-        <Text style={styles.sectionTitle}>Tagihan rutin</Text>
+        <Text style={styles.sectionTitle}>Recurring bills</Text>
         <Pressable onPress={() => router.push("/add-bill")} hitSlop={8}>
-          <Text style={styles.link}>+ Tagihan</Text>
+          <Text style={styles.link}>+ Bill</Text>
         </Pressable>
       </View>
 
       {activeBills.length === 0 ? (
         <Text style={styles.emptyText}>
-          Belum ada tagihan rutin. Tambahkan kos, listrik, langganan, dll.
+          No recurring bills yet. Add rent, electricity, subscriptions, etc.
         </Text>
       ) : (
         <View style={styles.list}>
@@ -203,12 +203,12 @@ export default function Bills() {
                     style={({ pressed }) => [styles.smallButton, pressed && styles.pressed]}
                     onPress={() => confirmPay(bill)}
                   >
-                    <Text style={styles.smallButtonText}>Bayar</Text>
+                    <Text style={styles.smallButtonText}>Pay</Text>
                   </Pressable>
                 </View>
                 <Text style={[styles.info, info.isOverdue && styles.overdue]}>{info.text}</Text>
                 {isPaidThisMonth && (
-                  <Text style={styles.paid}>✓ {formatPeriod(toPeriod(today))} sudah dibayar</Text>
+                  <Text style={styles.paid}>✓ {formatPeriod(toPeriod(today))} paid</Text>
                 )}
               </Pressable>
             );

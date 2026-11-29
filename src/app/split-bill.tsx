@@ -87,7 +87,7 @@ export default function SplitBill() {
   // Bagi rata ke semua orang + saya. Sisa pembulatan masuk ke bagian saya.
   function divideEvenly() {
     if (total === null || total <= 0) {
-      setError("Isi total tagihan dulu.");
+      setError("Enter the bill total first.");
       return;
     }
     const shares = splitEvenly(total, people.length + 1); // +1 = saya
@@ -97,14 +97,14 @@ export default function SplitBill() {
   }
 
   function validate(): string | null {
-    if (total === null || total <= 0) return "Total tagihan wajib diisi.";
-    if (walletId === null) return "Pilih dompet yang dipakai membayar.";
-    if (people.length === 0) return "Tambahkan minimal satu orang.";
-    if (people.some((person) => person.name.trim() === "")) return "Nama setiap orang wajib diisi.";
+    if (total === null || total <= 0) return "Enter the bill total.";
+    if (walletId === null) return "Choose the wallet you paid with.";
+    if (people.length === 0) return "Add at least one person.";
+    if (people.some((person) => person.name.trim() === "")) return "Enter a name for each person.";
     if (people.some((person) => person.amount === null || person.amount <= 0)) {
-      return "Bagian setiap orang wajib diisi dan lebih dari 0.";
+      return "Enter each person's share (greater than 0).";
     }
-    if (myShare < 0) return "Bagian orang lain melebihi total tagihan.";
+    if (myShare < 0) return "Other people's shares are more than the bill total.";
     return null;
   }
 
@@ -129,7 +129,7 @@ export default function SplitBill() {
       router.back();
     } catch (err) {
       console.error(err);
-      Alert.alert("Gagal menyimpan", "Split bill tidak bisa disimpan. Coba lagi.");
+      Alert.alert("Couldn't save", "The split bill couldn't be saved. Please try again.");
       setIsSaving(false);
     }
   }
@@ -137,13 +137,13 @@ export default function SplitBill() {
   return (
     <Screen>
       <Text style={formStyles.hint}>
-        Kamu membayar seluruh tagihan. Bagianmu dicatat sebagai pengeluaran, bagian orang lain
-        dicatat sebagai piutang.
+        You paid the whole bill. Your share is recorded as an expense; everyone else&apos;s share is
+        recorded as a receivable.
       </Text>
 
       {/* --- Total --- */}
       <AmountField
-        label="Total tagihan"
+        label="Bill total"
         value={total}
         onChange={(value) => {
           setTotal(value);
@@ -154,15 +154,15 @@ export default function SplitBill() {
 
       {/* --- Catatan --- */}
       <TextField
-        label="Catatan"
+        label="Note"
         value={note}
         onChangeText={setNote}
-        placeholder="Contoh: makan malam di Solaria"
+        placeholder="e.g. dinner at Solaria"
         maxLength={MAX_NOTE_LENGTH}
       />
 
       {/* --- Dompet --- */}
-      <Field label="Dibayar pakai">
+      <Field label="Paid with">
         <WalletPicker
           wallets={activeWallets}
           value={walletId}
@@ -174,15 +174,15 @@ export default function SplitBill() {
       </Field>
 
       {/* --- Tanggal --- */}
-      <Field label="Tanggal">
+      <Field label="Date">
         <DateField value={occurredAt} onChange={setOccurredAt} />
       </Field>
 
       {/* --- Orang-orang --- */}
       <View style={styles.peopleHeader}>
-        <Text style={formStyles.label}>Bagian orang lain</Text>
+        <Text style={formStyles.label}>Other people&apos;s shares</Text>
         <Pressable onPress={divideEvenly} hitSlop={8}>
-          <Text style={[formStyles.link, styles.headerLink]}>Bagi rata</Text>
+          <Text style={[formStyles.link, styles.headerLink]}>Split evenly</Text>
         </Pressable>
       </View>
       <View style={styles.peopleList}>
@@ -194,7 +194,7 @@ export default function SplitBill() {
               style={[inputStyles.input, styles.nameInput]}
               value={person.name}
               onChangeText={(text) => updatePerson(person.key, { name: text })}
-              placeholder="Nama"
+              placeholder="Name"
               placeholderTextColor={colors.textSubtle}
               maxLength={MAX_NAME_LENGTH}
             />
@@ -213,7 +213,7 @@ export default function SplitBill() {
         ))}
       </View>
       <Pressable onPress={addPerson} style={styles.addPerson} hitSlop={8}>
-        <Text style={formStyles.link}>+ Tambah orang</Text>
+        <Text style={formStyles.link}>+ Add person</Text>
       </Pressable>
 
       {/* --- Ringkasan --- */}
@@ -223,11 +223,11 @@ export default function SplitBill() {
           <Text style={styles.summaryValue}>{formatRupiah(total ?? 0)}</Text>
         </View>
         <View style={styles.summaryRow}>
-          <Text style={styles.summaryLabel}>Bagian orang lain (piutang)</Text>
+          <Text style={styles.summaryLabel}>Others&apos; shares (receivable)</Text>
           <Text style={styles.summaryValue}>{formatRupiah(othersTotal)}</Text>
         </View>
         <View style={styles.summaryRow}>
-          <Text style={styles.myShareLabel}>Bagian saya (pengeluaran)</Text>
+          <Text style={styles.myShareLabel}>My share (expense)</Text>
           <Text style={[styles.myShareValue, myShare < 0 && styles.negative]}>
             {formatRupiah(myShare)}
           </Text>

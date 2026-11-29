@@ -48,8 +48,8 @@ export function BudgetForm({ initialValue, onSubmit, footer }: BudgetFormProps) 
 
   function validate(): FormErrors {
     const result: FormErrors = {};
-    if (categoryId === null) result.categoryId = "Pilih kategori.";
-    if (amount === null || amount <= 0) result.amount = "Isi batas belanja.";
+    if (categoryId === null) result.categoryId = "Choose a category.";
+    if (amount === null || amount <= 0) result.amount = "Enter a spending limit.";
     return result;
   }
 
@@ -64,7 +64,7 @@ export function BudgetForm({ initialValue, onSubmit, footer }: BudgetFormProps) 
       router.back();
     } catch (error) {
       console.error(error);
-      Alert.alert("Gagal menyimpan", "Budget tidak bisa disimpan. Coba lagi.");
+      Alert.alert("Couldn't save", "The budget couldn't be saved. Please try again.");
       setIsSaving(false);
     }
   }
@@ -77,9 +77,9 @@ export function BudgetForm({ initialValue, onSubmit, footer }: BudgetFormProps) 
   return (
     <Screen>
       {/* --- Kategori --- */}
-      <Field label="Kategori pengeluaran" error={errors.categoryId}>
+      <Field label="Expense category" error={errors.categoryId}>
         {categoryOptions.length === 0 ? (
-          <Text style={styles.hint}>Semua kategori pengeluaran sudah punya budget.</Text>
+          <Text style={styles.hint}>Every expense category already has a budget.</Text>
         ) : (
           <ChipRow>
             {categoryOptions.map((category) => (
@@ -100,9 +100,9 @@ export function BudgetForm({ initialValue, onSubmit, footer }: BudgetFormProps) 
 
       {/* --- Nominal --- */}
       <AmountField
-        label="Batas belanja per periode"
+        label="Spending limit per period"
         error={errors.amount}
-        hint="Periode = dari tanggal gajian sampai sehari sebelum gajian berikutnya (atur di halaman Gajian & Tagihan). Kalau tanggal gajian belum diatur, dipakai bulan kalender."
+        hint="Period = from payday until the day before the next payday (set it on the Payday & Bills page). If payday isn't set, the calendar month is used."
         value={amount}
         onChange={(value) => {
           setAmount(value);

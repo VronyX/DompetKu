@@ -58,7 +58,7 @@ Stack: Expo + TypeScript + Expo Router + expo-sqlite. All UI text in English (la
   - [x] UI-1. Theme foundation: `src/theme/` (light + dark colors, spacing, radius, font sizes), `useTheme()` + `makeStyles()`, base components in `src/components/ui/` (Screen, Card, Button, FormActions, Field, TextField, AmountField, Chip, Segment); all forms moved onto them; no hex colors outside `src/theme/` ✅
   - [x] UI-2. Bottom tabs (Expo Router `Tabs`): Dashboard | center "+" (opens add transaction) | Transactions (all transactions, one page per month, swipe left/right); FAB speed-dial menu on Dashboard (budgets, bills, split bill, debts, goals, health, average down); Ionicons ✅
   - [x] UI-3. Dashboard redesign + charts drawn with `react-native-svg` (spending donut per category, income vs expense bars for 6 months) ✅
-  - [ ] UI-4. Visuals + UX: category icons/colors, transaction colors per type, faster add-transaction form; translate all UI text to English
+  - [x] UI-4. Visuals + UX: category icons/colors (migration 11, `CategoryIcon`), transaction colors per type + per-day cards in Transactions, faster add-transaction form (`CategoryGrid`, last-used wallet), all UI text in English ✅
   - [ ] UI-5. Dark mode on every screen + final check
 - [ ] 11. Development build + reading m-banking notifications
 - [ ] 12. Backup to Google Drive (needs the development build from stage 11 for Google sign-in)

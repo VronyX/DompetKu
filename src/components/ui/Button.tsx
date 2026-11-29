@@ -2,8 +2,8 @@ import { Pressable, Text, type StyleProp, type ViewStyle } from "react-native";
 
 import { makeStyles } from "@/theme";
 
-// primary  = tombol biru penuh (Simpan)
-// secondary = teks abu-abu tanpa kotak (Batal)
+// primary  = tombol biru penuh (Save)
+// secondary = teks abu-abu tanpa kotak (Cancel)
 // outline  = garis biru (aksi kedua, mis. "Bayar tagihan")
 // danger   = garis merah (Hapus / Arsipkan)
 type ButtonVariant = "primary" | "secondary" | "outline" | "danger";

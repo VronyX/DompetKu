@@ -33,7 +33,7 @@ describe("computeHealthScore", () => {
   test("semua target tercapai -> 100, Sehat", () => {
     const result = computeHealthScore(input({}));
     expect(result.score).toBe(100);
-    expect(result.grade).toBe("Sehat");
+    expect(result.grade).toBe("Healthy");
     expect(result.components.every((component) => component.tip === null)).toBe(true);
   });
 
@@ -64,7 +64,7 @@ describe("computeHealthScore", () => {
     const result = computeHealthScore(input({ emergencyFund: null, liquidCash: 21_000_000 }));
     const emergency = result.components.find((component) => component.key === "emergency");
     expect(emergency?.score).toBe(50);
-    expect(emergency?.tip).toContain("Dana darurat");
+    expect(emergency?.tip).toContain("Emergency fund");
   });
 
   test("dana darurat: kalau ada dompet dana darurat, uang tunai lain diabaikan", () => {
@@ -112,11 +112,11 @@ describe("computeHealthScore", () => {
 
 describe("gradeFor", () => {
   test("batas tiap predikat", () => {
-    expect(gradeFor(80)).toBe("Sehat");
-    expect(gradeFor(79)).toBe("Cukup");
-    expect(gradeFor(60)).toBe("Cukup");
-    expect(gradeFor(40)).toBe("Perlu perhatian");
-    expect(gradeFor(39)).toBe("Kurang sehat");
+    expect(gradeFor(80)).toBe("Healthy");
+    expect(gradeFor(79)).toBe("Fair");
+    expect(gradeFor(60)).toBe("Fair");
+    expect(gradeFor(40)).toBe("Needs attention");
+    expect(gradeFor(39)).toBe("Unhealthy");
   });
 });
 

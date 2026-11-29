@@ -26,19 +26,19 @@ export function BudgetCard() {
     >
       <Text style={styles.title}>Budget · {formatBudgetPeriod(period)}</Text>
       {budgets.length === 0 ? (
-        <Text style={styles.empty}>Belum ada budget. Ketuk untuk mengatur.</Text>
+        <Text style={styles.empty}>No budgets yet. Tap to set one up.</Text>
       ) : (
         <>
           <Text style={styles.amount}>
             {formatRupiah(totalSpent)}{" "}
-            <Text style={styles.of}>dari {formatRupiah(totalAmount)}</Text>
+            <Text style={styles.of}>of {formatRupiah(totalAmount)}</Text>
           </Text>
           <ProgressBar
             percent={usedPercent(totalSpent, totalAmount)}
             color={budgetStatusColor(budgetStatus(totalSpent, totalAmount), colors)}
           />
           {overCount > 0 && (
-            <Text style={styles.over}>{overCount} kategori melebihi budget</Text>
+            <Text style={styles.over}>{overCount} categories over budget</Text>
           )}
         </>
       )}

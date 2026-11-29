@@ -44,7 +44,7 @@ export async function getLastSalaryAt(db: SQLiteDatabase): Promise<Date | null> 
      FROM transactions t
      JOIN categories c ON c.id = t.category_id
      WHERE t.type = 'income'
-       AND c.name = 'Gaji'
+       AND c.name = 'Salary'
        AND t.status = 'confirmed'
        AND t.is_archived = 0`,
   );

@@ -13,13 +13,13 @@ import type { Debt, DebtDirection } from "@/types/debt";
 const sections: { direction: DebtDirection; title: string; empty: string }[] = [
   {
     direction: "receivable",
-    title: "Piutang (orang berhutang ke saya)",
-    empty: "Tidak ada piutang yang belum dibayar.",
+    title: "Receivables (owed to me)",
+    empty: "No unpaid receivables.",
   },
   {
     direction: "payable",
-    title: "Hutang (saya berhutang)",
-    empty: "Tidak ada hutang. Mantap!",
+    title: "Debts (I owe)",
+    empty: "No debts. Nice!",
   },
 ];
 
@@ -40,7 +40,7 @@ export default function Debts() {
     <ScrollView style={formStyles.screen} contentContainerStyle={formStyles.content}>
       <View style={styles.actions}>
         <Button
-          title="+ Hutang / Piutang"
+          title="+ Debt"
           onPress={() => router.push("/add-debt")}
           style={styles.actionButton}
         />
@@ -85,7 +85,7 @@ export default function Debts() {
 
       {settled.length > 0 && (
         <>
-          <Text style={formStyles.sectionTitle}>Sudah lunas</Text>
+          <Text style={formStyles.sectionTitle}>Settled</Text>
           <Card>
             {settled.map((debt) => (
               <DebtRow key={debt.id} debt={debt} showPerson />
@@ -102,7 +102,7 @@ export default function Debts() {
 function DebtRow({ debt, showPerson = false }: { debt: Debt; showPerson?: boolean }) {
   const styles = useStyles();
   const settled = isSettled(debt);
-  const title = [showPerson ? debt.personName : null, debt.note ?? "Tanpa catatan"]
+  const title = [showPerson ? debt.personName : null, debt.note ?? "No note"]
     .filter(Boolean)
     .join(" · ");
   return (
@@ -116,11 +116,11 @@ function DebtRow({ debt, showPerson = false }: { debt: Debt; showPerson?: boolea
         </Text>
         <Text style={styles.debtInfo}>
           {formatDate(fromDbDateTime(debt.startedAt))}
-          {debt.paid > 0 && !settled ? ` · dibayar ${formatRupiah(debt.paid)}` : ""}
+          {debt.paid > 0 && !settled ? ` · paid ${formatRupiah(debt.paid)}` : ""}
         </Text>
       </View>
       <Text style={[styles.debtAmount, settled && styles.settled]}>
-        {settled ? `Lunas ${formatRupiah(debt.principal)}` : formatRupiah(debt.remaining)}
+        {settled ? `Settled ${formatRupiah(debt.principal)}` : formatRupiah(debt.remaining)}
       </Text>
     </Pressable>
   );

@@ -38,11 +38,11 @@ export function SalaryCard() {
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
       onPress={openIncomeForm}
     >
-      <Text style={styles.title}>💰 Sudah gajian?</Text>
+      <Text style={styles.title}>💰 Payday?</Text>
       <Text style={styles.info}>
         {salary !== null
-          ? `Tekan untuk mencatat gaji ${formatRupiah(salary)}.`
-          : "Tekan untuk mencatat gaji. Isi jumlah gaji di halaman Gajian & Tagihan supaya nominalnya terisi otomatis."}
+          ? `Tap to record your ${formatRupiah(salary)} salary.`
+          : "Tap to record your salary. Set your salary on the Payday & Bills page to fill in the amount automatically."}
       </Text>
     </Pressable>
   );

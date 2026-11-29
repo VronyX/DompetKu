@@ -31,7 +31,7 @@ export function yesterday(): Date {
 }
 
 const monthNames = [
-  "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ];
 
 // Contoh: "29 Nov 2026". Ditulis manual (bukan Intl) dengan alasan yang sama seperti formatRupiah.
@@ -44,20 +44,20 @@ export function formatDayMonth(date: Date): string {
   return `${date.getDate()} ${monthNames[date.getMonth()]}`;
 }
 
-// Bulan tagihan "2026-12" -> "Des 2026". Dipakai untuk tagihan rutin (Tahap 8).
+// Bulan tagihan "2026-12" -> "Dec 2026". Dipakai untuk tagihan rutin (Tahap 8).
 export function formatPeriod(period: string): string {
   const [year, month] = period.split("-").map(Number);
   return `${monthNames[month - 1]} ${year}`;
 }
 
-// "Hari ini", "Kemarin", atau "29 Nov 2026".
+// "Today", "Yesterday", atau "29 Nov 2026".
 export function formatDateLabel(date: Date): string {
-  if (isSameDay(date, new Date())) return "Hari ini";
-  if (isSameDay(date, yesterday())) return "Kemarin";
+  if (isSameDay(date, new Date())) return "Today";
+  if (isSameDay(date, yesterday())) return "Yesterday";
   return formatDate(date);
 }
 
-// Nama bulan bahasa Inggris (UI-2, teks UI baru langsung bahasa Inggris; yang lama menyusul di UI-4).
+// Nama bulan lengkap bahasa Inggris (UI-2).
 const englishMonthNames = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December",

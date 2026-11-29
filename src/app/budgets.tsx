@@ -48,13 +48,13 @@ export default function Budgets() {
       {/* --- Periode & total --- */}
       <View style={styles.summary}>
         <Text style={styles.periodText}>
-          Periode {formatBudgetPeriod(period)} · berakhir {formatDaysLeft(daysLeft - 1)}
+          Period {formatBudgetPeriod(period)} · ends {formatDaysLeft(daysLeft - 1)}
         </Text>
         {budgets.length > 0 && (
           <>
             <Text style={styles.summaryAmount}>
               {formatRupiah(totalSpent)}{" "}
-              <Text style={styles.summaryOf}>dari {formatRupiah(totalAmount)}</Text>
+              <Text style={styles.summaryOf}>of {formatRupiah(totalAmount)}</Text>
             </Text>
             <ProgressBar
               percent={usedPercent(totalSpent, totalAmount)}
@@ -67,14 +67,14 @@ export default function Budgets() {
       {payday === null && (
         <Pressable onPress={() => router.push("/bills")}>
           <Text style={styles.notice}>
-            Tanggal gajian belum diatur, jadi periode = bulan kalender. Ketuk untuk mengatur.
+            Payday is not set, so the period is the calendar month. Tap to set it.
           </Text>
         </Pressable>
       )}
 
       {/* --- Daftar budget --- */}
       <View style={styles.headerRow}>
-        <Text style={styles.sectionTitle}>Per kategori</Text>
+        <Text style={styles.sectionTitle}>By category</Text>
         <Pressable onPress={() => router.push("/add-budget")} hitSlop={8}>
           <Text style={styles.link}>+ Budget</Text>
         </Pressable>
@@ -82,7 +82,7 @@ export default function Budgets() {
 
       {budgets.length === 0 ? (
         <Text style={styles.emptyText}>
-          Belum ada budget. Tekan &quot;+ Budget&quot; untuk membatasi belanja per kategori.
+          No budgets yet. Tap &quot;+ Budget&quot; to set a spending limit per category.
         </Text>
       ) : (
         <View style={styles.list}>
@@ -128,15 +128,15 @@ function BudgetItem({ budget, category, daysLeft }: BudgetItemProps) {
         <Text style={[styles.percent, { color: budgetStatusColor(status, colors) }]}>{percent}%</Text>
       </View>
       <Text style={styles.amountText}>
-        {formatRupiah(budget.spent)} dari {formatRupiah(budget.amount)}
+        {formatRupiah(budget.spent)} of {formatRupiah(budget.amount)}
       </Text>
       <ProgressBar percent={percent} color={budgetStatusColor(status, colors)} />
       <Text style={[styles.info, status === "over" && styles.over]}>
         {remaining >= 0
-          ? `Sisa ${formatRupiah(remaining)} · ${formatRupiah(
+          ? `${formatRupiah(remaining)} left · ${formatRupiah(
               remainingPerDay(budget.spent, budget.amount, daysLeft),
-            )}/hari`
-          : `Lewat ${formatRupiah(-remaining)}`}
+            )}/day`
+          : `${formatRupiah(-remaining)} over`}
       </Text>
     </Pressable>
   );

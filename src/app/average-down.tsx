@@ -84,15 +84,15 @@ export default function AverageDown() {
   return (
     <Screen>
       <Text style={formStyles.hint}>
-        Isi posisimu dari aplikasi broker. Data di halaman ini tidak disimpan.
+        Enter your position from your broker app. Nothing on this page is saved.
       </Text>
 
       {/* --- Posisi sekarang --- */}
-      <Text style={styles.sectionTitle}>Posisi sekarang</Text>
+      <Text style={styles.sectionTitle}>Current position</Text>
       <View style={styles.inlineRow}>
         <TextField
           style={styles.flex}
-          label="Jumlah lot"
+          label="Lots"
           value={lotsText}
           onChangeText={setLotsText}
           placeholder="0"
@@ -100,7 +100,7 @@ export default function AverageDown() {
         />
         <AmountField
           style={styles.flex}
-          label="Harga rata-rata"
+          label="Average price"
           value={avgPrice}
           onChange={setAvgPrice}
         />
@@ -116,13 +116,13 @@ export default function AverageDown() {
       )}
 
       {/* --- Simulasi --- */}
-      <Text style={styles.sectionTitle}>Simulasi beli lagi</Text>
-      <AmountField label="Harga beli" value={buyPrice} onChange={setBuyPrice} />
+      <Text style={styles.sectionTitle}>Simulate buying more</Text>
+      <AmountField label="Buy price" value={buyPrice} onChange={setBuyPrice} />
 
       <View style={styles.inlineRow}>
         <TextField
           style={styles.flex}
-          label="Beli berapa lot"
+          label="Lots to buy"
           value={buyLotsText}
           onChangeText={setBuyLotsText}
           placeholder="0"
@@ -130,23 +130,23 @@ export default function AverageDown() {
         />
         <AmountField
           style={styles.flex}
-          label="atau target rata-rata"
+          label="or target average"
           value={targetAvg}
           onChange={setTargetAvg}
         />
       </View>
 
       {position === null && (hasBuyPrice || buyLots !== null) && (
-        <Text style={formStyles.hint}>Isi posisi sekarang dulu (lot & harga rata-rata).</Text>
+        <Text style={formStyles.hint}>Fill in your current position first (lots & average price).</Text>
       )}
 
       {simulated !== null && buyLots !== null && (
         <Card style={styles.card}>
           <Text style={styles.rowText}>
-            Rata-rata jadi {formatAvgPrice(simulated.avgPrice)} ({simulated.lots} lot)
+            New average {formatAvgPrice(simulated.avgPrice)} ({simulated.lots} lots)
           </Text>
           <Text style={styles.muted}>
-            Uang tambahan {formatRupiah(buyCost(buyLots))} (belum termasuk fee)
+            Extra money {formatRupiah(buyCost(buyLots))} (fees not included)
           </Text>
           <BreakEvenText position={simulated} fees={fees} />
         </Card>
@@ -155,10 +155,10 @@ export default function AverageDown() {
         <Card style={styles.card}>
           <Text style={styles.rowText}>
             {needed === null
-              ? "Tidak mungkin: harga beli harus di bawah target rata-rata."
+              ? "Not possible: the buy price must be below the target average."
               : needed === 0
-                ? "Rata-rata sekarang sudah di bawah target."
-                : `Perlu beli ${needed} lot (${formatRupiah(buyCost(needed))}).`}
+                ? "Your current average is already below the target."
+                : `Buy ${needed} lots (${formatRupiah(buyCost(needed))}).`}
           </Text>
         </Card>
       )}
@@ -184,7 +184,7 @@ function BreakEvenText({ position, fees }: { position: Position; fees: FeeSettin
   const bep = breakEvenPrice(position, fees);
   return (
     <Text style={styles.muted}>
-      BEP setelah fee: {formatAvgPrice(bep.orderPrice)} (pasang jual di harga ini atau lebih)
+      Break-even after fees: {formatAvgPrice(bep.orderPrice)} (place your sell order at this price or higher)
     </Text>
   );
 }
@@ -209,34 +209,34 @@ function FeeSettingsSection({
     const sell = Number(sellText.replace(",", "."));
     const isValid = (value: number) => Number.isFinite(value) && value >= 0 && value <= 5;
     if (buyText.trim() === "" || sellText.trim() === "" || !isValid(buy) || !isValid(sell)) {
-      Alert.alert("Fee tidak valid", "Isi persen antara 0 dan 5, mis. 0,15.");
+      Alert.alert("Invalid fee", "Enter a percentage between 0 and 5, e.g. 0.15.");
       return;
     }
     await onSave({ buyFeePercent: buy, sellFeePercent: sell });
-    Alert.alert("Tersimpan", "Fee broker diperbarui.");
+    Alert.alert("Saved", "Broker fees updated.");
   }
 
   return (
     <View>
-      <Text style={styles.sectionTitle}>Fee broker</Text>
+      <Text style={styles.sectionTitle}>Broker fees</Text>
       <View style={styles.inlineRow}>
         <TextField
           style={styles.flex}
-          label="Fee beli (%)"
+          label="Buy fee (%)"
           value={buyText}
           onChangeText={setBuyText}
           keyboardType="decimal-pad"
         />
         <TextField
           style={styles.flex}
-          label="Fee jual (%)"
+          label="Sell fee (%)"
           value={sellText}
           onChangeText={setSellText}
           keyboardType="decimal-pad"
         />
       </View>
-      <Text style={formStyles.hint}>Default Ajaib: beli 0,15%, jual 0,25% (sudah termasuk pajak).</Text>
-      <Button title="Simpan fee" onPress={save} style={styles.saveButton} />
+      <Text style={formStyles.hint}>Ajaib defaults: buy 0.15%, sell 0.25% (tax included).</Text>
+      <Button title="Save fees" onPress={save} style={styles.saveButton} />
     </View>
   );
 }

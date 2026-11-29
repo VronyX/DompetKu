@@ -63,13 +63,13 @@ export function RecurringBillForm({ initialValue, onSubmit, footer }: RecurringB
 
   function validate(): FormErrors {
     const result: FormErrors = {};
-    if (name.trim() === "") result.name = "Nama tagihan wajib diisi.";
-    if (amount === null || amount <= 0) result.amount = "Isi nominal tagihan.";
+    if (name.trim() === "") result.name = "Enter a bill name.";
+    if (amount === null || amount <= 0) result.amount = "Enter the bill amount.";
     const day = Number(dueDay);
     if (dueDay.trim() === "" || !Number.isInteger(day) || day < 1 || day > 31) {
-      result.dueDay = "Isi tanggal 1 sampai 31.";
+      result.dueDay = "Enter a day from 1 to 31.";
     }
-    if (walletId === null) result.walletId = "Pilih dompet untuk membayar.";
+    if (walletId === null) result.walletId = "Choose a wallet to pay from.";
     return result;
   }
 
@@ -90,7 +90,7 @@ export function RecurringBillForm({ initialValue, onSubmit, footer }: RecurringB
       router.back();
     } catch (error) {
       console.error(error);
-      Alert.alert("Gagal menyimpan", "Tagihan tidak bisa disimpan. Coba lagi.");
+      Alert.alert("Couldn't save", "The bill couldn't be saved. Please try again.");
       setIsSaving(false);
     }
   }
@@ -104,23 +104,23 @@ export function RecurringBillForm({ initialValue, onSubmit, footer }: RecurringB
     <Screen>
       {/* --- Nama --- */}
       <TextField
-        label="Nama tagihan"
+        label="Bill name"
         error={errors.name}
         value={name}
         onChangeText={(text) => {
           setName(text);
           clearError("name");
         }}
-        placeholder="Contoh: Kos, Listrik, Netflix"
+        placeholder="e.g. Rent, Electricity, Netflix"
         maxLength={MAX_NAME_LENGTH}
         autoCapitalize="words"
       />
 
       {/* --- Nominal --- */}
       <AmountField
-        label="Nominal per bulan"
+        label="Amount per month"
         error={errors.amount}
-        hint="Kalau nominalnya berubah-ubah (mis. listrik), isi perkiraan. Saat bayar, transaksinya bisa diubah."
+        hint="If it varies (e.g. electricity), enter an estimate. You can edit the transaction when you pay."
         value={amount}
         onChange={(value) => {
           setAmount(value);
@@ -131,22 +131,22 @@ export function RecurringBillForm({ initialValue, onSubmit, footer }: RecurringB
       {/* --- Tanggal jatuh tempo --- */}
       <TextField
         style={styles.dayField}
-        label="Jatuh tempo tiap tanggal"
+        label="Due day of month"
         error={errors.dueDay}
         value={dueDay}
         onChangeText={(text) => {
           setDueDay(text);
           clearError("dueDay");
         }}
-        placeholder="Mis. 5"
+        placeholder="e.g. 5"
         keyboardType="number-pad"
         maxLength={2}
       />
 
       {/* --- Dompet --- */}
-      <Field label="Dibayar dari" error={errors.walletId}>
+      <Field label="Paid from" error={errors.walletId}>
         {walletOptions.length === 0 ? (
-          <Text style={styles.hint}>Belum ada dompet. Tambahkan dompet dulu di beranda.</Text>
+          <Text style={styles.hint}>No wallets yet. Add one on the dashboard first.</Text>
         ) : (
           <WalletPicker
             wallets={walletOptions}
@@ -160,7 +160,7 @@ export function RecurringBillForm({ initialValue, onSubmit, footer }: RecurringB
       </Field>
 
       {/* --- Kategori (boleh dikosongkan: tekan lagi untuk batal pilih) --- */}
-      <Field label="Kategori">
+      <Field label="Category">
         <ChipRow>
           {categoryOptions.map((category) => {
             const selected = category.id === categoryId;

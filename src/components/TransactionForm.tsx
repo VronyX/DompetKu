@@ -28,8 +28,8 @@ import type { TransactionType } from "@/types/transaction";
 // Warna segment saat terpilih diambil dari tema (colors.expense / income / transfer),
 // jadi value di sini sengaja sama dengan nama warnanya.
 const typeOptions: { value: "expense" | "income" | "transfer"; label: string }[] = [
-  { value: "expense", label: "Pengeluaran" },
-  { value: "income", label: "Pemasukan" },
+  { value: "expense", label: "Expense" },
+  { value: "income", label: "Income" },
   { value: "transfer", label: "Transfer" },
 ];
 
@@ -145,13 +145,13 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
   function validate(): FormErrors {
     const result: FormErrors = {};
     if (amount === null || amount <= 0) {
-      result.amount = "Nominal wajib diisi dan lebih dari 0.";
+      result.amount = "Enter an amount greater than 0.";
     }
     if (walletId === null) {
-      result.wallet = isTransfer ? "Pilih dompet asal." : "Pilih dompet.";
+      result.wallet = isTransfer ? "Choose the source wallet." : "Choose a wallet.";
     }
     if (isTransfer && (toWalletId === null || toWalletId === walletId)) {
-      result.toWallet = "Pilih dompet tujuan.";
+      result.toWallet = "Choose the destination wallet.";
     }
     return result;
   }
@@ -179,7 +179,7 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
       router.back();
     } catch (error) {
       console.error(error);
-      Alert.alert("Gagal menyimpan", "Transaksi tidak bisa disimpan. Coba lagi.");
+      Alert.alert("Couldn't save", "The transaction couldn't be saved. Please try again.");
       setIsSaving(false);
     }
   }
@@ -188,9 +188,9 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
   if (walletOptions.length === 0) {
     return (
       <View style={[styles.screen, styles.empty]}>
-        <Text style={styles.emptyText}>Belum ada dompet. Buat dompet dulu sebelum mencatat transaksi.</Text>
+        <Text style={styles.emptyText}>No wallets yet. Create a wallet before recording transactions.</Text>
         <Button
-          title="+ Tambah Dompet"
+          title="+ Add Wallet"
           onPress={() => router.replace("/add-wallet")}
           style={styles.emptyButton}
         />
@@ -203,8 +203,8 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
       {/* --- Jenis: tombol berdampingan (segmented control). Transaksi hutang: dikunci. --- */}
       {isDebt ? (
         <Text style={styles.hint}>
-          Transaksi ini bagian dari catatan hutang/piutang. Mengubah nominal atau menghapusnya akan
-          mengubah sisa hutang. Jenisnya tidak bisa diubah.
+          This transaction belongs to a debt record. Changing its amount or deleting it changes
+          the remaining debt. Its type cannot be changed.
         </Text>
       ) : (
         <Segment
@@ -216,7 +216,7 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
 
       {/* --- Nominal --- */}
       <AmountField
-        label="Nominal"
+        label="Amount"
         size="lg"
         value={amount}
         onChange={(value) => {
@@ -231,8 +231,8 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
       {/* --- Kategori: tepat di bawah nominal (UI-4c), tidak untuk transfer & hutang --- */}
       {!isTransfer && !isDebt && (
         <Field
-          label="Kategori"
-          hint={isCategoryManual ? "Dipilih manual." : "Ditebak otomatis dari catatan."}
+          label="Category"
+          hint={isCategoryManual ? "Chosen manually." : "Guessed from the note."}
         >
           <CategoryGrid
             categories={categoryOptions}
@@ -246,7 +246,7 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
       )}
 
       {/* --- Dompet (asal) --- */}
-      <Field label={isTransfer ? "Dari" : "Dompet"} error={errors.wallet}>
+      <Field label={isTransfer ? "From" : "Wallet"} error={errors.wallet}>
         <WalletPicker
           wallets={walletOptions}
           value={walletId}
@@ -262,12 +262,12 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
       {/* --- Dompet tujuan: hanya untuk transfer --- */}
       {isTransfer && (
         <Field
-          label="Ke"
+          label="To"
           error={errors.toWallet}
-          hint="Bayar tagihan kartu kredit = transfer dari bank ke kartu kredit (bukan pengeluaran)."
+          hint="Paying a credit card bill = a transfer from your bank to the card (not an expense)."
         >
           {walletOptions.length < 2 ? (
-            <Text style={styles.hint}>Transfer butuh minimal dua dompet.</Text>
+            <Text style={styles.hint}>A transfer needs at least two wallets.</Text>
           ) : (
             <WalletPicker
               wallets={toWalletOptions}
@@ -283,16 +283,16 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
 
       {/* --- Catatan --- */}
       <TextField
-        label="Catatan"
-        hint="Boleh dikosongkan."
+        label="Note"
+        hint="Optional."
         value={note}
         onChangeText={setNote}
-        placeholder={isTransfer ? "Contoh: isi saldo GoPay" : "Contoh: makan siang, gaji"}
+        placeholder={isTransfer ? "e.g. GoPay top-up" : "e.g. lunch, salary"}
         maxLength={MAX_NOTE_LENGTH}
       />
 
       {/* --- Tanggal: paling bawah, karena default "hari ini" jarang diubah --- */}
-      <Field label="Tanggal">
+      <Field label="Date">
         <DateField value={occurredAt} onChange={setOccurredAt} />
       </Field>
 

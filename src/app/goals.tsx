@@ -24,15 +24,15 @@ export default function Goals() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.headerRow}>
-        <Text style={styles.sectionTitle}>Target</Text>
+        <Text style={styles.sectionTitle}>Goals</Text>
         <Pressable onPress={() => router.push("/add-goal")} hitSlop={8}>
-          <Text style={styles.link}>+ Target</Text>
+          <Text style={styles.link}>+ Goal</Text>
         </Pressable>
       </View>
 
       {goals.length === 0 ? (
         <Text style={styles.emptyText}>
-          Belum ada target tabungan. Buat dompet khusus tabungan, lalu tekan &quot;+ Target&quot;.
+          No savings goals yet. Create a wallet just for savings, then tap &quot;+ Goal&quot;.
         </Text>
       ) : (
         <View style={styles.list}>
@@ -65,18 +65,18 @@ function GoalItem({ goal, wallet, today }: GoalItemProps) {
 
   // Keterangan di bawah bar.
   let info: string;
-  if (progress.isReached) info = "🎉 Target tercapai!";
-  else if (progress.isOverdue) info = `Tenggat lewat, kurang ${formatRupiah(progress.remaining)}`;
+  if (progress.isReached) info = "🎉 Goal reached!";
+  else if (progress.isOverdue) info = `Past the deadline, ${formatRupiah(progress.remaining)} to go`;
   else if (progress.perMonth !== null)
-    info = `Kurang ${formatRupiah(progress.remaining)} · nabung ${formatRupiah(progress.perMonth)}/bulan`;
-  else info = `Kurang ${formatRupiah(progress.remaining)}`;
+    info = `${formatRupiah(progress.remaining)} to go · save ${formatRupiah(progress.perMonth)}/month`;
+  else info = `${formatRupiah(progress.remaining)} to go`;
 
   // Menabung = transfer ke dompet tabungan. Form transaksi dibuka dengan isian awal
   // (pola yang sama dengan tombol "Bayar Tagihan" kartu kredit).
   function openDeposit() {
     router.push({
       pathname: "/add-transaction",
-      params: { type: "transfer", toWalletId: goal.walletId, note: `Tabungan ${goal.name}` },
+      params: { type: "transfer", toWalletId: goal.walletId, note: `Savings: ${goal.name}` },
     });
   }
 
@@ -88,12 +88,12 @@ function GoalItem({ goal, wallet, today }: GoalItemProps) {
       <View style={styles.cardRow}>
         <Text style={styles.goalName}>
           {goal.name}
-          {goal.isEmergencyFund && <Text style={styles.badge}>  🛟 Dana darurat</Text>}
+          {goal.isEmergencyFund && <Text style={styles.badge}>  🛟 Emergency fund</Text>}
         </Text>
         <Text style={styles.percent}>{progress.percent}%</Text>
       </View>
       <Text style={styles.amountText}>
-        {formatRupiah(progress.saved)} dari {formatRupiah(goal.targetAmount)}
+        {formatRupiah(progress.saved)} of {formatRupiah(goal.targetAmount)}
       </Text>
       <ProgressBar
         percent={progress.percent}
@@ -102,17 +102,17 @@ function GoalItem({ goal, wallet, today }: GoalItemProps) {
       <Text style={[styles.info, progress.isOverdue && styles.overdue]}>{info}</Text>
       <Text style={styles.info}>
         {wallet?.name ?? "?"}
-        {goal.targetDate !== null && ` · tenggat ${formatDate(fromDateOnly(goal.targetDate))}`}
+        {goal.targetDate !== null && ` · due ${formatDate(fromDateOnly(goal.targetDate))}`}
       </Text>
       {isWalletGone ? (
-        <Text style={styles.overdue}>Dompetnya sudah dihapus. Ubah target dan pilih dompet lain.</Text>
+        <Text style={styles.overdue}>Its wallet was deleted. Edit the goal and choose another wallet.</Text>
       ) : (
         !progress.isReached && (
           <Pressable
             style={({ pressed }) => [styles.smallButton, pressed && styles.pressed]}
             onPress={openDeposit}
           >
-            <Text style={styles.smallButtonText}>+ Isi tabungan</Text>
+            <Text style={styles.smallButtonText}>+ Add savings</Text>
           </Pressable>
         )
       )}

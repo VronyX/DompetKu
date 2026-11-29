@@ -69,15 +69,15 @@ export function groupByPerson(debts: Debt[]): PersonGroup[] {
 }
 
 // Catatan otomatis untuk transaksi hutang, supaya di daftar transaksi jelas uangnya untuk apa.
-// Contoh: "Pinjamkan ke Andi (bensin)", "Pinjam dari Budi".
+// Contoh: "Lent to Andi (bensin)", "Borrowed from Budi".
 export function openingNote(direction: DebtDirection, personName: string, note: string | null): string {
-  const base = direction === "receivable" ? `Pinjamkan ke ${personName}` : `Pinjam dari ${personName}`;
+  const base = direction === "receivable" ? `Lent to ${personName}` : `Borrowed from ${personName}`;
   return note ? `${base} (${note})` : base;
 }
 
-// Contoh: "Pelunasan dari Andi", "Bayar hutang ke Budi".
+// Contoh: "Repayment from Andi", "Repaid to Budi".
 export function repaymentNote(direction: DebtDirection, personName: string): string {
   return direction === "receivable"
-    ? `Pelunasan dari ${personName}`
-    : `Bayar hutang ke ${personName}`;
+    ? `Repayment from ${personName}`
+    : `Repaid to ${personName}`;
 }
