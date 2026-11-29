@@ -167,6 +167,10 @@ export default function RootLayout() {
                           name="health"
                           options={{ title: "Financial Health" }}
                         />
+                        <Stack.Screen
+                          name="backup"
+                          options={{ title: "Backup" }}
+                        />
                       </Stack>
                     </TransactionsProvider>
                   </BudgetsProvider>
