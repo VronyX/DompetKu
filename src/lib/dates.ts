@@ -56,3 +56,21 @@ export function formatDateLabel(date: Date): string {
   if (isSameDay(date, yesterday())) return "Kemarin";
   return formatDate(date);
 }
+
+// Nama bulan bahasa Inggris (UI-2, teks UI baru langsung bahasa Inggris; yang lama menyusul di UI-4).
+const englishMonthNames = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+// Kunci bulan "2026-11" -> "November 2026". Dipakai header tab Transactions.
+export function formatMonthYear(key: string): string {
+  const [year, month] = key.split("-").map(Number);
+  return `${englishMonthNames[month - 1]} ${year}`;
+}
+
+// Kunci bulan "2026-11" -> "Nov". Dipakai label grafik batang (UI-3).
+export function formatShortMonth(key: string): string {
+  const month = Number(key.split("-")[1]);
+  return englishMonthNames[month - 1].slice(0, 3);
+}

@@ -51,19 +51,16 @@ function toTransaction(row: TransactionRow): Transaction {
 const COLUMNS = `id, wallet_id, to_wallet_id, type, amount, note, category_id, occurred_at, debt_id,
   status, is_archived`;
 
-// Jumlah transaksi yang dimuat ke layar beranda. Nanti (laporan/riwayat) bisa ditambah filter per bulan.
-const RECENT_LIMIT = 50;
-
-// READ: transaksi terbaru yang belum dihapus, paling baru di atas.
+// READ: SEMUA transaksi yang belum dihapus, paling baru di atas.
+// UI-2: dulu dibatasi 50 terbaru; sekarang tab Transactions butuh semua bulan.
+// Untuk aplikasi satu orang (ribuan baris), memuat semuanya ke memori masih ringan.
 // "id DESC" sebagai pengurut kedua: kalau waktunya sama persis, yang dicatat terakhir di atas.
-export async function getRecentTransactions(db: SQLiteDatabase): Promise<Transaction[]> {
+export async function getAllTransactions(db: SQLiteDatabase): Promise<Transaction[]> {
   const rows = await db.getAllAsync<TransactionRow>(
     `SELECT ${COLUMNS}
      FROM transactions
      WHERE is_archived = 0
-     ORDER BY occurred_at DESC, id DESC
-     LIMIT ?`,
-    RECENT_LIMIT,
+     ORDER BY occurred_at DESC, id DESC`,
   );
   return rows.map(toTransaction);
 }

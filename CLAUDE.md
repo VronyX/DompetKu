@@ -56,8 +56,8 @@ Stack: Expo + TypeScript + Expo Router + expo-sqlite. All UI text in English (la
   - [x] 10d. Financial health score (weighted components, missing data skipped) + net worth; monthly salary setting (debt ratio baseline, "Gaji masuk" prompt, emergency fund suggestion) ✅
 - [ ] UI. UI pass (before stage 11); clean, informative, few steps
   - [x] UI-1. Theme foundation: `src/theme/` (light + dark colors, spacing, radius, font sizes), `useTheme()` + `makeStyles()`, base components in `src/components/ui/` (Screen, Card, Button, FormActions, Field, TextField, AmountField, Chip, Segment); all forms moved onto them; no hex colors outside `src/theme/` ✅
-  - [ ] UI-2. Bottom tabs (Expo Router `Tabs`): Dashboard | center "+" icon (opens add transaction) | Plan (budgets, goals, bills, debts, calculator, health); "See all" transactions page; Ionicons
-  - [ ] UI-3. Dashboard redesign + charts drawn with `react-native-svg` (spending donut per category, income vs expense bars for 6 months)
+  - [x] UI-2. Bottom tabs (Expo Router `Tabs`): Dashboard | center "+" (opens add transaction) | Transactions (all transactions, one page per month, swipe left/right); FAB speed-dial menu on Dashboard (budgets, bills, split bill, debts, goals, health, average down); Ionicons ✅
+  - [x] UI-3. Dashboard redesign + charts drawn with `react-native-svg` (spending donut per category, income vs expense bars for 6 months) ✅
   - [ ] UI-4. Visuals + UX: category icons/colors, transaction colors per type, faster add-transaction form; translate all UI text to English
   - [ ] UI-5. Dark mode on every screen + final check
 - [ ] 11. Development build + reading m-banking notifications

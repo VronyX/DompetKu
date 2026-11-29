@@ -36,8 +36,8 @@ export function useHealthScore(): HealthData {
   const [incomeExpense, setIncomeExpense] = useState<IncomeExpense>({ income: 0, expense: 0 });
   const [isLoading, setIsLoading] = useState(true);
 
-  // Pemasukan/pengeluaran 30 hari terakhir dibaca langsung dari database, karena `transactions`
-  // di context hanya berisi transaksi TERBARU (bukan semuanya).
+  // Pemasukan/pengeluaran 30 hari terakhir dibaca langsung dari database (SUM di SQL lebih
+  // tepat & cepat daripada menjumlah di JavaScript).
   // `transactions` dimasukkan ke dependency sebagai "pemicu": setiap kali TransactionsContext
   // memuat ulang (setelah transaksi ditambah/diubah/dihapus), array-nya objek baru,
   // jadi effect ini ikut berjalan lagi dan angkanya selalu terbaru.

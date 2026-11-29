@@ -81,7 +81,7 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     transactionsDb
-      .getRecentTransactions(db)
+      .getAllTransactions(db)
       .then(setTransactions)
       .finally(() => setIsLoading(false));
   }, [db]);
@@ -90,7 +90,7 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
     // Promise.all = jalankan semuanya bersamaan lalu tunggu semuanya selesai
     // (mirip Task.WhenAll di C#).
     const [freshTransactions] = await Promise.all([
-      transactionsDb.getRecentTransactions(db),
+      transactionsDb.getAllTransactions(db),
       reloadWallets(),
       reloadBills(),
       reloadDebts(),

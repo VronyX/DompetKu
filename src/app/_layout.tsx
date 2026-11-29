@@ -1,6 +1,5 @@
-import { router, Stack } from "expo-router";
+import { Stack } from "expo-router";
 import { SQLiteProvider } from "expo-sqlite";
-import { Pressable, Text } from "react-native";
 
 import { BudgetsProvider } from "@/context/BudgetsContext";
 import { CategoriesProvider } from "@/context/CategoriesContext";
@@ -10,12 +9,10 @@ import { SavingsGoalsProvider } from "@/context/SavingsGoalsContext";
 import { TransactionsProvider } from "@/context/TransactionsContext";
 import { WalletsProvider } from "@/context/WalletsContext";
 import { migrateDbIfNeeded } from "@/db/migrations";
-import { makeStyles } from "@/theme";
 
 // Stack = tumpukan halaman. Buka halaman baru -> ditumpuk di atas; tombol back -> diambil dari atas.
 // Setiap file di src/app/ otomatis jadi halaman; di sini kita hanya mengatur judul & tampilannya.
 export default function RootLayout() {
-  const styles = useStyles();
   return (
     // SQLiteProvider membuka file "dompetku.db" di HP, lalu menjalankan migrasi (onInit)
     // SEBELUM anak-anaknya tampil. Jadi di dalamnya, tabel dijamin sudah ada.
@@ -36,18 +33,9 @@ export default function RootLayout() {
                 <BudgetsProvider>
                   <TransactionsProvider>
                     <Stack>
-                      <Stack.Screen
-                        name="index"
-                        options={{
-                          title: "Dompetku",
-                          // Tombol di kanan header. headerRight = fungsi yang mengembalikan komponen.
-                          headerRight: () => (
-                            <Pressable onPress={() => router.push("/add-wallet")} hitSlop={8}>
-                              <Text style={styles.headerButton}>+ Dompet</Text>
-                            </Pressable>
-                          ),
-                        }}
-                      />
+                      {/* UI-2: halaman utama sekarang grup tab (Dashboard | + | Transactions).
+                          Header-nya diatur oleh Tabs sendiri, jadi header Stack disembunyikan. */}
+                      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
                       <Stack.Screen
                         name="add-wallet"
                         options={{
@@ -119,10 +107,3 @@ export default function RootLayout() {
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  headerButton: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: colors.primary,
-  },
-}));

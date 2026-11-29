@@ -12,6 +12,7 @@ export type ThemeColors = {
   border: string; // garis kartu & pemisah
   borderStrong: string; // garis input & chip
   divider: string; // garis pemisah halus di dalam kartu
+  overlay: string; // latar gelap transparan di belakang menu FAB (UI-2)
 
   // --- Teks ---
   text: string; // teks utama (judul, angka)
@@ -36,6 +37,12 @@ export type ThemeColors = {
   expense: string;
   income: string;
   transfer: string;
+
+  // --- Grafik (UI-3) ---
+  // Urutan warna TETAP (slot 1 dulu, lalu 2, dst.), dipilih & divalidasi supaya tetap bisa
+  // dibedakan oleh orang buta warna. Jangan diacak/diulang; kategori ke-6 dst. masuk "Others".
+  chart: string[];
+  chartOther: string; // abu-abu untuk "Others"
 };
 
 export const lightColors: ThemeColors = {
@@ -45,6 +52,7 @@ export const lightColors: ThemeColors = {
   border: "#E5E7EB",
   borderStrong: "#D1D5DB",
   divider: "#F3F4F6",
+  overlay: "rgba(17, 24, 39, 0.45)",
 
   text: "#111827",
   textSecondary: "#374151",
@@ -65,6 +73,9 @@ export const lightColors: ThemeColors = {
   expense: "#DC2626",
   income: "#16A34A",
   transfer: "#208AEF",
+
+  chart: ["#257DE0", "#F47230", "#00B894", "#F2A600", "#EE7FAC"],
+  chartOther: "#9CA3AF",
 };
 
 // Versi gelap. Belum dipakai di UI-1 (lihat useTheme); dinyalakan di UI-5.
@@ -75,6 +86,7 @@ export const darkColors: ThemeColors = {
   border: "#232A38",
   borderStrong: "#323B4C",
   divider: "#1E2430",
+  overlay: "rgba(0, 0, 0, 0.6)",
 
   text: "#F3F4F6",
   textSecondary: "#D1D5DB",
@@ -95,4 +107,7 @@ export const darkColors: ThemeColors = {
   expense: "#F87171",
   income: "#4ADE80",
   transfer: "#3B9BF5",
+
+  chart: ["#338CED", "#E76624", "#00A888", "#D28E05", "#E24D8B"],
+  chartOther: "#6B7280",
 };

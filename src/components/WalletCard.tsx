@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from "react-native";
+import { Pressable, Text, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { availableCredit, daysUntil, formatDaysLeft, nextDayOfMonth } from "@/lib/creditCard";
 import { formatDayMonth } from "@/lib/dates";
@@ -33,9 +33,11 @@ function creditCardInfo(wallet: Wallet): string | null {
 type WalletCardProps = {
   wallet: Wallet;
   onPress?: () => void;
+  // UI-3: lebar diatur pemakai (di Dashboard kartunya berjajar ke samping dengan lebar tetap).
+  style?: StyleProp<ViewStyle>;
 };
 
-export function WalletCard({ wallet, onPress }: WalletCardProps) {
+export function WalletCard({ wallet, onPress, style }: WalletCardProps) {
   const styles = useStyles();
   // Saldo saat ini, dihitung oleh SQL dari saldo awal + transaksi (lihat getAllWallets).
   const balance = wallet.balance;
@@ -43,17 +45,26 @@ export function WalletCard({ wallet, onPress }: WalletCardProps) {
 
   return (
     // Pressable = elemen yang bisa ditekan (seperti <button>/onClick di web).
-    <Pressable style={({ pressed }) => [styles.card, pressed && styles.cardPressed]} onPress={onPress}>
+    <Pressable
+      style={({ pressed }) => [styles.card, style, pressed && styles.cardPressed]}
+      onPress={onPress}
+    >
       <View style={styles.row}>
-        <View>
-          <Text style={styles.name}>{wallet.name}</Text>
+        <View style={styles.nameColumn}>
+          <Text style={styles.name} numberOfLines={1}>
+            {wallet.name}
+          </Text>
           <Text style={styles.type}>{typeLabels[wallet.type]}</Text>
         </View>
         <Text style={[styles.balance, balance < 0 && styles.negative]}>
           {formatRupiah(balance)}
         </Text>
       </View>
-      {info && <Text style={styles.info}>{info}</Text>}
+      {info && (
+        <Text style={styles.info} numberOfLines={2}>
+          {info}
+        </Text>
+      )}
     </Pressable>
   );
 }
@@ -70,6 +81,10 @@ const useStyles = makeStyles(({ colors }) => ({
     flexDirection: "row", // default React Native adalah "column"
     justifyContent: "space-between",
     alignItems: "center",
+  },
+  nameColumn: {
+    flex: 1, // nama panjang terpotong "..." dan tidak menabrak saldo
+    marginRight: 8,
   },
   info: {
     marginTop: 8,
