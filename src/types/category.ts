@@ -14,6 +14,11 @@ export const categoryColorKeys = [
   "red",
   "green",
   "gray",
+  // Ditambahkan di migrasi 12 (lebih banyak kategori = butuh lebih banyak warna).
+  "indigo",
+  "cyan",
+  "lime",
+  "brown",
 ] as const;
 
 // `typeof array[number]` = gabungan semua isi array: "blue" | "orange" | ... (mirip enum di C#).

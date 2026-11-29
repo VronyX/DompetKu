@@ -33,6 +33,7 @@ yang nomornya > `user_version` dijalankan berurutan, masing-masing dalam satu tr
 | 9 | Tabel `savings_goals` + unique index dompet target aktif |
 | 10 | Kolom `savings_goals.is_emergency_fund` + unique index (maks. satu dana darurat aktif) |
 | 11 | Kolom `categories.icon`, `categories.color`; nama kategori bawaan diganti ke bahasa Inggris + diberi ikon/warna |
+| 12 | Kolom `categories.sort_order`; 13 kategori bawaan baru (9 pengeluaran, 4 pemasukan) |
 
 Setiap kali koneksi dibuka juga dijalankan: `PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;`
 
@@ -113,7 +114,8 @@ Kategori pengeluaran & pemasukan (Tahap 6). Transfer dan hutang tidak berkategor
 | `name` | TEXT | NOT NULL | |
 | `type` | TEXT | NOT NULL, CHECK in (`expense`, `income`) | |
 | `icon` | TEXT | NOT NULL, default `'pricetag'` | Migrasi 11. Nama ikon Ionicons; nama tak dikenal → ikon `pricetag` |
-| `color` | TEXT | NOT NULL, default `'gray'` | Migrasi 11. **Kunci** warna (`blue`, `orange`, `teal`, `yellow`, `pink`, `purple`, `red`, `green`, `gray`); hex-nya di `src/theme/colors.ts` (`colors.category`). Tanpa CHECK; kunci tak dikenal dibaca `gray` |
+| `color` | TEXT | NOT NULL, default `'gray'` | Migrasi 11. **Kunci** warna (`blue`, `orange`, `teal`, `yellow`, `pink`, `purple`, `red`, `green`, `gray`); hex-nya di `src/theme/colors.ts` (`colors.category`). Tanpa CHECK; kunci tak dikenal dibaca `gray`. Migrasi 12 menambah `indigo`, `cyan`, `lime`, `brown` |
+| `sort_order` | INTEGER | NOT NULL, default 500 | Migrasi 12. Urutan tampil (`ORDER BY sort_order, id`); kelipatan 10, `999` = "Other" (selalu terakhir) |
 | `is_archived` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | 1 = dihapus |
 | `created_at` | TEXT | NOT NULL, default `datetime('now')` | |
 | `updated_at` | TEXT | NOT NULL, default `datetime('now')` | |
@@ -139,6 +141,37 @@ jadi `id` tetap sama):
 | income | Gaji → Salary | `cash` | green |
 | income | Bonus | `gift` | teal |
 | income | Lainnya → Other | `ellipsis-horizontal` | gray |
+
+Kategori tambahan (migrasi 12, `INSERT`), beserta `sort_order` semua kategori:
+
+| Jenis | Urutan | Nama | Ikon | Warna |
+| ----- | ------ | ---- | ---- | ----- |
+| expense | 10 | Food & Drink | `fast-food` | orange |
+| expense | 20 | **Groceries** | `cart` | lime |
+| expense | 30 | Transport | `car` | blue |
+| expense | 40 | Shopping | `bag-handle` | pink |
+| expense | 50 | **Housing** | `home` | brown |
+| expense | 60 | Bills | `receipt` | yellow |
+| expense | 70 | **Phone & Internet** | `wifi` | cyan |
+| expense | 80 | **Subscriptions** | `repeat` | indigo |
+| expense | 90 | Entertainment | `game-controller` | purple |
+| expense | 100 | Health | `medkit` | red |
+| expense | 110 | **Personal Care** | `cut` | pink |
+| expense | 120 | Education | `school` | teal |
+| expense | 130 | **Family** | `people` | green |
+| expense | 140 | **Gifts & Donations** | `heart` | red |
+| expense | 150 | **Travel** | `airplane` | cyan |
+| expense | 160 | **Sports** | `barbell` | lime |
+| expense | 999 | Other | `ellipsis-horizontal` | gray |
+| income | 10 | Salary | `cash` | green |
+| income | 20 | Bonus | `gift` | teal |
+| income | 30 | **Freelance** | `briefcase` | indigo |
+| income | 40 | **Investment** | `trending-up` | blue |
+| income | 50 | **Gift** | `sparkles` | pink |
+| income | 60 | **Refund** | `return-down-back` | cyan |
+| income | 999 | Other | `ellipsis-horizontal` | gray |
+
+(Tebal = baru di migrasi 12.)
 
 Kamus kata kunci di `src/lib/categorize.ts` merujuk ke **nama** kategori ini (kata kuncinya tetap
 bahasa Indonesia). Kode lain yang merujuk nama: "Salary" (`SalaryCard`, `reports.ts`),

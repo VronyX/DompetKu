@@ -36,10 +36,10 @@ function toCategory(row: CategoryRow): Category {
 }
 
 // READ: semua kategori (termasuk yang diarsipkan, supaya transaksi lama tetap bisa
-// menampilkan nama kategorinya). Urut sesuai urutan seed.
+// menampilkan nama kategorinya). Urut sesuai sort_order (migrasi 12; "Other" selalu terakhir), lalu id.
 export async function getAllCategories(db: SQLiteDatabase): Promise<Category[]> {
   const rows = await db.getAllAsync<CategoryRow>(
-    "SELECT id, name, type, icon, color, is_archived FROM categories ORDER BY id",
+    "SELECT id, name, type, icon, color, is_archived FROM categories ORDER BY sort_order, id",
   );
   return rows.map(toCategory);
 }

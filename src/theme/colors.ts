@@ -95,6 +95,10 @@ export const lightColors: ThemeColors = {
     red: "#E5484D",
     green: "#16A34A",
     gray: "#9CA3AF",
+    indigo: "#6366F1",
+    cyan: "#0891B2",
+    lime: "#65A30D",
+    brown: "#A0663A",
   },
 };
 
@@ -141,5 +145,9 @@ export const darkColors: ThemeColors = {
     red: "#F87171",
     green: "#4ADE80",
     gray: "#6B7280",
+    indigo: "#818CF8",
+    cyan: "#22B8CF",
+    lime: "#7CB518",
+    brown: "#B9814F",
   },
 };

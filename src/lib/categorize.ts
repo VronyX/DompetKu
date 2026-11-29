@@ -9,36 +9,54 @@ import type { Category, CategoryType } from "@/types/category";
 // karena catatan yang diketik tetap gaya sehari-hari ("kopi 25rb").
 // Dicocokkan per KATA: "kopi susu" cocok dengan "kopi", tapi "kopiah" tidak.
 // Catatan: kalau nanti ada fitur ganti nama kategori, kamus ini sebaiknya pindah ke database.
-const KEYWORDS: Record<CategoryType, Record<string, string[]>> = {
+// Di-export hanya supaya bisa dites (lihat tes "tidak ada kata kunci kembar").
+export const KEYWORDS: Record<CategoryType, Record<string, string[]>> = {
+  // Satu kata hanya boleh ada di SATU kategori per jenis (kalau kembar, yang ditulis lebih dulu
+  // yang menang, dan itu membingungkan). Migrasi 12 memindahkan beberapa kata ke kategori baru,
+  // mis. "kos" Bills -> Housing, "netflix" Entertainment -> Subscriptions.
   expense: {
     "Food & Drink": [
       "makan", "minum", "kopi", "sarapan", "nasi", "bakso", "mie", "mi", "ayam", "sate",
       "gofood", "grabfood", "shopeefood", "jajan", "snack", "teh", "boba", "warteg",
       "padang", "martabak", "roti", "gorengan", "seblak", "starbucks", "kfc", "mcd",
     ],
+    Groceries: [
+      "indomaret", "alfamart", "supermarket", "pasar", "sayur", "beras", "telur", "minyak",
+      "gula", "galon", "sabun", "sampo", "deterjen", "groceries",
+    ],
     Transport: [
       "bensin", "pertalite", "pertamax", "grab", "gojek", "gocar", "goride", "ojek",
       "ojol", "parkir", "tol", "krl", "mrt", "lrt", "transjakarta", "busway", "kereta",
-      "bus", "taksi", "maxim", "servis", "travel", "pesawat",
+      "bus", "taksi", "maxim", "servis", "travel",
     ],
     Shopping: [
-      "belanja", "indomaret", "alfamart", "supermarket", "pasar", "shopee", "tokopedia",
-      "tokped", "lazada", "baju", "celana", "sepatu", "sabun", "sampo", "galon",
+      "belanja", "shopee", "tokopedia", "tokped", "lazada", "baju", "celana", "sepatu",
+      "tas", "jaket",
     ],
-    Bills: [
-      "listrik", "pln", "token", "pdam", "internet", "wifi", "indihome", "pulsa",
-      "kuota", "bpjs", "kos", "kost", "sewa", "cicilan", "asuransi",
+    Housing: ["kos", "kost", "sewa", "kontrakan", "ipl", "rumah"],
+    Bills: ["listrik", "pln", "token", "pdam", "bpjs", "cicilan", "asuransi", "tagihan"],
+    "Phone & Internet": ["pulsa", "kuota", "internet", "wifi", "indihome", "paket"],
+    Subscriptions: [
+      "netflix", "spotify", "youtube", "icloud", "disney", "langganan", "subscription",
     ],
-    Entertainment: [
-      "nonton", "bioskop", "netflix", "spotify", "youtube", "game", "steam", "liburan",
-      "karaoke", "konser",
-    ],
+    Entertainment: ["nonton", "bioskop", "game", "steam", "karaoke", "konser"],
     Health: ["obat", "apotek", "dokter", "klinik", "rs", "vitamin", "periksa"],
+    "Personal Care": ["rambut", "barbershop", "pangkas", "salon", "skincare", "laundry"],
     Education: ["buku", "kursus", "kuliah", "sekolah", "spp", "udemy", "bootcamp"],
+    Family: ["kiriman", "ortu", "ibu", "bapak", "adik", "keluarga"],
+    "Gifts & Donations": [
+      "zakat", "sedekah", "infaq", "infak", "donasi", "kondangan", "kado", "sumbangan",
+    ],
+    Travel: ["liburan", "pesawat", "hotel", "tiket", "traveloka", "tiketcom", "villa"],
+    Sports: ["gym", "futsal", "badminton", "renang", "olahraga", "fitness"],
   },
   income: {
     Salary: ["gaji", "salary", "upah"],
-    Bonus: ["bonus", "thr", "insentif", "komisi", "cashback", "hadiah"],
+    Bonus: ["bonus", "thr", "insentif", "komisi"],
+    Freelance: ["freelance", "project", "proyek", "honor", "fee", "jasa"],
+    Investment: ["dividen", "bunga", "kupon", "profit", "investasi"],
+    Gift: ["hadiah", "angpao", "kado"],
+    Refund: ["refund", "cashback", "pengembalian", "reimburse"],
   },
 };
 

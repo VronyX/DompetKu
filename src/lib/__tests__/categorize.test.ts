@@ -1,6 +1,6 @@
 import type { Category } from "@/types/category";
 
-import { guessCategoryByKeyword } from "../categorize";
+import { guessCategoryByKeyword, KEYWORDS } from "../categorize";
 
 // Sama dengan kategori bawaan (migrasi 3 + nama baru di migrasi 11; id-nya contoh saja).
 // Ikon & warna tidak dipakai untuk menebak, jadi diisi sama semua.
@@ -9,6 +9,11 @@ const categories: Category[] = [
   { id: 2, name: "Transport", type: "expense", icon: "pricetag", color: "gray", isArchived: false },
   { id: 3, name: "Shopping", type: "expense", icon: "pricetag", color: "gray", isArchived: false },
   { id: 8, name: "Other", type: "expense", icon: "pricetag", color: "gray", isArchived: false },
+  // Kategori baru dari migrasi 12.
+  { id: 13, name: "Housing", type: "expense", icon: "pricetag", color: "gray", isArchived: false },
+  { id: 15, name: "Subscriptions", type: "expense", icon: "pricetag", color: "gray", isArchived: false },
+  { id: 18, name: "Gifts & Donations", type: "expense", icon: "pricetag", color: "gray", isArchived: false },
+  { id: 23, name: "Refund", type: "income", icon: "pricetag", color: "gray", isArchived: false },
   { id: 9, name: "Salary", type: "income", icon: "pricetag", color: "gray", isArchived: false },
   { id: 11, name: "Other", type: "income", icon: "pricetag", color: "gray", isArchived: false },
 ];
@@ -39,8 +44,24 @@ describe("guessCategoryByKeyword", () => {
   });
 
   it("tidak cocok -> Other", () => {
-    expect(guessCategoryByKeyword("zakat", "expense", categories)).toBe(8);
+    expect(guessCategoryByKeyword("fotokopi", "expense", categories)).toBe(8);
     expect(guessCategoryByKeyword("jual barang", "income", categories)).toBe(11);
+  });
+
+  it("kategori baru (migrasi 12), termasuk kata yang pindah dari kategori lama", () => {
+    expect(guessCategoryByKeyword("bayar kos", "expense", categories)).toBe(13); // dulu Bills
+    expect(guessCategoryByKeyword("netflix", "expense", categories)).toBe(15); // dulu Entertainment
+    expect(guessCategoryByKeyword("zakat fitrah", "expense", categories)).toBe(18);
+    expect(guessCategoryByKeyword("cashback shopee", "income", categories)).toBe(23); // dulu Bonus
+  });
+
+  it("tidak ada kata kunci kembar di dalam satu jenis", () => {
+    // Kalau satu kata ada di dua kategori, hanya yang pertama yang pernah terpakai.
+    for (const byCategory of Object.values(KEYWORDS)) {
+      const all = Object.values(byCategory).flat();
+      const duplicates = all.filter((word, index) => all.indexOf(word) !== index);
+      expect(duplicates).toEqual([]);
+    }
   });
 
   it("catatan kosong -> null", () => {

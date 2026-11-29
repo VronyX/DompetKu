@@ -262,6 +262,43 @@ const migrations: string[] = [
   UPDATE categories SET                         icon = 'gift',                color = 'teal',   updated_at = datetime('now') WHERE type = 'income'  AND name = 'Bonus';
   UPDATE categories SET name = 'Other',         icon = 'ellipsis-horizontal', color = 'gray',   updated_at = datetime('now') WHERE type = 'income'  AND name = 'Lainnya';
   `,
+
+  // 12: kategori bawaan tambahan + urutan tampil (sort_order)
+  `
+  -- Urutan di grid kategori. Tanpa kolom ini urutannya = id, jadi kategori baru akan muncul
+  -- SETELAH "Other". Angkanya loncat 10-an supaya nanti bisa menyisipkan kategori di tengah.
+  -- 999 = selalu paling akhir ("Other").
+  ALTER TABLE categories ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 500;
+
+  -- Kategori lama: beri urutan (dicari lewat nama hasil migrasi 11).
+  UPDATE categories SET sort_order = 10  WHERE type = 'expense' AND name = 'Food & Drink';
+  UPDATE categories SET sort_order = 30  WHERE type = 'expense' AND name = 'Transport';
+  UPDATE categories SET sort_order = 40  WHERE type = 'expense' AND name = 'Shopping';
+  UPDATE categories SET sort_order = 60  WHERE type = 'expense' AND name = 'Bills';
+  UPDATE categories SET sort_order = 90  WHERE type = 'expense' AND name = 'Entertainment';
+  UPDATE categories SET sort_order = 100 WHERE type = 'expense' AND name = 'Health';
+  UPDATE categories SET sort_order = 120 WHERE type = 'expense' AND name = 'Education';
+  UPDATE categories SET sort_order = 999 WHERE type = 'expense' AND name = 'Other';
+  UPDATE categories SET sort_order = 10  WHERE type = 'income'  AND name = 'Salary';
+  UPDATE categories SET sort_order = 20  WHERE type = 'income'  AND name = 'Bonus';
+  UPDATE categories SET sort_order = 999 WHERE type = 'income'  AND name = 'Other';
+
+  -- Kategori baru. Kamus kata kuncinya ada di src/lib/categorize.ts.
+  INSERT INTO categories (name, type, icon, color, sort_order) VALUES
+    ('Groceries',         'expense', 'cart',             'lime',   20),
+    ('Housing',           'expense', 'home',             'brown',  50),
+    ('Phone & Internet',  'expense', 'wifi',             'cyan',   70),
+    ('Subscriptions',     'expense', 'repeat',           'indigo', 80),
+    ('Personal Care',     'expense', 'cut',              'pink',   110),
+    ('Family',            'expense', 'people',           'green',  130),
+    ('Gifts & Donations', 'expense', 'heart',            'red',    140),
+    ('Travel',            'expense', 'airplane',         'cyan',   150),
+    ('Sports',            'expense', 'barbell',          'lime',   160),
+    ('Freelance',         'income',  'briefcase',        'indigo', 30),
+    ('Investment',        'income',  'trending-up',      'blue',   40),
+    ('Gift',              'income',  'sparkles',         'pink',   50),
+    ('Refund',            'income',  'return-down-back', 'cyan',   60);
+  `,
 ];
 
 // Dipanggil oleh <SQLiteProvider onInit={...}> setiap kali aplikasi dibuka,
