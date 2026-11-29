@@ -44,22 +44,47 @@ type WalletFormProps = {
   initialValue?: WalletInput;
   // Saat mengubah, dompet ini sendiri tidak dihitung sebagai "nama kembar".
   editingId?: number;
+  // Saat mengubah: saldo SEKARANG (initial_balance + semua transaksi). Dipakai kartu kredit,
+  // supaya field "Tagihan saat ini" benar-benar berarti tagihan sekarang, bukan saldo awal.
+  currentBalance?: number;
   // Halaman yang memakai form ini menentukan apa yang terjadi saat disimpan (insert atau update).
   onSubmit: (input: WalletInput) => Promise<void>;
   // Konten tambahan di bawah tombol (dipakai halaman Ubah untuk tombol "Arsipkan").
   footer?: React.ReactNode;
 };
 
-export function WalletForm({ initialValue, editingId, onSubmit, footer }: WalletFormProps) {
+export function WalletForm({
+  initialValue,
+  editingId,
+  currentBalance,
+  onSubmit,
+  footer,
+}: WalletFormProps) {
   const { wallets } = useWallets();
+
+  // Total efek semua transaksi dompet ini (saldo sekarang - saldo awal). 0 kalau dompet baru.
+  // Contoh: awal -1,5jt, bayar +1,5jt, belanja -200rb -> efek transaksi = +1,3jt.
+  const transactionsTotal =
+    initialValue && currentBalance !== undefined
+      ? currentBalance - initialValue.initialBalance
+      : 0;
+  const wasCreditCard = initialValue?.type === "credit_card";
+
+  // Nilai awal field jumlah:
+  // - kartu kredit: TAGIHAN SEKARANG (saldo sekarang dibalik tandanya; kelebihan bayar -> 0)
+  // - jenis lain: saldo awal, seperti sebelumnya
+  function initialAmount(): number | null {
+    if (!initialValue) return null;
+    if (wasCreditCard) return Math.max(0, -(initialValue.initialBalance + transactionsTotal));
+    return initialValue.initialBalance;
+  }
+  const startAmount = initialAmount();
 
   // Satu useState per kolom form. Ini "controlled input": nilai di layar selalu = nilai state.
   const [name, setName] = useState(initialValue?.name ?? "");
   const [type, setType] = useState<WalletType | null>(initialValue?.type ?? null);
   // Kartu kredit disimpan negatif (utang), tapi di form ditampilkan positif sebagai "tagihan".
-  const [amount, setAmount] = useState<number | null>(
-    initialValue ? Math.abs(initialValue.initialBalance) : null,
-  );
+  const [amount, setAmount] = useState<number | null>(startAmount);
   // --- Khusus kartu kredit ---
   const [creditLimit, setCreditLimit] = useState<number | null>(initialValue?.creditLimit ?? null);
   // Tanggal disimpan sebagai teks selama diketik (supaya bisa kosong), baru diubah ke angka saat simpan.
@@ -114,13 +139,29 @@ export function WalletForm({ initialValue, editingId, onSubmit, footer }: Wallet
     if (Object.keys(newErrors).length > 0 || type === null) return;
 
     const value = amount ?? 0; // kosong dianggap 0
+
+    // Hitung initial_balance yang akan disimpan.
+    let initialBalance: number;
+    if (initialValue && type === initialValue.type && value === startAmount) {
+      // Jumlah & jenis tidak diubah -> saldo awal dibiarkan apa adanya.
+      // (Penting untuk kartu yang kelebihan bayar: field tampil 0, tapi saldonya +.)
+      initialBalance = initialValue.initialBalance;
+    } else if (isCreditCard) {
+      // Yang diketik = tagihan SEKARANG. Saldo sekarang harus = -value, jadi
+      // saldo awal = -value - efek transaksi (dihitung mundur).
+      // Contoh: tagihan diisi 300rb, efek transaksi +1,3jt -> saldo awal -1,6jt
+      //         -> -1,6jt + 1,5jt - 200rb = -300rb ✔
+      initialBalance = -value - transactionsTotal;
+    } else {
+      initialBalance = value;
+    }
+
     setIsSaving(true);
     try {
       await onSubmit({
         name: name.trim(),
         type,
-        // Kartu kredit: yang diisi user adalah tagihan, jadi disimpan sebagai saldo negatif (utang).
-        initialBalance: isCreditCard ? -value : value,
+        initialBalance,
         // Bukan kartu kredit -> selalu NULL, walau user sempat mengisi lalu ganti jenis.
         // Limit 0 dianggap "tidak diisi" (kolom database hanya menerima > 0).
         creditLimit: isCreditCard && creditLimit !== null && creditLimit > 0 ? creditLimit : null,
@@ -199,7 +240,9 @@ export function WalletForm({ initialValue, editingId, onSubmit, footer }: Wallet
       </View>
       <Text style={styles.hint}>
         {isCreditCard
-          ? "Isi jumlah tagihan yang belum dibayar. Akan dicatat sebagai saldo minus."
+          ? initialValue
+            ? "Tagihan sekarang (sudah termasuk transaksi). Ubah kalau tidak sesuai dengan bank."
+            : "Isi jumlah tagihan yang belum dibayar. Akan dicatat sebagai saldo minus."
           : "Boleh dikosongkan (dianggap Rp0)."}
       </Text>
 

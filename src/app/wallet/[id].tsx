@@ -73,6 +73,7 @@ export default function EditWallet() {
         dueDay: wallet.dueDay,
       }}
       editingId={walletId}
+      currentBalance={wallet.balance}
       onSubmit={(input) => updateWallet(walletId, input)}
       footer={
         <>
