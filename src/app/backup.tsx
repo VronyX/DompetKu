@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, Text, View } from "react-native";
 
 import { Button, Card, Screen } from "@/components/ui";
-import { createBackup, listBackups, restoreBackup } from "@/lib/backup";
+import { createBackup, exportBackup, listBackups, restoreBackup } from "@/lib/backup";
 import { formatBackupTime, formatFileSize, MAX_BACKUPS } from "@/lib/backupFiles";
 import type { DriveFile } from "@/lib/driveApi";
 import {
@@ -19,6 +19,7 @@ import { makeStyles, useTheme } from "@/theme";
 // - 12a: login Google
 // - 12b: "Back up now" + daftar backup di Drive (maksimal MAX_BACKUPS terbaru)
 // - 12c: restore salah satu backup (mengganti semua data di HP)
+// - Export: kirim salah satu backup lewat menu share (data di HP tidak berubah)
 export default function Backup() {
   const db = useSQLiteContext();
   const { colors } = useTheme();
@@ -28,7 +29,7 @@ export default function Backup() {
   // null = daftar backup belum dimuat.
   const [backups, setBackups] = useState<DriveFile[] | null>(null);
   // Satu state untuk "sedang sibuk apa", supaya tombol lain tidak bisa ditekan bersamaan.
-  const [busy, setBusy] = useState<"signIn" | "signOut" | "backup" | "restore" | null>(null);
+  const [busy, setBusy] = useState<"signIn" | "signOut" | "backup" | "restore" | "export" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -102,6 +103,8 @@ export default function Backup() {
     );
   }
 
+  const handleExport = (backup: DriveFile) => run("export", () => exportBackup(backup));
+
   const isBusy = busy !== null;
 
   return (
@@ -157,6 +160,7 @@ export default function Backup() {
           />
 
           {busy === "restore" && <Text style={styles.detail}>Restoring... the app will reload.</Text>}
+          {busy === "export" && <Text style={styles.detail}>Downloading backup...</Text>}
 
           {backups === null ? (
             <ActivityIndicator color={colors.primary} style={styles.loader} />
@@ -167,14 +171,24 @@ export default function Backup() {
                   <Text style={styles.rowText}>{formatBackupTime(backup.createdTime)}</Text>
                   <Text style={styles.rowSize}>{formatFileSize(backup.size)}</Text>
                 </View>
-                <Pressable
-                  onPress={() => confirmRestore(backup)}
-                  disabled={isBusy}
-                  hitSlop={8}
-                  style={({ pressed }) => (pressed || isBusy) && styles.pressed}
-                >
-                  <Text style={styles.restore}>Restore</Text>
-                </Pressable>
+                <View style={styles.actions}>
+                  <Pressable
+                    onPress={() => handleExport(backup)}
+                    disabled={isBusy}
+                    hitSlop={8}
+                    style={({ pressed }) => (pressed || isBusy) && styles.pressed}
+                  >
+                    <Text style={styles.action}>Export</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => confirmRestore(backup)}
+                    disabled={isBusy}
+                    hitSlop={8}
+                    style={({ pressed }) => (pressed || isBusy) && styles.pressed}
+                  >
+                    <Text style={styles.action}>Restore</Text>
+                  </Pressable>
+                </View>
               </View>
             ))
           )}
@@ -234,7 +248,11 @@ const useStyles = makeStyles(({ colors, spacing, fontSize }) => ({
     fontSize: fontSize.sm,
     color: colors.textMuted,
   },
-  restore: {
+  actions: {
+    flexDirection: "row",
+    gap: spacing.lg,
+  },
+  action: {
     fontSize: fontSize.sm,
     fontWeight: "600",
     color: colors.primary,

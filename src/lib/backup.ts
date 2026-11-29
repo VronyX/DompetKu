@@ -1,5 +1,6 @@
-import { File } from "expo-file-system";
+import { File, Paths } from "expo-file-system";
 import { reloadAppAsync } from "expo";
+import { shareAsync } from "expo-sharing";
 import {
   backupDatabaseAsync,
   defaultDatabaseDirectory,
@@ -88,4 +89,18 @@ export async function restoreBackup(db: SQLiteDatabase, backup: DriveFile): Prom
   // 4. Muat ulang aplikasi (seperti menutup & membuka lagi). Semua Context membaca ulang data,
   //    dan SQLiteProvider menjalankan migrasi kalau backup-nya dari versi aplikasi yang lebih lama.
   await reloadAppAsync("Backup restored");
+}
+
+// Export (setelah 12c): download backup ke HP lalu buka menu share Android, supaya file .db bisa
+// disimpan ke Files / dikirim ke laptop dan dibuka dengan DB Browser for SQLite.
+// Data di HP tidak disentuh sama sekali.
+export async function exportBackup(backup: DriveFile): Promise<void> {
+  // Disimpan di folder cache dengan nama aslinya (mis. "dompetku-2026-11-29-1530.db"),
+  // supaya nama itu yang terlihat di aplikasi tujuan. File cache boleh dihapus Android kapan saja,
+  // dan export berikutnya dengan nama sama akan menimpanya.
+  const file = new File(Paths.cache, backup.name);
+  await downloadFile(backup.id, file);
+  // "application/octet-stream" = "file biner apa saja". Lebih banyak aplikasi tujuan yang mau
+  // menerimanya dibanding tipe khusus "application/x-sqlite3".
+  await shareAsync(file.uri, { mimeType: "application/octet-stream", dialogTitle: "Export backup" });
 }

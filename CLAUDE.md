@@ -69,3 +69,4 @@ Stack: Expo + TypeScript + Expo Router + expo-sqlite. All UI text in English (la
   - [x] 12a. Google sign-in: `@react-native-google-signin/google-signin` (free original API, no Firebase, no config plugin on Android), scope `drive.appdata`, Web client ID in `.env.local` (`EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`), Backup screen in the FAB menu ✅
   - [x] 12b. "Back up now": copy the DB with `backupDatabaseAsync`, upload to Drive `appDataFolder` (create metadata, then PATCH `uploadType=media` via `File.upload`), list backups, keep the last 5; pure helpers in `src/lib/backupFiles.ts` (tested) ✅
   - [x] 12c. Restore a chosen backup: download, `checkRestorable` (has `wallets`, `user_version` ≤ `LATEST_DB_VERSION`), replace the live DB with `backupDatabaseAsync`, `reloadAppAsync` (migrations run on reload) ✅
+  - [x] 12d. Export a backup: download to cache, Android share sheet via `expo-sharing` (open on a laptop with DB Browser for SQLite) ✅
