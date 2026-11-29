@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 
 import * as billsDb from "@/db/recurringBills";
 import type { RecurringBillInput } from "@/db/recurringBills";
+import { getLastSalaryAt } from "@/db/reports";
 import * as settingsDb from "@/db/settings";
 import type { RecurringBill } from "@/types/recurringBill";
 
@@ -10,13 +11,18 @@ type RecurringBillsContextValue = {
   bills: RecurringBill[];
   // Tanggal gajian (1–31), null kalau belum diatur.
   payday: number | null;
+  // Gaji bersih per bulan (rupiah), null kalau belum diisi.
+  salary: number | null;
+  // Kapan gaji terakhir dicatat (pemasukan kategori "Gaji"), untuk tombol "Gaji masuk".
+  lastSalaryAt: Date | null;
   isLoading: boolean;
   addBill: (input: RecurringBillInput) => Promise<void>;
   updateBill: (id: number, input: RecurringBillInput) => Promise<void>;
   archiveBill: (id: number) => Promise<void>;
   setPayday: (day: number) => Promise<void>;
+  setSalary: (amount: number) => Promise<void>;
   // Dipanggil TransactionsContext setelah transaksi berubah, karena status "sudah dibayar"
-  // dihitung dari transaksi (sama seperti reloadWallets untuk saldo).
+  // dan "gaji sudah dicatat" dihitung dari transaksi (sama seperti reloadWallets untuk saldo).
   reloadBills: () => Promise<void>;
 };
 
@@ -28,18 +34,32 @@ export function RecurringBillsProvider({ children }: { children: ReactNode }) {
   const db = useSQLiteContext();
   const [bills, setBills] = useState<RecurringBill[]>([]);
   const [payday, setPaydayState] = useState<number | null>(null);
+  const [salary, setSalaryState] = useState<number | null>(null);
+  const [lastSalaryAt, setLastSalaryAt] = useState<Date | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   async function reload() {
-    setBills(await billsDb.getAllRecurringBills(db));
+    const [freshBills, freshLastSalaryAt] = await Promise.all([
+      billsDb.getAllRecurringBills(db),
+      getLastSalaryAt(db),
+    ]);
+    setBills(freshBills);
+    setLastSalaryAt(freshLastSalaryAt);
   }
 
   useEffect(() => {
-    Promise.all([billsDb.getAllRecurringBills(db), settingsDb.getSetting(db, "payday")])
-      .then(([freshBills, paydayText]) => {
+    Promise.all([
+      billsDb.getAllRecurringBills(db),
+      settingsDb.getSetting(db, "payday"),
+      settingsDb.getSetting(db, "salary"),
+      getLastSalaryAt(db),
+    ])
+      .then(([freshBills, paydayText, salaryText, freshLastSalaryAt]) => {
         setBills(freshBills);
         // Setting disimpan sebagai teks -> ubah ke angka.
         setPaydayState(paydayText === null ? null : Number(paydayText));
+        setSalaryState(salaryText === null ? null : Number(salaryText));
+        setLastSalaryAt(freshLastSalaryAt);
       })
       .finally(() => setIsLoading(false));
   }, [db]);
@@ -64,16 +84,24 @@ export function RecurringBillsProvider({ children }: { children: ReactNode }) {
     setPaydayState(day);
   }
 
+  async function setSalary(amount: number) {
+    await settingsDb.setSetting(db, "salary", amount.toString());
+    setSalaryState(amount);
+  }
+
   return (
     <RecurringBillsContext.Provider
       value={{
         bills,
         payday,
+        salary,
+        lastSalaryAt,
         isLoading,
         addBill,
         updateBill,
         archiveBill,
         setPayday,
+        setSalary,
         reloadBills: reload,
       }}
     >

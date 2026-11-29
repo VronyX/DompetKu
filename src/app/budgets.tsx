@@ -1,0 +1,232 @@
+import { router } from "expo-router";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+
+import { budgetStatusColor, ProgressBar } from "@/components/ProgressBar";
+import { useBudgets } from "@/context/BudgetsContext";
+import { useCategories } from "@/context/CategoriesContext";
+import { useRecurringBills } from "@/context/RecurringBillsContext";
+import {
+  budgetStatus,
+  formatBudgetPeriod,
+  remainingPerDay,
+  usedPercent,
+} from "@/lib/budget";
+import { daysUntil, formatDaysLeft } from "@/lib/creditCard";
+import { formatRupiah } from "@/lib/formatRupiah";
+import type { Budget } from "@/types/budget";
+
+// Halaman "Budget": daftar batas belanja per kategori untuk periode berjalan.
+export default function Budgets() {
+  const { budgets, period } = useBudgets();
+  const { categories } = useCategories();
+  const { payday } = useRecurringBills();
+
+  // Sisa hari termasuk hari ini (end = hari pertama periode berikutnya).
+  const daysLeft = daysUntil(period.end, new Date());
+
+  const totalAmount = budgets.reduce((sum, budget) => sum + budget.amount, 0);
+  const totalSpent = budgets.reduce((sum, budget) => sum + budget.spent, 0);
+
+  function getCategoryName(categoryId: number): string {
+    return categories.find((category) => category.id === categoryId)?.name ?? "?";
+  }
+
+  // Urutkan: yang paling banyak terpakai (persentase) di atas, supaya yang perlu diwaspadai
+  // langsung terlihat. [...budgets] = salinan, karena sort() mengubah array aslinya
+  // (state React tidak boleh diubah langsung).
+  const sortedBudgets = [...budgets].sort(
+    (a, b) => usedPercent(b.spent, b.amount) - usedPercent(a.spent, a.amount),
+  );
+
+  return (
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      {/* --- Periode & total --- */}
+      <View style={styles.summary}>
+        <Text style={styles.periodText}>
+          Periode {formatBudgetPeriod(period)} · berakhir {formatDaysLeft(daysLeft - 1)}
+        </Text>
+        {budgets.length > 0 && (
+          <>
+            <Text style={styles.summaryAmount}>
+              {formatRupiah(totalSpent)}{" "}
+              <Text style={styles.summaryOf}>dari {formatRupiah(totalAmount)}</Text>
+            </Text>
+            <ProgressBar
+              percent={usedPercent(totalSpent, totalAmount)}
+              color={budgetStatusColor[budgetStatus(totalSpent, totalAmount)]}
+            />
+          </>
+        )}
+      </View>
+
+      {payday === null && (
+        <Pressable onPress={() => router.push("/bills")}>
+          <Text style={styles.notice}>
+            Tanggal gajian belum diatur, jadi periode = bulan kalender. Ketuk untuk mengatur.
+          </Text>
+        </Pressable>
+      )}
+
+      {/* --- Daftar budget --- */}
+      <View style={styles.headerRow}>
+        <Text style={styles.sectionTitle}>Per kategori</Text>
+        <Pressable onPress={() => router.push("/add-budget")} hitSlop={8}>
+          <Text style={styles.link}>+ Budget</Text>
+        </Pressable>
+      </View>
+
+      {budgets.length === 0 ? (
+        <Text style={styles.emptyText}>
+          Belum ada budget. Tekan &quot;+ Budget&quot; untuk membatasi belanja per kategori.
+        </Text>
+      ) : (
+        <View style={styles.list}>
+          {sortedBudgets.map((budget) => (
+            <BudgetItem
+              key={budget.id}
+              budget={budget}
+              categoryName={getCategoryName(budget.categoryId)}
+              daysLeft={daysLeft}
+            />
+          ))}
+        </View>
+      )}
+    </ScrollView>
+  );
+}
+
+type BudgetItemProps = {
+  budget: Budget;
+  categoryName: string;
+  daysLeft: number;
+};
+
+// Satu kartu budget. Ditekan -> halaman Ubah Budget.
+function BudgetItem({ budget, categoryName, daysLeft }: BudgetItemProps) {
+  const percent = usedPercent(budget.spent, budget.amount);
+  const status = budgetStatus(budget.spent, budget.amount);
+  const remaining = budget.amount - budget.spent;
+
+  return (
+    <Pressable
+      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      onPress={() => router.push({ pathname: "/budget/[id]", params: { id: budget.id } })}
+    >
+      <View style={styles.cardRow}>
+        <Text style={styles.categoryName}>{categoryName}</Text>
+        <Text style={[styles.percent, { color: budgetStatusColor[status] }]}>{percent}%</Text>
+      </View>
+      <Text style={styles.amountText}>
+        {formatRupiah(budget.spent)} dari {formatRupiah(budget.amount)}
+      </Text>
+      <ProgressBar percent={percent} color={budgetStatusColor[status]} />
+      <Text style={[styles.info, status === "over" && styles.over]}>
+        {remaining >= 0
+          ? `Sisa ${formatRupiah(remaining)} · ${formatRupiah(
+              remainingPerDay(budget.spent, budget.amount, daysLeft),
+            )}/hari`
+          : `Lewat ${formatRupiah(-remaining)}`}
+      </Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: "#F3F4F6",
+  },
+  content: {
+    padding: 16,
+    paddingBottom: 48,
+  },
+  summary: {
+    gap: 8,
+    padding: 16,
+    borderRadius: 12,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
+  },
+  periodText: {
+    fontSize: 14,
+    color: "#6B7280",
+  },
+  summaryAmount: {
+    fontSize: 20,
+    fontWeight: "700",
+    color: "#111827",
+  },
+  summaryOf: {
+    fontSize: 14,
+    fontWeight: "400",
+    color: "#6B7280",
+  },
+  notice: {
+    marginTop: 12,
+    fontSize: 13,
+    color: "#208AEF",
+  },
+  headerRow: {
+    marginTop: 24,
+    marginBottom: 8,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#111827",
+  },
+  link: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: "#208AEF",
+  },
+  emptyText: {
+    marginTop: 8,
+    fontSize: 15,
+    color: "#6B7280",
+  },
+  list: {
+    gap: 12,
+  },
+  card: {
+    gap: 6,
+    padding: 16,
+    borderRadius: 12,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
+  },
+  pressed: {
+    opacity: 0.7,
+  },
+  cardRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  categoryName: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: "#111827",
+  },
+  percent: {
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  amountText: {
+    fontSize: 14,
+    color: "#374151",
+  },
+  info: {
+    fontSize: 13,
+    color: "#6B7280",
+  },
+  over: {
+    color: "#DC2626",
+    fontWeight: "600",
+  },
+});

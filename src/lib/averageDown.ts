@@ -172,3 +172,11 @@ export function breakEvenPrice(
 
   return { exactPrice, orderPrice: roundUpToTick(exactPrice) };
 }
+
+// Harga rata-rata untuk ditampilkan: "1.234,5" (maks 1 angka desimal, koma desimal ala Indonesia).
+export function formatAvgPrice(price: number): string {
+  const rounded = Math.round(price * 10) / 10;
+  const [whole, decimal] = rounded.toString().split(".");
+  const withDots = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return decimal ? `${withDots},${decimal}` : withDots;
+}

@@ -49,6 +49,10 @@ Stack: Expo + TypeScript + Expo Router + expo-sqlite. All UI text in Indonesian;
 - [x] 7. Transfers & credit cards (limit, statement date, due date) ✅
 - [x] 8. Safe-to-spend until payday + recurring bills ✅
 - [x] 9. Split bill + debts and receivables: remaining computed via SQL (not stored); repayment in installments; overpayment → user picks income/expense OR a new debt in the opposite direction; "forgive the remainder" (`debts.forgiven_amount`, no transaction) ✅
-- [ ] 10. Backup to Google Drive
+- [x] 10. Budgets, savings goals, stock investments, financial health score ✅
+  - [x] 10a. Budget per expense category; period = payday cycle (calendar month if no payday); spent computed via SQL ✅
+  - [x] 10b. Savings goals: 1 goal = 1 savings wallet (saved = its balance); excluded from safe-to-spend; max one goal marked as emergency fund ✅
+  - [x] 10c. Stocks: no portfolio tracking (needs live prices). RDN = normal wallet (top up = `transfer`); average-down calculator screen only (manual input, not stored; broker fees saved in `settings`) ✅
+  - [x] 10d. Financial health score (weighted components, missing data skipped) + net worth; monthly salary setting (debt ratio baseline, "Gaji masuk" prompt, emergency fund suggestion) ✅
 - [ ] 11. Development build + reading m-banking notifications
-- [ ] 12. Budgets, savings goals, stock investments, financial health score
+- [ ] 12. Backup to Google Drive (needs the development build from stage 11 for Google sign-in)

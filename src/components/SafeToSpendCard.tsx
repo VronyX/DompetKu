@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useRecurringBills } from "@/context/RecurringBillsContext";
+import { useSavingsGoals } from "@/context/SavingsGoalsContext";
 import { useWallets } from "@/context/WalletsContext";
 import { formatDaysLeft } from "@/lib/creditCard";
 import { formatDayMonth } from "@/lib/dates";
@@ -13,6 +14,7 @@ import { computeSafeToSpend } from "@/lib/safeToSpend";
 export function SafeToSpendCard() {
   const { wallets } = useWallets();
   const { bills, payday } = useRecurringBills();
+  const { goals } = useSavingsGoals();
 
   const openBills = () => router.push("/bills");
 
@@ -33,7 +35,9 @@ export function SafeToSpendCard() {
 
   // Dihitung ulang setiap render. Murah (datanya sedikit), dan otomatis ikut berubah saat
   // saldo/tagihan berubah, karena wallets & bills berasal dari context.
-  const result = computeSafeToSpend(wallets, bills, payday, new Date());
+  // Dompet target tabungan tidak ikut dihitung (Tahap 10b).
+  const goalWalletIds = goals.map((goal) => goal.walletId);
+  const result = computeSafeToSpend(wallets, bills, payday, new Date(), goalWalletIds);
   const isShort = result.safeAmount < 0;
 
   return (
@@ -60,6 +64,11 @@ export function SafeToSpendCard() {
           <Text style={styles.rowLabel}>Uang siap pakai (tanpa kartu kredit)</Text>
           <Text style={styles.rowValue}>{formatRupiah(result.spendable)}</Text>
         </View>
+        {result.reserved !== 0 && (
+          <Text style={styles.rowLabel}>
+            Tabungan {formatRupiah(result.reserved)} tidak dihitung (untuk target tabungan).
+          </Text>
+        )}
         {/* key pakai index: nama tagihan bisa kembar, dan daftar ini tidak diubah urutannya. */}
         {result.dueItems.map((item, index) => (
           <View key={index} style={styles.row}>

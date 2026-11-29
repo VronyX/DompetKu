@@ -81,8 +81,10 @@ export type SafeToSpend = {
   payday: Date;
   // Sisa hari sampai gajian (minimal 1).
   daysLeft: number;
-  // Total saldo dompet selain kartu kredit.
+  // Total saldo dompet selain kartu kredit & dompet tabungan.
   spendable: number;
+  // Total saldo dompet tabungan (Tahap 10b), tidak ikut "siap pakai". Hanya untuk ditampilkan.
+  reserved: number;
   // Tagihan rutin & tagihan kartu kredit yang jatuh tempo sebelum gajian, urut tanggal.
   dueItems: DueItem[];
   totalDue: number;
@@ -97,14 +99,22 @@ export function computeSafeToSpend(
   bills: RecurringBill[],
   paydayDay: number,
   today: Date,
+  // Dompet yang uangnya sudah "dipesan" untuk target tabungan (Tahap 10b). Default kosong,
+  // supaya pemanggil lama (dan test lama) tetap jalan tanpa diubah.
+  reservedWalletIds: number[] = [],
 ): SafeToSpend {
   const payday = nextPayday(paydayDay, today);
   const daysLeft = daysUntil(payday, today);
   const activeWallets = wallets.filter((wallet) => !wallet.isArchived);
 
-  // Uang siap pakai: semua dompet kecuali kartu kredit (saldo kartu kredit = utang, bukan uang).
-  const spendable = activeWallets
-    .filter((wallet) => wallet.type !== "credit_card")
+  // Uang siap pakai: semua dompet kecuali kartu kredit (saldo kartu kredit = utang, bukan uang)
+  // dan dompet tabungan (uangnya untuk target, bukan untuk belanja).
+  const cashWallets = activeWallets.filter((wallet) => wallet.type !== "credit_card");
+  const spendable = cashWallets
+    .filter((wallet) => !reservedWalletIds.includes(wallet.id))
+    .reduce((sum, wallet) => sum + wallet.balance, 0);
+  const reserved = cashWallets
+    .filter((wallet) => reservedWalletIds.includes(wallet.id))
     .reduce((sum, wallet) => sum + wallet.balance, 0);
 
   const dueItems: DueItem[] = [];
@@ -140,5 +150,5 @@ export function computeSafeToSpend(
   const safeAmount = spendable - totalDue;
   const perDay = safeAmount > 0 ? Math.floor(safeAmount / daysLeft) : 0;
 
-  return { payday, daysLeft, spendable, dueItems, totalDue, safeAmount, perDay };
+  return { payday, daysLeft, spendable, reserved, dueItems, totalDue, safeAmount, perDay };
 }

@@ -1,6 +1,7 @@
 import { useSQLiteContext } from "expo-sqlite";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
+import { useBudgets } from "@/context/BudgetsContext";
 import { useCategories } from "@/context/CategoriesContext";
 import { useDebts } from "@/context/DebtsContext";
 import { useRecurringBills } from "@/context/RecurringBillsContext";
@@ -67,11 +68,13 @@ const TransactionsContext = createContext<TransactionsContextValue | null>(null)
 // Tahap 8: status "sudah dibayar" tagihan rutin juga dihitung dari transaksi, jadi
 // RecurringBillsContext ikut dibaca ulang -> harus berada di dalam <RecurringBillsProvider> juga.
 // Tahap 9: sisa hutang juga dihitung dari transaksi -> DebtsContext ikut dibaca ulang.
+// Tahap 10a: "terpakai" di budget juga dihitung dari transaksi -> BudgetsContext ikut dibaca ulang.
 export function TransactionsProvider({ children }: { children: ReactNode }) {
   const db = useSQLiteContext();
   const { reloadWallets } = useWallets();
   const { reloadBills } = useRecurringBills();
   const { reloadDebts } = useDebts();
+  const { reloadBudgets } = useBudgets();
   const { categories } = useCategories();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -91,6 +94,7 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
       reloadWallets(),
       reloadBills(),
       reloadDebts(),
+      reloadBudgets(),
     ]);
     setTransactions(freshTransactions);
   }

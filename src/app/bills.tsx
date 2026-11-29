@@ -8,17 +8,20 @@ import { useWallets } from "@/context/WalletsContext";
 import { daysUntil, formatDaysLeft } from "@/lib/creditCard";
 import { formatDayMonth, formatPeriod, toDbDateTime } from "@/lib/dates";
 import { formatRupiah } from "@/lib/formatRupiah";
+import { formatRupiahInput, parseRupiahInput } from "@/lib/rupiahInput";
 import { currentBillOccurrence, toPeriod } from "@/lib/safeToSpend";
 import type { RecurringBill } from "@/types/recurringBill";
 
 // Halaman "Gajian & Tagihan Rutin": atur tanggal gajian, lihat & bayar tagihan bulanan.
 export default function Bills() {
-  const { bills, payday, setPayday } = useRecurringBills();
+  const { bills, payday, salary, setPayday, setSalary } = useRecurringBills();
   const { wallets } = useWallets();
   const { addTransaction } = useTransactions();
 
   const [paydayText, setPaydayText] = useState(payday?.toString() ?? "");
   const [paydayError, setPaydayError] = useState<string | null>(null);
+  const [salaryInput, setSalaryInput] = useState<number | null>(salary);
+  const [salaryError, setSalaryError] = useState<string | null>(null);
 
   const activeBills = bills.filter((bill) => !bill.isArchived);
   const today = new Date();
@@ -32,6 +35,16 @@ export default function Bills() {
     setPaydayError(null);
     await setPayday(day);
     Alert.alert("Tersimpan", `Tanggal gajian: setiap tanggal ${day}.`);
+  }
+
+  async function saveSalary() {
+    if (salaryInput === null || salaryInput <= 0) {
+      setSalaryError("Isi gaji bersih per bulan.");
+      return;
+    }
+    setSalaryError(null);
+    await setSalary(salaryInput);
+    Alert.alert("Tersimpan", `Gaji per bulan: ${formatRupiah(salaryInput)}.`);
   }
 
   // Bayar = buat satu transaksi PENGELUARAN yang terhubung ke tagihan & bulannya.
@@ -121,6 +134,36 @@ export default function Bills() {
       {paydayError !== null && <Text style={styles.errorText}>{paydayError}</Text>}
       <Text style={styles.hint}>
         Gajian setiap bulan di tanggal ini. Kalau bulannya lebih pendek, dipakai hari terakhir.
+      </Text>
+
+      {/* --- Jumlah gaji --- */}
+      <Text style={styles.sectionTitle}>Gaji per bulan</Text>
+      <View style={styles.paydayRow}>
+        <View style={[styles.amountRow, salaryError !== null && styles.inputError]}>
+          <Text style={styles.prefix}>Rp</Text>
+          <TextInput
+            style={styles.amountInput}
+            value={formatRupiahInput(salaryInput)}
+            onChangeText={(text) => {
+              setSalaryInput(parseRupiahInput(text));
+              setSalaryError(null);
+            }}
+            placeholder="0"
+            placeholderTextColor="#9CA3AF"
+            keyboardType="number-pad"
+          />
+        </View>
+        <Pressable
+          style={({ pressed }) => [styles.smallButton, pressed && styles.pressed]}
+          onPress={saveSalary}
+        >
+          <Text style={styles.smallButtonText}>Simpan</Text>
+        </Pressable>
+      </View>
+      {salaryError !== null && <Text style={styles.errorText}>{salaryError}</Text>}
+      <Text style={styles.hint}>
+        Gaji bersih (yang masuk rekening). Dipakai untuk skor kesehatan dan tombol &quot;Gaji
+        masuk&quot; di beranda. Gajinya tetap perlu dicatat sebagai pemasukan supaya saldo bertambah.
       </Text>
 
       {/* --- Daftar tagihan --- */}
@@ -218,6 +261,28 @@ const styles = StyleSheet.create({
   },
   inputError: {
     borderColor: "#DC2626",
+  },
+  amountRow: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#D1D5DB",
+    backgroundColor: "#FFFFFF",
+  },
+  prefix: {
+    marginRight: 6,
+    fontSize: 16,
+    fontWeight: "600",
+    color: "#6B7280",
+  },
+  amountInput: {
+    flex: 1,
+    paddingVertical: 12,
+    fontSize: 16,
+    color: "#111827",
   },
   errorText: {
     marginTop: 4,

@@ -2,6 +2,7 @@ import {
   AJAIB_FEES,
   breakEvenPrice,
   buildBuyPlan,
+  formatAvgPrice,
   getTickSize,
   lotsNeededForTarget,
   roundUpToTick,
@@ -131,5 +132,13 @@ describe("breakEvenPrice", () => {
     // 4.990 → BEP ≈ 5.009,96 (rentang ≥5.000, fraksi 25) → 5.025
     const result = breakEvenPrice({ lots: 1, avgPrice: 4990 }, AJAIB_FEES);
     expect(result.orderPrice).toBe(5025);
+  });
+});
+
+describe("formatAvgPrice", () => {
+  test("titik ribuan, maks 1 desimal dengan koma", () => {
+    expect(formatAvgPrice(9000)).toBe("9.000");
+    expect(formatAvgPrice(1234.56)).toBe("1.234,6");
+    expect(formatAvgPrice(150)).toBe("150");
   });
 });

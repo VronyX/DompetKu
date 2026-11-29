@@ -185,6 +185,60 @@ const migrations: string[] = [
   ALTER TABLE debts
     ADD COLUMN forgiven_amount INTEGER NOT NULL DEFAULT 0 CHECK (forgiven_amount >= 0);
   `,
+
+  // 8: budget per kategori pengeluaran (Tahap 10a)
+  `
+  -- Satu baris = batas belanja satu kategori per periode (siklus gajian).
+  -- Sengaja TANPA kolom "terpakai": dihitung dari transaksi (lihat getActiveBudgets()).
+  CREATE TABLE budgets (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    -- Hanya kategori jenis 'expense' (diatur oleh form, bukan CHECK).
+    category_id INTEGER NOT NULL REFERENCES categories (id) ON DELETE RESTRICT,
+    -- Batas per periode (rupiah).
+    amount      INTEGER NOT NULL CHECK (amount > 0),
+    is_archived INTEGER NOT NULL DEFAULT 0 CHECK (is_archived IN (0, 1)),
+    created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
+    updated_at  TEXT    NOT NULL DEFAULT (datetime('now'))
+  );
+
+  -- Satu kategori hanya boleh punya satu budget aktif. Budget yang diarsipkan tidak ikut dicek.
+  CREATE UNIQUE INDEX idx_budgets_active_category ON budgets (category_id) WHERE is_archived = 0;
+  `,
+
+  // 9: target tabungan (Tahap 10b)
+  `
+  -- Satu target = satu dompet tabungan. Uang terkumpul = saldo dompet itu (dihitung, tidak disimpan),
+  -- jadi menabung cukup dicatat sebagai transfer ke dompet tersebut.
+  CREATE TABLE savings_goals (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    name          TEXT    NOT NULL,
+    target_amount INTEGER NOT NULL CHECK (target_amount > 0),
+    -- Tanggal target (tanggal lokal "YYYY-MM-DD", tanpa jam). NULL = tanpa tenggat.
+    target_date   TEXT
+      CHECK (target_date IS NULL OR target_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+    wallet_id     INTEGER NOT NULL REFERENCES wallets (id) ON DELETE RESTRICT,
+    is_archived   INTEGER NOT NULL DEFAULT 0 CHECK (is_archived IN (0, 1)),
+    created_at    TEXT    NOT NULL DEFAULT (datetime('now')),
+    updated_at    TEXT    NOT NULL DEFAULT (datetime('now'))
+  );
+
+  -- Satu dompet hanya untuk satu target aktif (kalau dua target berbagi dompet,
+  -- saldonya akan terhitung dua kali).
+  CREATE UNIQUE INDEX idx_savings_goals_active_wallet ON savings_goals (wallet_id)
+    WHERE is_archived = 0;
+  `,
+
+  // 10: tanda "dana darurat" di target tabungan (Tahap 10b/10d)
+  // Skor kesehatan memakai saldo dompet target ini sebagai dana darurat. Baris lama otomatis 0.
+  `
+  ALTER TABLE savings_goals
+    ADD COLUMN is_emergency_fund INTEGER NOT NULL DEFAULT 0 CHECK (is_emergency_fund IN (0, 1));
+
+  -- Maksimal satu target aktif yang ditandai dana darurat. Index hanya berisi baris yang
+  -- ditandai, jadi target biasa (0) boleh banyak.
+  CREATE UNIQUE INDEX idx_savings_goals_active_emergency ON savings_goals (is_emergency_fund)
+    WHERE is_archived = 0 AND is_emergency_fund = 1;
+  `,
 ];
 
 // Dipanggil oleh <SQLiteProvider onInit={...}> setiap kali aplikasi dibuka,

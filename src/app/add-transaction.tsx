@@ -9,6 +9,7 @@ import type { TransactionType } from "@/types/transaction";
 //   router.push({ pathname: "/add-transaction", params: { amount: "25000", note: "kopi" } })
 // atau dari tombol "Bayar Tagihan" kartu kredit:
 //   { type: "transfer", toWalletId: "3", amount: "1500000", note: "Bayar tagihan BNI CC" }
+// atau dari tombol "Gaji masuk": { type: "income", amount: "8000000", categoryId: "12", note: "Gaji" }
 // Route params SELALU berupa string (seperti query string ?amount=25000 di URL),
 // jadi di sini diubah kembali ke angka.
 type AddTransactionParams = {
@@ -16,6 +17,7 @@ type AddTransactionParams = {
   amount?: string;
   walletId?: string;
   toWalletId?: string;
+  categoryId?: string;
   note?: string;
 };
 
@@ -41,6 +43,7 @@ export default function AddTransaction() {
     amount: toNumberOrUndefined(params.amount),
     walletId: toNumberOrUndefined(params.walletId),
     toWalletId: toNumberOrUndefined(params.toWalletId),
+    categoryId: toNumberOrUndefined(params.categoryId),
     note: params.note || undefined,
   };
 

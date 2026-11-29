@@ -180,4 +180,17 @@ describe("computeSafeToSpend", () => {
     expect(result.safeAmount).toBe(-500_000);
     expect(result.perDay).toBe(0);
   });
+
+  it("dompet tabungan (Tahap 10b) tidak dihitung sebagai uang siap pakai", () => {
+    const result = computeSafeToSpend(
+      [wallet({ balance: 1_000_000 }), wallet({ id: 2, name: "Jago Liburan", balance: 4_000_000 })],
+      [],
+      25,
+      today,
+      [2],
+    );
+    expect(result.spendable).toBe(1_000_000);
+    expect(result.reserved).toBe(4_000_000);
+    expect(result.safeAmount).toBe(1_000_000);
+  });
 });

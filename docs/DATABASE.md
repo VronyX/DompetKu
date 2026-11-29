@@ -29,6 +29,9 @@ yang nomornya > `user_version` dijalankan berurutan, masing-masing dalam satu tr
 | 5 | Tabel `settings` + tabel `recurring_bills`; kolom `transactions.recurring_bill_id`, `transactions.bill_period` + index |
 | 6 | Tabel `debts`; kolom `transactions.debt_id` + index |
 | 7 | Kolom `debts.forgiven_amount` |
+| 8 | Tabel `budgets` + unique index kategori budget aktif |
+| 9 | Tabel `savings_goals` + unique index dompet target aktif |
+| 10 | Kolom `savings_goals.is_emergency_fund` + unique index (maks. satu dana darurat aktif) |
 
 Setiap kali koneksi dibuka juga dijalankan: `PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;`
 
@@ -150,6 +153,9 @@ Key yang dipakai:
 | Key | Contoh | Arti |
 | --- | ------ | ---- |
 | `payday` | `25` | Tanggal gajian tiap bulan (1–31) |
+| `salary` | `8000000` | Gaji bersih per bulan (rupiah). Patokan skor kesehatan & tombol "Gaji masuk" |
+| `stock_buy_fee_percent` | `0.15` | Fee beli saham dalam persen, untuk kalkulator average down (Tahap 10c) |
+| `stock_sell_fee_percent` | `0.25` | Fee jual saham dalam persen, termasuk pajak, untuk kalkulator average down (Tahap 10c) |
 
 ## Tabel `recurring_bills`
 
@@ -225,6 +231,123 @@ Operasi (semuanya di `TransactionsContext`):
 
 Hutang tidak masuk hitungan "aman dibelanjakan" selain lewat saldo dompet.
 
+## Tabel `budgets`
+
+Batas belanja per kategori pengeluaran, per periode (Tahap 10a).
+Query di `src/db/budgets.ts`, helper murni di `src/lib/budget.ts`.
+
+| Kolom | Tipe | Aturan | Keterangan |
+| ----- | ---- | ------ | ---------- |
+| `id` | INTEGER | PK, AUTOINCREMENT | |
+| `category_id` | INTEGER | NOT NULL, FK `categories(id)` ON DELETE RESTRICT | Hanya kategori `expense` (diatur form, bukan CHECK) |
+| `amount` | INTEGER | NOT NULL, CHECK `> 0` | Batas per periode (rupiah) |
+| `is_archived` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | 1 = dihapus |
+| `created_at` | TEXT | NOT NULL, default `datetime('now')` | |
+| `updated_at` | TEXT | NOT NULL, default `datetime('now')` | |
+
+Index:
+
+- `idx_budgets_active_category`: UNIQUE pada `category_id` **WHERE `is_archived = 0`**.
+  Satu kategori hanya punya satu budget aktif. Form juga tidak menawarkan kategori yang sudah dipakai.
+
+Nominal berlaku sama untuk setiap periode (tidak ada riwayat per periode): mengubah `amount`
+juga mengubah tampilan periode berjalan.
+
+### Periode (tidak disimpan)
+
+Dihitung oleh `currentBudgetPeriod()`, dalam jam lokal, dengan batas akhir **eksklusif**:
+
+- Tanggal gajian (`settings.payday`) diatur → **siklus gajian**: dari tanggal gajian terakhir
+  (hari ini ikut, jadi hari gajian = hari pertama periode baru) sampai sebelum gajian berikutnya.
+  Contoh gajian 25: 25 Nov 00:00 ≤ waktu < 25 Des 00:00. Bulan pendek → hari terakhir bulan itu.
+- Belum diatur → **bulan kalender**: 1 Nov 00:00 ≤ waktu < 1 Des 00:00.
+
+### Terpakai (tidak disimpan)
+
+`spent` dihitung di `getActiveBudgets()` dengan `LEFT JOIN transactions` + `GROUP BY`:
+jumlah `amount` transaksi `expense`, `confirmed`, belum diarsipkan, dengan `category_id` sama,
+dan `occurred_at` di dalam periode. Batas periode diubah ke UTC (`toDbDateTime`) sebelum dibandingkan.
+Syarat transaksi ditaruh di `ON` (bukan `WHERE`) supaya budget tanpa pengeluaran tetap muncul (0).
+
+Hanya `expense` yang dihitung: split bill hanya bagian saya; `transfer` (mis. bayar kartu kredit)
+dan `debt_*` tidak ikut. Belanja pakai kartu kredit ikut, karena tercatat sebagai `expense`.
+
+Status (`budgetStatus()`): **aman** < 80%, **hampir habis** 80–100%, **lewat** > 100%.
+
+## Tabel `savings_goals`
+
+Target tabungan (Tahap 10b). Query di `src/db/savingsGoals.ts`, helper murni di `src/lib/savingsGoal.ts`.
+
+| Kolom | Tipe | Aturan | Keterangan |
+| ----- | ---- | ------ | ---------- |
+| `id` | INTEGER | PK, AUTOINCREMENT | |
+| `name` | TEXT | NOT NULL | Maks 30 karakter (divalidasi di form) |
+| `target_amount` | INTEGER | NOT NULL, CHECK `> 0` | Rupiah |
+| `target_date` | TEXT | boleh NULL, CHECK NULL atau `GLOB 'YYYY-MM-DD'` | Tenggat. **Tanggal lokal tanpa jam** (bukan UTC), karena hanya tanggal. NULL = tanpa tenggat |
+| `wallet_id` | INTEGER | NOT NULL, FK `wallets(id)` ON DELETE RESTRICT | Dompet tempat uangnya dikumpulkan. Bukan kartu kredit (diatur form) |
+| `is_emergency_fund` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | 1 = target ini dana darurat. Maks. satu target aktif (`idx_savings_goals_active_emergency`, partial unique index `WHERE is_archived = 0 AND is_emergency_fund = 1`) |
+| `is_archived` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | 1 = dihapus |
+| `created_at` | TEXT | NOT NULL, default `datetime('now')` | |
+| `updated_at` | TEXT | NOT NULL, default `datetime('now')` | |
+
+Index:
+
+- `idx_savings_goals_active_wallet`: UNIQUE pada `wallet_id` **WHERE `is_archived = 0`**.
+  Satu dompet hanya untuk satu target aktif, supaya saldonya tidak terhitung dua kali.
+
+**Tidak ada kolom "terkumpul".** Uang terkumpul = saldo dompet `wallet_id` (dihitung di `getAllWallets()`),
+saldo minus dianggap 0. Menabung = `transfer` ke dompet itu; mengambil tabungan = `transfer` keluar
+(atau `expense` langsung dari dompet itu). Tombol "+ Isi tabungan" membuka form transfer dengan isian awal.
+
+Dihitung di `goalProgress()` (tidak disimpan):
+
+- `kurang = max(target − terkumpul, 0)`; tercapai kalau kurang = 0.
+- Ada tenggat & belum tercapai → `per bulan = ceil(kurang ÷ sisa bulan)`, sisa bulan dihitung per
+  "tanggal yang sama bulan berikutnya", minimal 1. Tenggat lewat → ditandai terlambat.
+
+Saldo dompet target **tidak dihitung** sebagai uang siap pakai di "aman dibelanjakan"
+(`reservedWalletIds` di `computeSafeToSpend()`), tapi tetap ikut Total Saldo di beranda.
+
+## Saham (tanpa tabel)
+
+Tahap 10c sengaja **tidak** mencatat portofolio saham (butuh harga terkini, repot diisi manual).
+Dompet RDN = dompet biasa: top up / tarik dana = `transfer`. Yang ada hanya kalkulator average down
+(`src/app/average-down.tsx`, rumus di `src/lib/averageDown.ts`). Posisi diisi manual tiap dipakai
+dan tidak disimpan; hanya fee broker yang disimpan di `settings`.
+
+## Skor kesehatan keuangan
+
+Tahap 10d. Tidak ada tabel: dihitung di `computeHealthScore()` (`src/lib/healthScore.ts`),
+datanya dikumpulkan oleh hook `useHealthScore()` (`src/hooks/useHealthScore.ts`).
+
+Skor 0–100 = rata-rata tertimbang komponen. Komponen tanpa data (skor `null`) tidak ikut,
+bobotnya dibagi ke komponen lain.
+
+| Komponen | Bobot | Rumus (skor dibatasi 0–100) | Tanpa data kalau |
+| -------- | ----- | --------------------------- | ---------------- |
+| Rasio menabung | 25 | (pemasukan − pengeluaran) ÷ pemasukan, target 20%. Pemasukan 0 → pakai `salary` | pemasukan 0 dan `salary` kosong |
+| Dana darurat | 25 | dana darurat (atau uang tunai) ÷ pengeluaran, target 6 bulan | pengeluaran 0 |
+| Hutang | 20 | 1 − (hutang + tagihan CC) ÷ `salary` (kalau kosong: pemasukan); hutang 0 → 100 | ada hutang tapi `salary` & pemasukan 0 |
+| Disiplin budget | 15 | budget yang tidak lewat ÷ jumlah budget | belum ada budget |
+| Tagihan tepat waktu | 15 | 1 − tagihan terlambat ÷ jumlah tagihan | belum ada tagihan rutin |
+
+- Pemasukan/pengeluaran = `income`/`expense` **30 hari terakhir** (`getIncomeExpense()` di `src/db/reports.ts`,
+  rentang `last30Days()`), bukan siklus gajian, supaya selalu berisi satu bulan penuh.
+- Uang tunai = saldo semua dompet aktif selain kartu kredit (termasuk tabungan & RDN).
+- Dana darurat = saldo dompet target dengan `is_emergency_fund = 1`. Kalau belum ada (atau dompetnya
+  dihapus), komponen dana darurat memakai uang tunai sebagai perkiraan, dan tip-nya menyarankan menandai target.
+- Predikat: ≥ 80 Sehat, ≥ 60 Cukup, ≥ 40 Perlu perhatian, sisanya Kurang sehat.
+
+**Kekayaan bersih** (`netWorth()`) = saldo semua dompet aktif (kartu kredit sudah minus, RDN ikut)
++ piutang − hutang. Nilai saham tidak dihitung (tidak dicatat).
+
+## Tombol "Gaji masuk"
+
+Tidak disimpan. `shouldPromptSalary()` (`src/lib/salary.ts`) menampilkan kartu di beranda kalau:
+hari ini masih 7 hari pertama siklus gajian (`currentBudgetPeriod`) **dan** belum ada pemasukan
+kategori `Gaji` sejak 5 hari sebelum awal siklus (`getLastSalaryAt()` di `src/db/reports.ts`).
+Tombolnya membuka form pemasukan dengan nominal `salary` dan kategori Gaji terisi.
+
 ## Aman dibelanjakan sampai gajian
 
 Dihitung di `computeSafeToSpend()` (`src/lib/safeToSpend.ts`), tidak disimpan:
@@ -235,7 +358,7 @@ per hari = aman ÷ sisa hari sampai gajian (dibulatkan ke bawah; 0 kalau minus)
 ```
 
 - Gajian berikutnya = tanggal `payday` **setelah** hari ini (hari gajian → bulan depan).
-- Uang siap pakai = saldo semua dompet aktif **selain** kartu kredit.
+- Uang siap pakai = saldo semua dompet aktif **selain** kartu kredit dan dompet target tabungan (Tahap 10b).
 - Tagihan rutin: yang belum dibayar dengan jatuh tempo < gajian (termasuk yang terlambat).
 - Kartu kredit: seluruh tagihan (`outstandingBill`) kalau jatuh tempo berikutnya < gajian.
   Kartu tanpa `due_day` tidak dihitung.

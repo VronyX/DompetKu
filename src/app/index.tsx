@@ -1,14 +1,21 @@
 import { router } from "expo-router";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
+import { BudgetCard } from "@/components/BudgetCard";
+import { CalculatorCard } from "@/components/CalculatorCard";
 import { DebtsCard } from "@/components/DebtsCard";
+import { GoalsCard } from "@/components/GoalsCard";
+import { HealthCard } from "@/components/HealthCard";
 import { QuickInput } from "@/components/QuickInput";
+import { SalaryCard } from "@/components/SalaryCard";
 import { SafeToSpendCard } from "@/components/SafeToSpendCard";
 import { TransactionItem } from "@/components/TransactionItem";
 import { WalletCard } from "@/components/WalletCard";
+import { useBudgets } from "@/context/BudgetsContext";
 import { useCategories } from "@/context/CategoriesContext";
 import { useDebts } from "@/context/DebtsContext";
 import { useRecurringBills } from "@/context/RecurringBillsContext";
+import { useSavingsGoals } from "@/context/SavingsGoalsContext";
 import { useTransactions } from "@/context/TransactionsContext";
 import { useWallets } from "@/context/WalletsContext";
 import { formatRupiah } from "@/lib/formatRupiah";
@@ -19,6 +26,8 @@ export default function Index() {
   const { categories, isLoading: isLoadingCategories } = useCategories();
   const { isLoading: isLoadingBills } = useRecurringBills();
   const { isLoading: isLoadingDebts } = useDebts();
+  const { isLoading: isLoadingBudgets } = useBudgets();
+  const { isLoading: isLoadingGoals } = useSavingsGoals();
 
   // Dompet yang diarsipkan (dihapus) tidak ditampilkan.
   const wallets = allWallets.filter((wallet) => !wallet.isArchived);
@@ -38,7 +47,15 @@ export default function Index() {
     return categories.find((category) => category.id === categoryId)?.name ?? null;
   }
 
-  if (isLoadingWallets || isLoadingTransactions || isLoadingCategories || isLoadingBills || isLoadingDebts) {
+  if (
+    isLoadingWallets ||
+    isLoadingTransactions ||
+    isLoadingCategories ||
+    isLoadingBills ||
+    isLoadingDebts ||
+    isLoadingBudgets ||
+    isLoadingGoals
+  ) {
     return (
       <View style={[styles.screen, styles.center]}>
         <ActivityIndicator size="large" color="#208AEF" />
@@ -76,9 +93,14 @@ export default function Index() {
             </View>
 
             {/* Kartu "aman dibelanjakan", input cepat, & hutang hanya muncul kalau sudah ada dompet. */}
+            {wallets.length > 0 && <SalaryCard />}
             {wallets.length > 0 && <SafeToSpendCard />}
             {wallets.length > 0 && <QuickInput />}
+            {wallets.length > 0 && <HealthCard />}
+            {wallets.length > 0 && <BudgetCard />}
+            {wallets.length > 0 && <GoalsCard />}
             {wallets.length > 0 && <DebtsCard />}
+            <CalculatorCard />
 
             {wallets.length === 0 ? (
               <Text style={styles.emptyText}>
