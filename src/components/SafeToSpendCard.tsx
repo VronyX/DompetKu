@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { useRecurringBills } from "@/context/RecurringBillsContext";
 import { useSavingsGoals } from "@/context/SavingsGoalsContext";
@@ -8,10 +8,12 @@ import { formatDaysLeft } from "@/lib/creditCard";
 import { formatDayMonth } from "@/lib/dates";
 import { formatRupiah } from "@/lib/formatRupiah";
 import { computeSafeToSpend } from "@/lib/safeToSpend";
+import { makeStyles } from "@/theme";
 
 // Kartu "Aman dibelanjakan sampai gajian" di beranda. Ditekan -> halaman Gajian & Tagihan.
 // Komponen ini hanya MENAMPILKAN; semua hitungannya ada di computeSafeToSpend (fungsi murni + test).
 export function SafeToSpendCard() {
+  const styles = useStyles();
   const { wallets } = useWallets();
   const { bills, payday } = useRecurringBills();
   const { goals } = useSavingsGoals();
@@ -84,41 +86,41 @@ export function SafeToSpendCard() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors }) => ({
   card: {
     marginBottom: 16,
     padding: 16,
     borderRadius: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: colors.border,
   },
   pressed: {
     opacity: 0.7,
   },
   title: {
     fontSize: 14,
-    color: "#6B7280",
+    color: colors.textMuted,
   },
   amount: {
     marginTop: 4,
     fontSize: 24,
     fontWeight: "700",
-    color: "#059669",
+    color: colors.success,
   },
   info: {
     marginTop: 2,
     fontSize: 14,
-    color: "#374151",
+    color: colors.textSecondary,
   },
   negative: {
-    color: "#DC2626",
+    color: colors.danger,
   },
   breakdown: {
     marginTop: 12,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: "#E5E7EB",
+    borderTopColor: colors.border,
     gap: 4,
   },
   row: {
@@ -129,10 +131,10 @@ const styles = StyleSheet.create({
   rowLabel: {
     flex: 1,
     fontSize: 13,
-    color: "#6B7280",
+    color: colors.textMuted,
   },
   rowValue: {
     fontSize: 13,
-    color: "#374151",
+    color: colors.textSecondary,
   },
-});
+}));

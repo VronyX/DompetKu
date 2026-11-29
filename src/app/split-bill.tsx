@@ -1,9 +1,18 @@
 import { router } from "expo-router";
 import { useRef, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, Text, TextInput, View } from "react-native";
 
 import { DateField } from "@/components/DateField";
-import { formStyles } from "@/components/formStyles";
+import { useFormStyles } from "@/components/formStyles";
+import {
+  AmountField,
+  Card,
+  Field,
+  FormActions,
+  Screen,
+  TextField,
+  useInputStyles,
+} from "@/components/ui";
 import { WalletPicker } from "@/components/WalletPicker";
 import { useCategories } from "@/context/CategoriesContext";
 import { useTransactions } from "@/context/TransactionsContext";
@@ -12,6 +21,7 @@ import { toDbDateTime } from "@/lib/dates";
 import { formatRupiah } from "@/lib/formatRupiah";
 import { formatRupiahInput, parseRupiahInput } from "@/lib/rupiahInput";
 import { computeMyShare, splitEvenly } from "@/lib/splitBill";
+import { makeStyles, useTheme } from "@/theme";
 
 // Satu baris orang di form. `key` = id sementara untuk React (bukan id database):
 // dibutuhkan supaya saat baris di tengah dihapus, React tahu baris MANA yang hilang.
@@ -27,6 +37,10 @@ const MAX_NOTE_LENGTH = 60;
 
 // Halaman "Split Bill": saya bayar seluruh tagihan, lalu bagian orang lain jadi piutang.
 export default function SplitBill() {
+  const formStyles = useFormStyles();
+  const inputStyles = useInputStyles();
+  const styles = useStyles();
+  const { colors } = useTheme();
   const { wallets } = useWallets();
   const { suggestCategory } = useCategories();
   const { addSplitBill } = useTransactions();
@@ -121,84 +135,75 @@ export default function SplitBill() {
   }
 
   return (
-    <ScrollView
-      style={formStyles.screen}
-      contentContainerStyle={formStyles.content}
-      keyboardShouldPersistTaps="handled"
-    >
+    <Screen>
       <Text style={formStyles.hint}>
         Kamu membayar seluruh tagihan. Bagianmu dicatat sebagai pengeluaran, bagian orang lain
         dicatat sebagai piutang.
       </Text>
 
       {/* --- Total --- */}
-      <Text style={formStyles.label}>Total tagihan</Text>
-      <View style={formStyles.amountRow}>
-        <Text style={formStyles.prefix}>Rp</Text>
-        <TextInput
-          style={formStyles.amountInput}
-          value={formatRupiahInput(total)}
-          onChangeText={(text) => {
-            setTotal(parseRupiahInput(text));
-            setError(null);
-          }}
-          placeholder="0"
-          placeholderTextColor="#9CA3AF"
-          keyboardType="number-pad"
-          autoFocus
-        />
-      </View>
+      <AmountField
+        label="Total tagihan"
+        value={total}
+        onChange={(value) => {
+          setTotal(value);
+          setError(null);
+        }}
+        autoFocus
+      />
 
       {/* --- Catatan --- */}
-      <Text style={formStyles.label}>Catatan</Text>
-      <TextInput
-        style={formStyles.input}
+      <TextField
+        label="Catatan"
         value={note}
         onChangeText={setNote}
         placeholder="Contoh: makan malam di Solaria"
-        placeholderTextColor="#9CA3AF"
         maxLength={MAX_NOTE_LENGTH}
       />
 
       {/* --- Dompet --- */}
-      <Text style={formStyles.label}>Dibayar pakai</Text>
-      <WalletPicker
-        wallets={activeWallets}
-        value={walletId}
-        onChange={(id) => {
-          setWalletId(id);
-          setError(null);
-        }}
-      />
+      <Field label="Dibayar pakai">
+        <WalletPicker
+          wallets={activeWallets}
+          value={walletId}
+          onChange={(id) => {
+            setWalletId(id);
+            setError(null);
+          }}
+        />
+      </Field>
 
       {/* --- Tanggal --- */}
-      <Text style={formStyles.label}>Tanggal</Text>
-      <DateField value={occurredAt} onChange={setOccurredAt} />
+      <Field label="Tanggal">
+        <DateField value={occurredAt} onChange={setOccurredAt} />
+      </Field>
 
       {/* --- Orang-orang --- */}
       <View style={styles.peopleHeader}>
         <Text style={formStyles.label}>Bagian orang lain</Text>
         <Pressable onPress={divideEvenly} hitSlop={8}>
-          <Text style={styles.link}>Bagi rata</Text>
+          <Text style={[formStyles.link, styles.headerLink]}>Bagi rata</Text>
         </Pressable>
       </View>
       <View style={styles.peopleList}>
         {people.map((person) => (
           <View key={person.key} style={styles.personRow}>
+            {/* Dua input dalam satu baris: tidak pakai TextField (yang punya label sendiri),
+                tapi tetap memakai style input yang sama lewat useInputStyles. */}
             <TextInput
-              style={[formStyles.input, styles.nameInput]}
+              style={[inputStyles.input, styles.nameInput]}
               value={person.name}
               onChangeText={(text) => updatePerson(person.key, { name: text })}
               placeholder="Nama"
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor={colors.textSubtle}
               maxLength={MAX_NAME_LENGTH}
             />
             <TextInput
-              style={[formStyles.input, styles.amountInput]}
+              style={[inputStyles.input, styles.amountInput]}
               value={formatRupiahInput(person.amount)}
               onChangeText={(text) => updatePerson(person.key, { amount: parseRupiahInput(text) })}
               placeholder="Rp 0"
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor={colors.textSubtle}
               keyboardType="number-pad"
             />
             <Pressable onPress={() => removePerson(person.key)} hitSlop={8}>
@@ -208,11 +213,11 @@ export default function SplitBill() {
         ))}
       </View>
       <Pressable onPress={addPerson} style={styles.addPerson} hitSlop={8}>
-        <Text style={styles.link}>+ Tambah orang</Text>
+        <Text style={formStyles.link}>+ Tambah orang</Text>
       </Pressable>
 
       {/* --- Ringkasan --- */}
-      <View style={[formStyles.card, styles.summary]}>
+      <Card style={styles.summary}>
         <View style={styles.summaryRow}>
           <Text style={styles.summaryLabel}>Total</Text>
           <Text style={styles.summaryValue}>{formatRupiah(total ?? 0)}</Text>
@@ -227,35 +232,23 @@ export default function SplitBill() {
             {formatRupiah(myShare)}
           </Text>
         </View>
-      </View>
+      </Card>
 
       {error !== null && <Text style={formStyles.errorText}>{error}</Text>}
 
-      <Pressable
-        style={({ pressed }) => [formStyles.button, (pressed || isSaving) && formStyles.buttonPressed]}
-        onPress={handleSave}
-        disabled={isSaving}
-      >
-        <Text style={formStyles.buttonText}>{isSaving ? "Menyimpan..." : "Simpan"}</Text>
-      </Pressable>
-      <Pressable style={formStyles.cancelButton} onPress={() => router.back()}>
-        <Text style={formStyles.cancelText}>Batal</Text>
-      </Pressable>
-    </ScrollView>
+      <FormActions onSave={handleSave} isSaving={isSaving} />
+    </Screen>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors }) => ({
   peopleHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-end",
   },
-  link: {
+  headerLink: {
     marginBottom: 6,
-    fontSize: 15,
-    fontWeight: "600",
-    color: "#208AEF",
   },
   peopleList: {
     gap: 8,
@@ -274,7 +267,7 @@ const styles = StyleSheet.create({
   remove: {
     paddingHorizontal: 4,
     fontSize: 18,
-    color: "#9CA3AF",
+    color: colors.textSubtle,
   },
   addPerson: {
     marginTop: 12,
@@ -292,24 +285,24 @@ const styles = StyleSheet.create({
   summaryLabel: {
     flex: 1,
     fontSize: 14,
-    color: "#6B7280",
+    color: colors.textMuted,
   },
   summaryValue: {
     fontSize: 14,
-    color: "#374151",
+    color: colors.textSecondary,
   },
   myShareLabel: {
     flex: 1,
     fontSize: 15,
     fontWeight: "700",
-    color: "#111827",
+    color: colors.text,
   },
   myShareValue: {
     fontSize: 15,
     fontWeight: "700",
-    color: "#111827",
+    color: colors.text,
   },
   negative: {
-    color: "#DC2626",
+    color: colors.danger,
   },
-});
+}));

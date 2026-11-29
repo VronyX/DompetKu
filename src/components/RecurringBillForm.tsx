@@ -1,11 +1,13 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Text } from "react-native";
 
+import { AmountField, Chip, ChipRow, Field, FormActions, Screen, TextField } from "@/components/ui";
+import { WalletPicker } from "@/components/WalletPicker";
 import { useCategories } from "@/context/CategoriesContext";
 import { useWallets } from "@/context/WalletsContext";
 import type { RecurringBillInput } from "@/db/recurringBills";
-import { formatRupiahInput, parseRupiahInput } from "@/lib/rupiahInput";
+import { makeStyles } from "@/theme";
 
 const MAX_NAME_LENGTH = 30;
 // Kategori yang dipilih otomatis untuk tagihan baru (nama dari seed migrasi 3).
@@ -28,6 +30,7 @@ type RecurringBillFormProps = {
 
 // Polanya sama dengan WalletForm: satu useState per kolom, validate() mengembalikan daftar error.
 export function RecurringBillForm({ initialValue, onSubmit, footer }: RecurringBillFormProps) {
+  const styles = useStyles();
   const { wallets } = useWallets();
   const { categories } = useCategories();
 
@@ -97,237 +100,95 @@ export function RecurringBillForm({ initialValue, onSubmit, footer }: RecurringB
   }
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
-    >
+    <Screen>
       {/* --- Nama --- */}
-      <Text style={styles.label}>Nama tagihan</Text>
-      <TextInput
-        style={[styles.input, errors.name && styles.inputError]}
+      <TextField
+        label="Nama tagihan"
+        error={errors.name}
         value={name}
         onChangeText={(text) => {
           setName(text);
           clearError("name");
         }}
         placeholder="Contoh: Kos, Listrik, Netflix"
-        placeholderTextColor="#9CA3AF"
         maxLength={MAX_NAME_LENGTH}
         autoCapitalize="words"
       />
-      {errors.name && <Text style={styles.errorText}>{errors.name}</Text>}
 
       {/* --- Nominal --- */}
-      <Text style={styles.label}>Nominal per bulan</Text>
-      <View style={[styles.amountRow, errors.amount && styles.inputError]}>
-        <Text style={styles.prefix}>Rp</Text>
-        <TextInput
-          style={styles.amountInput}
-          value={formatRupiahInput(amount)}
-          onChangeText={(text) => {
-            setAmount(parseRupiahInput(text));
-            clearError("amount");
-          }}
-          placeholder="0"
-          placeholderTextColor="#9CA3AF"
-          keyboardType="number-pad"
-        />
-      </View>
-      {errors.amount && <Text style={styles.errorText}>{errors.amount}</Text>}
-      <Text style={styles.hint}>
-        Kalau nominalnya berubah-ubah (mis. listrik), isi perkiraan. Saat bayar, transaksinya bisa
-        diubah.
-      </Text>
+      <AmountField
+        label="Nominal per bulan"
+        error={errors.amount}
+        hint="Kalau nominalnya berubah-ubah (mis. listrik), isi perkiraan. Saat bayar, transaksinya bisa diubah."
+        value={amount}
+        onChange={(value) => {
+          setAmount(value);
+          clearError("amount");
+        }}
+      />
 
       {/* --- Tanggal jatuh tempo --- */}
-      <Text style={styles.label}>Jatuh tempo tiap tanggal</Text>
-      <TextInput
-        style={[styles.input, styles.dayInput, errors.dueDay && styles.inputError]}
+      <TextField
+        style={styles.dayField}
+        label="Jatuh tempo tiap tanggal"
+        error={errors.dueDay}
         value={dueDay}
         onChangeText={(text) => {
           setDueDay(text);
           clearError("dueDay");
         }}
         placeholder="Mis. 5"
-        placeholderTextColor="#9CA3AF"
         keyboardType="number-pad"
         maxLength={2}
       />
-      {errors.dueDay && <Text style={styles.errorText}>{errors.dueDay}</Text>}
 
       {/* --- Dompet --- */}
-      <Text style={styles.label}>Dibayar dari</Text>
-      {walletOptions.length === 0 ? (
-        <Text style={styles.hint}>Belum ada dompet. Tambahkan dompet dulu di beranda.</Text>
-      ) : (
-        <View style={styles.chipRow}>
-          {walletOptions.map((wallet) => {
-            const selected = wallet.id === walletId;
-            return (
-              <Pressable
-                key={wallet.id}
-                style={[styles.chip, selected && styles.chipSelected]}
-                onPress={() => {
-                  setWalletId(wallet.id);
-                  clearError("walletId");
-                }}
-              >
-                <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
-                  {wallet.name}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      )}
-      {errors.walletId && <Text style={styles.errorText}>{errors.walletId}</Text>}
+      <Field label="Dibayar dari" error={errors.walletId}>
+        {walletOptions.length === 0 ? (
+          <Text style={styles.hint}>Belum ada dompet. Tambahkan dompet dulu di beranda.</Text>
+        ) : (
+          <WalletPicker
+            wallets={walletOptions}
+            value={walletId}
+            onChange={(id) => {
+              setWalletId(id);
+              clearError("walletId");
+            }}
+          />
+        )}
+      </Field>
 
       {/* --- Kategori (boleh dikosongkan: tekan lagi untuk batal pilih) --- */}
-      <Text style={styles.label}>Kategori</Text>
-      <View style={styles.chipRow}>
-        {categoryOptions.map((category) => {
-          const selected = category.id === categoryId;
-          return (
-            <Pressable
-              key={category.id}
-              style={[styles.chip, selected && styles.chipSelected]}
-              onPress={() => setCategoryId(selected ? null : category.id)}
-            >
-              <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
-                {category.name}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <Field label="Kategori">
+        <ChipRow>
+          {categoryOptions.map((category) => {
+            const selected = category.id === categoryId;
+            return (
+              <Chip
+                key={category.id}
+                label={category.name}
+                selected={selected}
+                onPress={() => setCategoryId(selected ? null : category.id)}
+              />
+            );
+          })}
+        </ChipRow>
+      </Field>
 
-      {/* --- Tombol --- */}
-      <Pressable
-        style={({ pressed }) => [styles.button, (pressed || isSaving) && styles.buttonPressed]}
-        onPress={handleSave}
-        disabled={isSaving}
-      >
-        <Text style={styles.buttonText}>{isSaving ? "Menyimpan..." : "Simpan"}</Text>
-      </Pressable>
-      <Pressable style={styles.cancelButton} onPress={() => router.back()}>
-        <Text style={styles.cancelText}>Batal</Text>
-      </Pressable>
+      <FormActions onSave={handleSave} isSaving={isSaving} />
 
       {footer}
-    </ScrollView>
+    </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: "#F3F4F6",
-  },
-  content: {
-    padding: 16,
-  },
-  label: {
-    marginTop: 16,
-    marginBottom: 6,
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#374151",
-  },
-  input: {
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "#D1D5DB",
-    backgroundColor: "#FFFFFF",
-    fontSize: 16,
-    color: "#111827",
-  },
-  dayInput: {
-    width: 100,
-  },
-  inputError: {
-    borderColor: "#DC2626",
-  },
-  errorText: {
-    marginTop: 4,
-    fontSize: 13,
-    color: "#DC2626",
+const useStyles = makeStyles(({ colors, spacing, fontSize }) => ({
+  dayField: {
+    width: 160, // cukup untuk label; isinya hanya 2 digit
   },
   hint: {
-    marginTop: 4,
-    fontSize: 13,
-    color: "#6B7280",
+    marginTop: spacing.xs,
+    fontSize: fontSize.xs,
+    color: colors.textMuted,
   },
-  amountRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 14,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "#D1D5DB",
-    backgroundColor: "#FFFFFF",
-  },
-  prefix: {
-    marginRight: 6,
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#6B7280",
-  },
-  amountInput: {
-    flex: 1,
-    paddingVertical: 12,
-    fontSize: 16,
-    color: "#111827",
-  },
-  chipRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  chip: {
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: "#D1D5DB",
-    backgroundColor: "#FFFFFF",
-  },
-  chipSelected: {
-    borderColor: "#208AEF",
-    backgroundColor: "#208AEF",
-  },
-  chipText: {
-    fontSize: 14,
-    color: "#374151",
-  },
-  chipTextSelected: {
-    color: "#FFFFFF",
-    fontWeight: "600",
-  },
-  button: {
-    marginTop: 32,
-    paddingVertical: 14,
-    borderRadius: 12,
-    alignItems: "center",
-    backgroundColor: "#208AEF",
-  },
-  buttonPressed: {
-    opacity: 0.7,
-  },
-  buttonText: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#FFFFFF",
-  },
-  cancelButton: {
-    marginTop: 8,
-    paddingVertical: 12,
-    alignItems: "center",
-  },
-  cancelText: {
-    fontSize: 16,
-    color: "#6B7280",
-  },
-});
+}));

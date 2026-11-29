@@ -1,11 +1,12 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, Text, View } from "react-native";
 
 import { DateField } from "@/components/DateField";
-import { formStyles } from "@/components/formStyles";
+import { useFormStyles } from "@/components/formStyles";
 import { TransactionItem } from "@/components/TransactionItem";
+import { AmountField, Button, Card, Chip, ChipRow, Field, Screen } from "@/components/ui";
 import { WalletPicker } from "@/components/WalletPicker";
 import { useDebts } from "@/context/DebtsContext";
 import { useTransactions, type OverpayChoice } from "@/context/TransactionsContext";
@@ -14,11 +15,13 @@ import { getTransactionsByDebt } from "@/db/transactions";
 import { toDbDateTime } from "@/lib/dates";
 import { isSettled, splitPayment } from "@/lib/debts";
 import { formatRupiah } from "@/lib/formatRupiah";
-import { formatRupiahInput, parseRupiahInput } from "@/lib/rupiahInput";
+import { makeStyles } from "@/theme";
 import type { Transaction } from "@/types/transaction";
 
 // Halaman "Detail Hutang", mis. /debt/3: ringkasan, riwayat, form pelunasan, tombol hapus.
 export default function DebtDetail() {
+  const formStyles = useFormStyles();
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const debtId = Number(id);
 
@@ -148,13 +151,9 @@ export default function DebtDetail() {
   }
 
   return (
-    <ScrollView
-      style={formStyles.screen}
-      contentContainerStyle={formStyles.content}
-      keyboardShouldPersistTaps="handled"
-    >
+    <Screen>
       {/* --- Ringkasan --- */}
-      <View style={formStyles.card}>
+      <Card>
         <Text style={styles.kind}>{isReceivable ? "Piutang" : "Hutang"}</Text>
         <Text style={styles.person}>{debt.personName}</Text>
         {debt.note && <Text style={styles.note}>{debt.note}</Text>}
@@ -183,7 +182,7 @@ export default function DebtDetail() {
             {settled ? "Lunas ✓" : formatRupiah(debt.remaining)}
           </Text>
         </View>
-      </View>
+      </Card>
 
       {/* --- Form pelunasan: hanya kalau belum lunas --- */}
       {!settled && (
@@ -191,81 +190,64 @@ export default function DebtDetail() {
           <Text style={formStyles.sectionTitle}>
             {isReceivable ? `Terima pembayaran dari ${debt.personName}` : "Bayar hutang"}
           </Text>
-          <Text style={formStyles.label}>Nominal</Text>
-          <View style={[formStyles.amountRow, error !== null && formStyles.inputError]}>
-            <Text style={formStyles.prefix}>Rp</Text>
-            <TextInput
-              style={formStyles.amountInput}
-              value={formatRupiahInput(shownAmount)}
-              onChangeText={(text) => {
-                // Dikosongkan -> 0 (bukan null), supaya tidak langsung kembali ke default.
-                setAmount(parseRupiahInput(text) ?? 0);
-                setError(null);
-              }}
-              keyboardType="number-pad"
-            />
-          </View>
-          <Text style={formStyles.hint}>
-            Bisa dicicil (isi sebagian), atau lebih dari sisa kalau bayarnya tidak pas.
-          </Text>
-
-          {/* --- Kelebihan bayar: hanya muncul kalau nominal > sisa --- */}
-          {extra > 0 && (
-            <>
-              <Text style={formStyles.label}>Kelebihan {formatRupiah(extra)} dicatat sebagai</Text>
-              <View style={formStyles.chipRow}>
-                {overpayOptions.map((option) => {
-                  const selected = option.value === overpay;
-                  return (
-                    <Pressable
-                      key={option.value}
-                      style={[formStyles.chip, selected && formStyles.chipSelected]}
-                      onPress={() => {
-                        setOverpay(option.value);
-                        setError(null);
-                      }}
-                    >
-                      <Text style={[formStyles.chipText, selected && formStyles.chipTextSelected]}>
-                        {option.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </>
-          )}
-
-          <Text style={formStyles.label}>{isReceivable ? "Masuk ke" : "Dibayar dari"}</Text>
-          <WalletPicker
-            wallets={activeWallets}
-            value={shownWalletId}
-            onChange={(id) => {
-              setWalletId(id);
+          <AmountField
+            label="Nominal"
+            hint="Bisa dicicil (isi sebagian), atau lebih dari sisa kalau bayarnya tidak pas."
+            value={shownAmount}
+            onChange={(value) => {
+              // Dikosongkan -> 0 (bukan null), supaya tidak langsung kembali ke default.
+              setAmount(value ?? 0);
               setError(null);
             }}
           />
 
-          <Text style={formStyles.label}>Tanggal</Text>
-          <DateField value={occurredAt} onChange={setOccurredAt} />
+          {/* --- Kelebihan bayar: hanya muncul kalau nominal > sisa --- */}
+          {extra > 0 && (
+            <>
+              <Field label={`Kelebihan ${formatRupiah(extra)} dicatat sebagai`}>
+                <ChipRow>
+                  {overpayOptions.map((option) => (
+                    <Chip
+                      key={option.value}
+                      label={option.label}
+                      selected={option.value === overpay}
+                      onPress={() => {
+                        setOverpay(option.value);
+                        setError(null);
+                      }}
+                    />
+                  ))}
+                </ChipRow>
+              </Field>
+            </>
+          )}
+
+          <Field label={isReceivable ? "Masuk ke" : "Dibayar dari"}>
+            <WalletPicker
+              wallets={activeWallets}
+              value={shownWalletId}
+              onChange={(id) => {
+                setWalletId(id);
+                setError(null);
+              }}
+            />
+          </Field>
+
+          <Field label="Tanggal">
+            <DateField value={occurredAt} onChange={setOccurredAt} />
+          </Field>
 
           {error !== null && <Text style={formStyles.errorText}>{error}</Text>}
 
-          <Pressable
-            style={({ pressed }) => [
-              formStyles.button,
-              styles.payButton,
-              (pressed || isSaving) && formStyles.buttonPressed,
-            ]}
+          <Button
+            title={isSaving ? "Menyimpan..." : "Catat Pembayaran"}
             onPress={savePayment}
             disabled={isSaving}
-          >
-            <Text style={formStyles.buttonText}>
-              {isSaving ? "Menyimpan..." : "Catat Pembayaran"}
-            </Text>
-          </Pressable>
+            style={styles.payButton}
+          />
 
           {/* Kurang bayar tapi dianggap lunas: tanpa transaksi, saldo tidak berubah. */}
-          <Pressable style={formStyles.cancelButton} onPress={confirmForgive}>
+          <Pressable style={styles.forgiveButton} onPress={confirmForgive}>
             <Text style={styles.link}>
               {isReceivable ? "Ikhlaskan sisa" : "Sisa dibebaskan"} {formatRupiah(debt.remaining)}
             </Text>
@@ -290,32 +272,35 @@ export default function DebtDetail() {
         ))}
       </View>
 
-      <Pressable style={formStyles.dangerButton} onPress={confirmArchive}>
-        <Text style={formStyles.dangerText}>Hapus Catatan Hutang</Text>
-      </Pressable>
-    </ScrollView>
+      <Button
+        title="Hapus Catatan Hutang"
+        variant="danger"
+        onPress={confirmArchive}
+        style={styles.deleteButton}
+      />
+    </Screen>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors }) => ({
   center: {
     alignItems: "center",
     justifyContent: "center",
   },
   kind: {
     fontSize: 13,
-    color: "#6B7280",
+    color: colors.textMuted,
   },
   person: {
     marginTop: 2,
     fontSize: 20,
     fontWeight: "700",
-    color: "#111827",
+    color: colors.text,
   },
   note: {
     marginTop: 2,
     fontSize: 14,
-    color: "#374151",
+    color: colors.textSecondary,
   },
   summaryRow: {
     marginTop: 8,
@@ -324,36 +309,44 @@ const styles = StyleSheet.create({
   },
   summaryLabel: {
     fontSize: 14,
-    color: "#6B7280",
+    color: colors.textMuted,
   },
   summaryValue: {
     fontSize: 14,
-    color: "#374151",
+    color: colors.textSecondary,
   },
   remainingLabel: {
     fontSize: 16,
     fontWeight: "700",
-    color: "#111827",
+    color: colors.text,
   },
   remainingValue: {
     fontSize: 16,
     fontWeight: "700",
-    color: "#111827",
+    color: colors.text,
   },
   settled: {
-    color: "#059669",
+    color: colors.success,
   },
   link: {
     fontSize: 15,
     fontWeight: "600",
-    color: "#208AEF",
+    color: colors.primary,
   },
   payButton: {
     marginTop: 20,
+  },
+  forgiveButton: {
+    marginTop: 8,
+    paddingVertical: 12,
+    alignItems: "center",
+  },
+  deleteButton: {
+    marginTop: 24,
   },
   history: {
     gap: 1,
     borderRadius: 12,
     overflow: "hidden",
   },
-});
+}));

@@ -1,19 +1,23 @@
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 
 import { gradeColor } from "@/components/HealthCard";
 import { ProgressBar } from "@/components/ProgressBar";
 import { useHealthScore } from "@/hooks/useHealthScore";
 import { formatRupiah } from "@/lib/formatRupiah";
+import { makeStyles, useTheme } from "@/theme";
+import type { ThemeColors } from "@/theme/colors";
 
 // Warna bar komponen: hijau >= 80, kuning >= 50, merah di bawahnya.
-function componentColor(score: number): string {
-  if (score >= 80) return "#059669";
-  if (score >= 50) return "#D97706";
-  return "#DC2626";
+function componentColor(score: number, colors: ThemeColors): string {
+  if (score >= 80) return colors.success;
+  if (score >= 50) return colors.warning;
+  return colors.danger;
 }
 
 // Halaman "Skor Kesehatan Keuangan": skor total, kekayaan bersih, dan rincian per komponen.
 export default function Health() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { health, incomeExpense, netWorth } = useHealthScore();
 
   return (
@@ -26,8 +30,8 @@ export default function Health() {
           </Text>
         ) : (
           <View style={styles.scoreRow}>
-            <Text style={[styles.score, { color: gradeColor[health.grade] }]}>{health.score}</Text>
-            <Text style={[styles.grade, { color: gradeColor[health.grade] }]}>{health.grade}</Text>
+            <Text style={[styles.score, { color: gradeColor(health.grade, colors) }]}>{health.score}</Text>
+            <Text style={[styles.grade, { color: gradeColor(health.grade, colors) }]}>{health.grade}</Text>
           </View>
         )}
         <Text style={styles.detail}>
@@ -39,7 +43,7 @@ export default function Health() {
       {/* --- Kekayaan bersih --- */}
       <View style={[styles.card, { marginTop: 12 }]}>
         <Text style={styles.detail}>Kekayaan bersih</Text>
-        <Text style={[styles.netWorth, netWorth < 0 && { color: "#DC2626" }]}>
+        <Text style={[styles.netWorth, netWorth < 0 && { color: colors.danger }]}>
           {formatRupiah(netWorth)}
         </Text>
         <Text style={styles.detail}>
@@ -61,7 +65,7 @@ export default function Health() {
               </Text>
             </View>
             {component.score !== null && (
-              <ProgressBar percent={component.score} color={componentColor(component.score)} />
+              <ProgressBar percent={component.score} color={componentColor(component.score, colors)} />
             )}
             <Text style={styles.detail}>{component.detail}</Text>
             {component.score === null && (
@@ -75,10 +79,10 @@ export default function Health() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors }) => ({
   screen: {
     flex: 1,
-    backgroundColor: "#F3F4F6",
+    backgroundColor: colors.background,
   },
   content: {
     padding: 16,
@@ -88,9 +92,9 @@ const styles = StyleSheet.create({
     gap: 6,
     padding: 16,
     borderRadius: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: colors.border,
   },
   scoreRow: {
     flexDirection: "row",
@@ -108,14 +112,14 @@ const styles = StyleSheet.create({
   netWorth: {
     fontSize: 22,
     fontWeight: "700",
-    color: "#111827",
+    color: colors.text,
   },
   sectionTitle: {
     marginTop: 24,
     marginBottom: 8,
     fontSize: 16,
     fontWeight: "700",
-    color: "#111827",
+    color: colors.text,
   },
   list: {
     gap: 12,
@@ -129,24 +133,24 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     fontWeight: "600",
-    color: "#111827",
+    color: colors.text,
   },
   weight: {
     fontSize: 12,
     fontWeight: "400",
-    color: "#6B7280",
+    color: colors.textMuted,
   },
   componentScore: {
     fontSize: 17,
     fontWeight: "700",
-    color: "#111827",
+    color: colors.text,
   },
   detail: {
     fontSize: 13,
-    color: "#6B7280",
+    color: colors.textMuted,
   },
   tip: {
     fontSize: 13,
-    color: "#374151",
+    color: colors.textSecondary,
   },
-});
+}));

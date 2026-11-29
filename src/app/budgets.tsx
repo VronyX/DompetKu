@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { budgetStatusColor, ProgressBar } from "@/components/ProgressBar";
 import { useBudgets } from "@/context/BudgetsContext";
@@ -13,10 +13,13 @@ import {
 } from "@/lib/budget";
 import { daysUntil, formatDaysLeft } from "@/lib/creditCard";
 import { formatRupiah } from "@/lib/formatRupiah";
+import { makeStyles, useTheme } from "@/theme";
 import type { Budget } from "@/types/budget";
 
 // Halaman "Budget": daftar batas belanja per kategori untuk periode berjalan.
 export default function Budgets() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { budgets, period } = useBudgets();
   const { categories } = useCategories();
   const { payday } = useRecurringBills();
@@ -53,7 +56,7 @@ export default function Budgets() {
             </Text>
             <ProgressBar
               percent={usedPercent(totalSpent, totalAmount)}
-              color={budgetStatusColor[budgetStatus(totalSpent, totalAmount)]}
+              color={budgetStatusColor(budgetStatus(totalSpent, totalAmount), colors)}
             />
           </>
         )}
@@ -103,6 +106,8 @@ type BudgetItemProps = {
 
 // Satu kartu budget. Ditekan -> halaman Ubah Budget.
 function BudgetItem({ budget, categoryName, daysLeft }: BudgetItemProps) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const percent = usedPercent(budget.spent, budget.amount);
   const status = budgetStatus(budget.spent, budget.amount);
   const remaining = budget.amount - budget.spent;
@@ -114,12 +119,12 @@ function BudgetItem({ budget, categoryName, daysLeft }: BudgetItemProps) {
     >
       <View style={styles.cardRow}>
         <Text style={styles.categoryName}>{categoryName}</Text>
-        <Text style={[styles.percent, { color: budgetStatusColor[status] }]}>{percent}%</Text>
+        <Text style={[styles.percent, { color: budgetStatusColor(status, colors) }]}>{percent}%</Text>
       </View>
       <Text style={styles.amountText}>
         {formatRupiah(budget.spent)} dari {formatRupiah(budget.amount)}
       </Text>
-      <ProgressBar percent={percent} color={budgetStatusColor[status]} />
+      <ProgressBar percent={percent} color={budgetStatusColor(status, colors)} />
       <Text style={[styles.info, status === "over" && styles.over]}>
         {remaining >= 0
           ? `Sisa ${formatRupiah(remaining)} · ${formatRupiah(
@@ -131,10 +136,10 @@ function BudgetItem({ budget, categoryName, daysLeft }: BudgetItemProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors }) => ({
   screen: {
     flex: 1,
-    backgroundColor: "#F3F4F6",
+    backgroundColor: colors.background,
   },
   content: {
     padding: 16,
@@ -144,28 +149,28 @@ const styles = StyleSheet.create({
     gap: 8,
     padding: 16,
     borderRadius: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: colors.border,
   },
   periodText: {
     fontSize: 14,
-    color: "#6B7280",
+    color: colors.textMuted,
   },
   summaryAmount: {
     fontSize: 20,
     fontWeight: "700",
-    color: "#111827",
+    color: colors.text,
   },
   summaryOf: {
     fontSize: 14,
     fontWeight: "400",
-    color: "#6B7280",
+    color: colors.textMuted,
   },
   notice: {
     marginTop: 12,
     fontSize: 13,
-    color: "#208AEF",
+    color: colors.primary,
   },
   headerRow: {
     marginTop: 24,
@@ -177,17 +182,17 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 16,
     fontWeight: "700",
-    color: "#111827",
+    color: colors.text,
   },
   link: {
     fontSize: 16,
     fontWeight: "600",
-    color: "#208AEF",
+    color: colors.primary,
   },
   emptyText: {
     marginTop: 8,
     fontSize: 15,
-    color: "#6B7280",
+    color: colors.textMuted,
   },
   list: {
     gap: 12,
@@ -196,9 +201,9 @@ const styles = StyleSheet.create({
     gap: 6,
     padding: 16,
     borderRadius: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: colors.border,
   },
   pressed: {
     opacity: 0.7,
@@ -211,7 +216,7 @@ const styles = StyleSheet.create({
   categoryName: {
     fontSize: 16,
     fontWeight: "600",
-    color: "#111827",
+    color: colors.text,
   },
   percent: {
     fontSize: 15,
@@ -219,14 +224,14 @@ const styles = StyleSheet.create({
   },
   amountText: {
     fontSize: 14,
-    color: "#374151",
+    color: colors.textSecondary,
   },
   info: {
     fontSize: 13,
-    color: "#6B7280",
+    color: colors.textMuted,
   },
   over: {
-    color: "#DC2626",
+    color: colors.danger,
     fontWeight: "600",
   },
-});
+}));

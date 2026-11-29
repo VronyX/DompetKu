@@ -1,6 +1,6 @@
 import { router, Stack } from "expo-router";
 import { SQLiteProvider } from "expo-sqlite";
-import { Pressable, StyleSheet, Text } from "react-native";
+import { Pressable, Text } from "react-native";
 
 import { BudgetsProvider } from "@/context/BudgetsContext";
 import { CategoriesProvider } from "@/context/CategoriesContext";
@@ -10,10 +10,12 @@ import { SavingsGoalsProvider } from "@/context/SavingsGoalsContext";
 import { TransactionsProvider } from "@/context/TransactionsContext";
 import { WalletsProvider } from "@/context/WalletsContext";
 import { migrateDbIfNeeded } from "@/db/migrations";
+import { makeStyles } from "@/theme";
 
 // Stack = tumpukan halaman. Buka halaman baru -> ditumpuk di atas; tombol back -> diambil dari atas.
 // Setiap file di src/app/ otomatis jadi halaman; di sini kita hanya mengatur judul & tampilannya.
 export default function RootLayout() {
+  const styles = useStyles();
   return (
     // SQLiteProvider membuka file "dompetku.db" di HP, lalu menjalankan migrasi (onInit)
     // SEBELUM anak-anaknya tampil. Jadi di dalamnya, tabel dijamin sudah ada.
@@ -117,10 +119,10 @@ export default function RootLayout() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors }) => ({
   headerButton: {
     fontSize: 16,
     fontWeight: "600",
-    color: "#208AEF",
+    color: colors.primary,
   },
-});
+}));

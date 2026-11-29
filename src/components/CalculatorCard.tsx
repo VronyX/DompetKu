@@ -1,8 +1,10 @@
 import { router } from "expo-router";
-import { Pressable, StyleSheet, Text } from "react-native";
+import { Pressable, Text } from "react-native";
+import { makeStyles } from "@/theme";
 
 // Tautan di beranda ke kalkulator average down saham (alat hitung, tanpa data tersimpan).
 export function CalculatorCard() {
+  const styles = useStyles();
   return (
     <Pressable
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
@@ -14,25 +16,25 @@ export function CalculatorCard() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors }) => ({
   card: {
     gap: 4,
     marginBottom: 16,
     padding: 16,
     borderRadius: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: colors.border,
   },
   pressed: {
     opacity: 0.7,
   },
   title: {
     fontSize: 14,
-    color: "#6B7280",
+    color: colors.textMuted,
   },
   info: {
     fontSize: 14,
-    color: "#374151",
+    color: colors.textSecondary,
   },
-});
+}));

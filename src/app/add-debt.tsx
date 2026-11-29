@@ -1,14 +1,14 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Alert, Text } from "react-native";
 
 import { DateField } from "@/components/DateField";
-import { formStyles as styles } from "@/components/formStyles";
+import { useFormStyles } from "@/components/formStyles";
+import { AmountField, Field, FormActions, Screen, Segment, TextField } from "@/components/ui";
 import { WalletPicker } from "@/components/WalletPicker";
 import { useTransactions } from "@/context/TransactionsContext";
 import { useWallets } from "@/context/WalletsContext";
 import { toDbDateTime } from "@/lib/dates";
-import { formatRupiahInput, parseRupiahInput } from "@/lib/rupiahInput";
 import type { DebtDirection } from "@/types/debt";
 
 const directionOptions: { value: DebtDirection; label: string; hint: string }[] = [
@@ -35,6 +35,7 @@ type FormErrors = {
 
 // Halaman "Catat Hutang / Piutang": membuat 1 baris debts + 1 transaksi pertama.
 export default function AddDebt() {
+  const styles = useFormStyles();
   const { wallets } = useWallets();
   const { addDebt } = useTransactions();
   const activeWallets = wallets.filter((wallet) => !wallet.isArchived);
@@ -81,104 +82,67 @@ export default function AddDebt() {
   }
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
-    >
+    <Screen>
       {/* --- Arah --- */}
-      <View style={styles.segment}>
-        {directionOptions.map((option) => {
-          const selected = option.value === direction;
-          return (
-            <Pressable
-              key={option.value}
-              style={[styles.segmentItem, selected && styles.segmentItemSelected]}
-              onPress={() => setDirection(option.value)}
-            >
-              <Text style={[styles.segmentText, selected && styles.segmentTextSelected]}>
-                {option.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <Segment options={directionOptions} value={direction} onChange={setDirection} />
       <Text style={styles.hint}>{selectedOption?.hint}</Text>
 
       {/* --- Nama orang --- */}
-      <Text style={styles.label}>{direction === "receivable" ? "Dipinjamkan ke" : "Pinjam dari"}</Text>
-      <TextInput
-        style={[styles.input, errors.personName && styles.inputError]}
+      <TextField
+        label={direction === "receivable" ? "Dipinjamkan ke" : "Pinjam dari"}
+        error={errors.personName}
         value={personName}
         onChangeText={(text) => {
           setPersonName(text);
           if (errors.personName) setErrors((prev) => ({ ...prev, personName: undefined }));
         }}
         placeholder="Contoh: Andi"
-        placeholderTextColor="#9CA3AF"
         maxLength={MAX_NAME_LENGTH}
         autoFocus
       />
-      {errors.personName && <Text style={styles.errorText}>{errors.personName}</Text>}
 
       {/* --- Nominal --- */}
-      <Text style={styles.label}>Nominal</Text>
-      <View style={[styles.amountRow, errors.amount && styles.inputError]}>
-        <Text style={styles.prefix}>Rp</Text>
-        <TextInput
-          style={styles.amountInput}
-          value={formatRupiahInput(amount)}
-          onChangeText={(text) => {
-            setAmount(parseRupiahInput(text));
-            if (errors.amount) setErrors((prev) => ({ ...prev, amount: undefined }));
-          }}
-          placeholder="0"
-          placeholderTextColor="#9CA3AF"
-          keyboardType="number-pad"
-        />
-      </View>
-      {errors.amount && <Text style={styles.errorText}>{errors.amount}</Text>}
-
-      {/* --- Dompet --- */}
-      <Text style={styles.label}>
-        {direction === "receivable" ? "Uang keluar dari" : "Uang masuk ke"}
-      </Text>
-      <WalletPicker
-        wallets={activeWallets}
-        value={walletId}
-        onChange={(id) => {
-          setWalletId(id);
-          if (errors.wallet) setErrors((prev) => ({ ...prev, wallet: undefined }));
+      <AmountField
+        label="Nominal"
+        error={errors.amount}
+        value={amount}
+        onChange={(value) => {
+          setAmount(value);
+          if (errors.amount) setErrors((prev) => ({ ...prev, amount: undefined }));
         }}
       />
-      {errors.wallet && <Text style={styles.errorText}>{errors.wallet}</Text>}
+
+      {/* --- Dompet --- */}
+      <Field
+        label={direction === "receivable" ? "Uang keluar dari" : "Uang masuk ke"}
+        error={errors.wallet}
+      >
+        <WalletPicker
+          wallets={activeWallets}
+          value={walletId}
+          onChange={(id) => {
+            setWalletId(id);
+            if (errors.wallet) setErrors((prev) => ({ ...prev, wallet: undefined }));
+          }}
+        />
+      </Field>
 
       {/* --- Tanggal --- */}
-      <Text style={styles.label}>Tanggal</Text>
-      <DateField value={occurredAt} onChange={setOccurredAt} />
+      <Field label="Tanggal">
+        <DateField value={occurredAt} onChange={setOccurredAt} />
+      </Field>
 
       {/* --- Catatan --- */}
-      <Text style={styles.label}>Catatan</Text>
-      <TextInput
-        style={styles.input}
+      <TextField
+        label="Catatan"
+        hint="Boleh dikosongkan."
         value={note}
         onChangeText={setNote}
         placeholder="Contoh: bensin, bayar kos"
-        placeholderTextColor="#9CA3AF"
         maxLength={MAX_NOTE_LENGTH}
       />
-      <Text style={styles.hint}>Boleh dikosongkan.</Text>
 
-      <Pressable
-        style={({ pressed }) => [styles.button, (pressed || isSaving) && styles.buttonPressed]}
-        onPress={handleSave}
-        disabled={isSaving}
-      >
-        <Text style={styles.buttonText}>{isSaving ? "Menyimpan..." : "Simpan"}</Text>
-      </Pressable>
-      <Pressable style={styles.cancelButton} onPress={() => router.back()}>
-        <Text style={styles.cancelText}>Batal</Text>
-      </Pressable>
-    </ScrollView>
+      <FormActions onSave={handleSave} isSaving={isSaving} />
+    </Screen>
   );
 }

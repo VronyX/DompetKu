@@ -1,13 +1,16 @@
 import { router } from "expo-router";
-import { Pressable, StyleSheet, Text } from "react-native";
+import { Pressable, Text } from "react-native";
 
 import { budgetStatusColor, ProgressBar } from "@/components/ProgressBar";
 import { useBudgets } from "@/context/BudgetsContext";
 import { budgetStatus, formatBudgetPeriod, usedPercent } from "@/lib/budget";
 import { formatRupiah } from "@/lib/formatRupiah";
+import { makeStyles, useTheme } from "@/theme";
 
 // Kartu ringkas di beranda: total budget periode ini. Ditekan -> halaman Budget.
 export function BudgetCard() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { budgets, period } = useBudgets();
 
   const totalAmount = budgets.reduce((sum, budget) => sum + budget.amount, 0);
@@ -32,7 +35,7 @@ export function BudgetCard() {
           </Text>
           <ProgressBar
             percent={usedPercent(totalSpent, totalAmount)}
-            color={budgetStatusColor[budgetStatus(totalSpent, totalAmount)]}
+            color={budgetStatusColor(budgetStatus(totalSpent, totalAmount), colors)}
           />
           {overCount > 0 && (
             <Text style={styles.over}>{overCount} kategori melebihi budget</Text>
@@ -43,40 +46,40 @@ export function BudgetCard() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors }) => ({
   card: {
     gap: 8,
     marginBottom: 16,
     padding: 16,
     borderRadius: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: colors.border,
   },
   pressed: {
     opacity: 0.7,
   },
   title: {
     fontSize: 14,
-    color: "#6B7280",
+    color: colors.textMuted,
   },
   empty: {
     fontSize: 15,
-    color: "#208AEF",
+    color: colors.primary,
   },
   amount: {
     fontSize: 17,
     fontWeight: "700",
-    color: "#111827",
+    color: colors.text,
   },
   of: {
     fontSize: 13,
     fontWeight: "400",
-    color: "#6B7280",
+    color: colors.textMuted,
   },
   over: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#DC2626",
+    color: colors.danger,
   },
-});
+}));

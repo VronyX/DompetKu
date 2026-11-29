@@ -1,14 +1,16 @@
 import { router } from "expo-router";
-import { Pressable, StyleSheet, Text } from "react-native";
+import { Pressable, Text } from "react-native";
 
 import { useCategories } from "@/context/CategoriesContext";
 import { useRecurringBills } from "@/context/RecurringBillsContext";
 import { formatRupiah } from "@/lib/formatRupiah";
 import { shouldPromptSalary } from "@/lib/salary";
+import { makeStyles } from "@/theme";
 
 // Kartu "Gaji masuk?" di beranda. Muncul di awal siklus gajian selama gaji belum dicatat
 // (aturannya di shouldPromptSalary). Ditekan -> form pemasukan yang sudah terisi.
 export function SalaryCard() {
+  const styles = useStyles();
   const { payday, salary, lastSalaryAt } = useRecurringBills();
   const { categories } = useCategories();
 
@@ -46,15 +48,15 @@ export function SalaryCard() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors }) => ({
   card: {
     gap: 4,
     marginBottom: 16,
     padding: 16,
     borderRadius: 12,
-    backgroundColor: "#ECFDF5",
+    backgroundColor: colors.successSoft,
     borderWidth: 1,
-    borderColor: "#A7F3D0",
+    borderColor: colors.successBorder,
   },
   pressed: {
     opacity: 0.7,
@@ -62,10 +64,10 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 15,
     fontWeight: "700",
-    color: "#065F46",
+    color: colors.successStrong,
   },
   info: {
     fontSize: 14,
-    color: "#065F46",
+    color: colors.successStrong,
   },
-});
+}));

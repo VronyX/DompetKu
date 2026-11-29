@@ -1,29 +1,36 @@
-import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 
+import { DateField } from "@/components/DateField";
+import {
+  AmountField,
+  Button,
+  Chip,
+  ChipRow,
+  Field,
+  FormActions,
+  Screen,
+  Segment,
+  TextField,
+} from "@/components/ui";
+import { WalletPicker } from "@/components/WalletPicker";
 import { useCategories } from "@/context/CategoriesContext";
 import { useWallets } from "@/context/WalletsContext";
 import type { TransactionInput } from "@/db/transactions";
-import { formatDate, fromDbDateTime, isSameDay, toDbDateTime, yesterday } from "@/lib/dates";
-import { formatRupiahInput, parseRupiahInput } from "@/lib/rupiahInput";
+import { fromDbDateTime, toDbDateTime } from "@/lib/dates";
+import { makeStyles, useTheme } from "@/theme";
 import type { TransactionType } from "@/types/transaction";
 
 // Jenis yang bisa dipilih di form. Hutang (debt_out/debt_in) TIDAK dipilih di sini, tetapi lewat
 // halaman Hutang & Piutang / Split Bill (Tahap 9), karena harus terhubung ke catatan hutang.
-const typeOptions: { value: TransactionType; label: string }[] = [
+// Warna segment saat terpilih diambil dari tema (colors.expense / income / transfer),
+// jadi value di sini sengaja sama dengan nama warnanya.
+const typeOptions: { value: "expense" | "income" | "transfer"; label: string }[] = [
   { value: "expense", label: "Pengeluaran" },
   { value: "income", label: "Pemasukan" },
   { value: "transfer", label: "Transfer" },
 ];
-
-// Warna tombol segment yang sedang terpilih, per jenis.
-const segmentColors: Partial<Record<TransactionType, string>> = {
-  expense: "#DC2626", // merah
-  income: "#16A34A", // hijau
-  transfer: "#208AEF", // biru (netral: total uangmu tidak berubah)
-};
 
 const MAX_NOTE_LENGTH = 100;
 
@@ -44,6 +51,8 @@ type TransactionFormProps = {
 };
 
 export function TransactionForm({ initialValue, prefill, onSubmit, footer }: TransactionFormProps) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const { wallets } = useWallets();
   const { categories, suggestCategory } = useCategories();
   // Nilai awal: data transaksi (mode Ubah), atau isian dari input cepat, atau kosong.
@@ -78,12 +87,6 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
   const [isCategoryManual, setIsCategoryManual] = useState(initialValue !== undefined);
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSaving, setIsSaving] = useState(false);
-
-  // Chip tanggal mana yang aktif dihitung dari state (bukan state terpisah),
-  // jadi tidak mungkin "tidak sinkron".
-  const isToday = isSameDay(occurredAt, new Date());
-  const isYesterday = isSameDay(occurredAt, yesterday());
-  const isOtherDate = !isToday && !isYesterday;
 
   const isTransfer = type === "transfer";
   // Transaksi hutang (Tahap 9) hanya bisa DIUBAH di sini (nominal, dompet, tanggal, catatan).
@@ -123,17 +126,6 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
     // lalu biarkan tebakan otomatis jalan lagi.
     setCategoryId(null);
     setIsCategoryManual(false);
-  }
-
-  function openDatePicker() {
-    // Membuka dialog kalender bawaan Android. Ini fungsi biasa (imperatif), bukan komponen:
-    // dialognya muncul di atas layar, lalu memanggil onValueChange saat user menekan OK.
-    DateTimePickerAndroid.open({
-      value: occurredAt,
-      mode: "date",
-      maximumDate: new Date(), // tidak bisa memilih tanggal di masa depan
-      onValueChange: (_event, date) => setOccurredAt(date),
-    });
   }
 
   function validate(): FormErrors {
@@ -183,19 +175,17 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
     return (
       <View style={[styles.screen, styles.empty]}>
         <Text style={styles.emptyText}>Belum ada dompet. Buat dompet dulu sebelum mencatat transaksi.</Text>
-        <Pressable style={styles.button} onPress={() => router.replace("/add-wallet")}>
-          <Text style={styles.buttonText}>+ Tambah Dompet</Text>
-        </Pressable>
+        <Button
+          title="+ Tambah Dompet"
+          onPress={() => router.replace("/add-wallet")}
+          style={styles.emptyButton}
+        />
       </View>
     );
   }
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
-    >
+    <Screen>
       {/* --- Jenis: tombol berdampingan (segmented control). Transaksi hutang: dikunci. --- */}
       {isDebt ? (
         <Text style={styles.hint}>
@@ -203,324 +193,131 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
           mengubah sisa hutang. Jenisnya tidak bisa diubah.
         </Text>
       ) : (
-        <View style={styles.segment}>
-          {typeOptions.map((option) => {
-            const selected = option.value === type;
-            return (
-              <Pressable
-                key={option.value}
-                style={[
-                  styles.segmentItem,
-                  selected && { backgroundColor: segmentColors[option.value] },
-                ]}
-                onPress={() => handleTypeChange(option.value)}
-              >
-                <Text style={[styles.segmentText, selected && styles.segmentTextSelected]}>
-                  {option.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <Segment
+          options={typeOptions.map((option) => ({ ...option, color: colors[option.value] }))}
+          value={type}
+          onChange={handleTypeChange}
+        />
       )}
 
       {/* --- Nominal --- */}
-      <Text style={styles.label}>Nominal</Text>
-      <View style={[styles.amountRow, errors.amount && styles.inputError]}>
-        <Text style={styles.prefix}>Rp</Text>
-        <TextInput
-          style={styles.amountInput}
-          value={formatRupiahInput(amount)}
-          onChangeText={(text) => {
-            setAmount(parseRupiahInput(text));
-            if (errors.amount) setErrors((prev) => ({ ...prev, amount: undefined }));
-          }}
-          placeholder="0"
-          placeholderTextColor="#9CA3AF"
-          keyboardType="number-pad"
-          // Mode tambah: keyboard langsung muncul, karena nominal hampir selalu diisi pertama.
-          autoFocus={!initialValue}
-        />
-      </View>
-      {errors.amount && <Text style={styles.errorText}>{errors.amount}</Text>}
+      <AmountField
+        label="Nominal"
+        size="lg"
+        value={amount}
+        onChange={(value) => {
+          setAmount(value);
+          if (errors.amount) setErrors((prev) => ({ ...prev, amount: undefined }));
+        }}
+        error={errors.amount}
+        // Mode tambah: keyboard langsung muncul, karena nominal hampir selalu diisi pertama.
+        autoFocus={!initialValue}
+      />
 
       {/* --- Dompet (asal) --- */}
-      <Text style={styles.label}>{isTransfer ? "Dari" : "Dompet"}</Text>
-      <View style={styles.chipRow}>
-        {walletOptions.map((wallet) => {
-          const selected = wallet.id === walletId;
-          return (
-            <Pressable
-              key={wallet.id}
-              style={[styles.chip, selected && styles.chipSelected]}
-              onPress={() => {
-                setWalletId(wallet.id);
-                // Asal = tujuan tidak boleh, jadi tujuan dikosongkan dan harus dipilih ulang.
-                if (wallet.id === toWalletId) setToWalletId(null);
-                if (errors.wallet) setErrors((prev) => ({ ...prev, wallet: undefined }));
-              }}
-            >
-              <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
-                {wallet.name}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-      {errors.wallet && <Text style={styles.errorText}>{errors.wallet}</Text>}
+      <Field label={isTransfer ? "Dari" : "Dompet"} error={errors.wallet}>
+        <WalletPicker
+          wallets={walletOptions}
+          value={walletId}
+          onChange={(id) => {
+            setWalletId(id);
+            // Asal = tujuan tidak boleh, jadi tujuan dikosongkan dan harus dipilih ulang.
+            if (id === toWalletId) setToWalletId(null);
+            if (errors.wallet) setErrors((prev) => ({ ...prev, wallet: undefined }));
+          }}
+        />
+      </Field>
 
       {/* --- Dompet tujuan: hanya untuk transfer --- */}
       {isTransfer && (
-        <>
-          <Text style={styles.label}>Ke</Text>
+        <Field
+          label="Ke"
+          error={errors.toWallet}
+          hint="Bayar tagihan kartu kredit = transfer dari bank ke kartu kredit (bukan pengeluaran)."
+        >
           {walletOptions.length < 2 ? (
             <Text style={styles.hint}>Transfer butuh minimal dua dompet.</Text>
           ) : (
-            <View style={styles.chipRow}>
-              {toWalletOptions.map((wallet) => {
-                const selected = wallet.id === toWalletId;
-                return (
-                  <Pressable
-                    key={wallet.id}
-                    style={[styles.chip, selected && styles.chipSelected]}
-                    onPress={() => {
-                      setToWalletId(wallet.id);
-                      if (errors.toWallet) setErrors((prev) => ({ ...prev, toWallet: undefined }));
-                    }}
-                  >
-                    <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
-                      {wallet.name}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+            <WalletPicker
+              wallets={toWalletOptions}
+              value={toWalletId}
+              onChange={(id) => {
+                setToWalletId(id);
+                if (errors.toWallet) setErrors((prev) => ({ ...prev, toWallet: undefined }));
+              }}
+            />
           )}
-          {errors.toWallet && <Text style={styles.errorText}>{errors.toWallet}</Text>}
-          <Text style={styles.hint}>
-            Bayar tagihan kartu kredit = transfer dari bank ke kartu kredit (bukan pengeluaran).
-          </Text>
-        </>
+        </Field>
       )}
 
-      {/* --- Tanggal --- */}
-      <Text style={styles.label}>Tanggal</Text>
-      <View style={styles.chipRow}>
-        <Pressable
-          style={[styles.chip, isToday && styles.chipSelected]}
-          onPress={() => setOccurredAt(new Date())}
-        >
-          <Text style={[styles.chipText, isToday && styles.chipTextSelected]}>Hari ini</Text>
-        </Pressable>
-        <Pressable
-          style={[styles.chip, isYesterday && styles.chipSelected]}
-          onPress={() => setOccurredAt(yesterday())}
-        >
-          <Text style={[styles.chipText, isYesterday && styles.chipTextSelected]}>Kemarin</Text>
-        </Pressable>
-        <Pressable style={[styles.chip, isOtherDate && styles.chipSelected]} onPress={openDatePicker}>
-          <Text style={[styles.chipText, isOtherDate && styles.chipTextSelected]}>
-            {/* Kalau tanggal lain sudah dipilih, chip ini menampilkan tanggalnya. */}
-            {isOtherDate ? formatDate(occurredAt) : "Pilih tanggal"}
-          </Text>
-        </Pressable>
-      </View>
+      {/* --- Tanggal: Hari ini / Kemarin / Pilih tanggal --- */}
+      <Field label="Tanggal">
+        <DateField value={occurredAt} onChange={setOccurredAt} />
+      </Field>
 
       {/* --- Catatan --- */}
-      <Text style={styles.label}>Catatan</Text>
-      <TextInput
-        style={styles.input}
+      <TextField
+        label="Catatan"
+        hint="Boleh dikosongkan."
         value={note}
         onChangeText={setNote}
         placeholder={isTransfer ? "Contoh: isi saldo GoPay" : "Contoh: makan siang, gaji"}
-        placeholderTextColor="#9CA3AF"
         maxLength={MAX_NOTE_LENGTH}
       />
-      <Text style={styles.hint}>Boleh dikosongkan.</Text>
 
       {/* --- Kategori: tidak untuk transfer & hutang --- */}
       {!isTransfer && !isDebt && (
-        <>
-          <Text style={styles.label}>Kategori</Text>
-          <View style={styles.chipRow}>
+        <Field
+          label="Kategori"
+          hint={isCategoryManual ? "Dipilih manual." : "Ditebak otomatis dari catatan."}
+        >
+          <ChipRow>
             {categoryOptions.map((category) => {
               const selected = category.id === categoryId;
               return (
-                <Pressable
+                <Chip
                   key={category.id}
-                  style={[styles.chip, selected && styles.chipSelected]}
+                  label={category.name}
+                  selected={selected}
                   onPress={() => {
                     // Tekan lagi kategori yang sedang terpilih = batalkan pilihan (tanpa kategori).
                     setCategoryId(selected ? null : category.id);
                     setIsCategoryManual(true);
                   }}
-                >
-                  <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
-                    {category.name}
-                  </Text>
-                </Pressable>
+                />
               );
             })}
-          </View>
-          <Text style={styles.hint}>
-            {isCategoryManual ? "Dipilih manual." : "Ditebak otomatis dari catatan."}
-          </Text>
-        </>
+          </ChipRow>
+        </Field>
       )}
 
-      {/* --- Tombol --- */}
-      <Pressable
-        style={({ pressed }) => [styles.button, (pressed || isSaving) && styles.buttonPressed]}
-        onPress={handleSave}
-        disabled={isSaving}
-      >
-        <Text style={styles.buttonText}>{isSaving ? "Menyimpan..." : "Simpan"}</Text>
-      </Pressable>
-      <Pressable style={styles.cancelButton} onPress={() => router.back()}>
-        <Text style={styles.cancelText}>Batal</Text>
-      </Pressable>
+      <FormActions onSave={handleSave} isSaving={isSaving} />
 
       {footer}
-    </ScrollView>
+    </Screen>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors, spacing, fontSize }) => ({
   screen: {
     flex: 1,
-    backgroundColor: "#F3F4F6",
-  },
-  content: {
-    padding: 16,
+    backgroundColor: colors.background,
   },
   empty: {
-    padding: 24,
+    padding: spacing.xl,
     justifyContent: "center",
   },
   emptyText: {
     textAlign: "center",
-    fontSize: 15,
-    color: "#6B7280",
+    fontSize: fontSize.md,
+    color: colors.textMuted,
   },
-  segment: {
-    flexDirection: "row",
-    padding: 4,
-    borderRadius: 12,
-    backgroundColor: "#E5E7EB",
-  },
-  segmentItem: {
-    flex: 1, // tombol-tombol berbagi lebar sama rata
-    paddingVertical: 10,
-    borderRadius: 10,
-    alignItems: "center",
-  },
-  segmentText: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: "#374151",
-  },
-  segmentTextSelected: {
-    color: "#FFFFFF",
-  },
-  label: {
-    marginTop: 16,
-    marginBottom: 6,
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#374151",
-  },
-  input: {
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "#D1D5DB",
-    backgroundColor: "#FFFFFF",
-    fontSize: 16,
-    color: "#111827",
-  },
-  inputError: {
-    borderColor: "#DC2626",
-  },
-  errorText: {
-    marginTop: 4,
-    fontSize: 13,
-    color: "#DC2626",
-  },
-  chipRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  chip: {
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: "#D1D5DB",
-    backgroundColor: "#FFFFFF",
-  },
-  chipSelected: {
-    borderColor: "#208AEF",
-    backgroundColor: "#208AEF",
-  },
-  chipText: {
-    fontSize: 14,
-    color: "#374151",
-  },
-  chipTextSelected: {
-    color: "#FFFFFF",
-    fontWeight: "600",
-  },
-  amountRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 14,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "#D1D5DB",
-    backgroundColor: "#FFFFFF",
-  },
-  prefix: {
-    marginRight: 6,
-    fontSize: 20,
-    fontWeight: "600",
-    color: "#6B7280",
-  },
-  amountInput: {
-    flex: 1,
-    paddingVertical: 12,
-    fontSize: 22,
-    fontWeight: "600",
-    color: "#111827",
+  emptyButton: {
+    marginTop: spacing.xxl,
   },
   hint: {
-    marginTop: 4,
-    fontSize: 13,
-    color: "#6B7280",
+    marginTop: spacing.xs,
+    fontSize: fontSize.xs,
+    color: colors.textMuted,
   },
-  button: {
-    marginTop: 32,
-    paddingVertical: 14,
-    borderRadius: 12,
-    alignItems: "center",
-    backgroundColor: "#208AEF",
-  },
-  buttonPressed: {
-    opacity: 0.7,
-  },
-  buttonText: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#FFFFFF",
-  },
-  cancelButton: {
-    marginTop: 8,
-    paddingVertical: 12,
-    alignItems: "center",
-  },
-  cancelText: {
-    fontSize: 16,
-    color: "#6B7280",
-  },
-});
+}));

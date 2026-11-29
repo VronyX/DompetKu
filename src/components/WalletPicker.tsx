@@ -1,6 +1,4 @@
-import { Pressable, Text, View } from "react-native";
-
-import { formStyles } from "@/components/formStyles";
+import { Chip, ChipRow } from "@/components/ui";
 import type { Wallet } from "@/types/wallet";
 
 type WalletPickerProps = {
@@ -12,21 +10,15 @@ type WalletPickerProps = {
 // Deretan chip dompet; yang terpilih berwarna biru. Controlled component, sama seperti DateField.
 export function WalletPicker({ wallets, value, onChange }: WalletPickerProps) {
   return (
-    <View style={formStyles.chipRow}>
-      {wallets.map((wallet) => {
-        const selected = wallet.id === value;
-        return (
-          <Pressable
-            key={wallet.id}
-            style={[formStyles.chip, selected && formStyles.chipSelected]}
-            onPress={() => onChange(wallet.id)}
-          >
-            <Text style={[formStyles.chipText, selected && formStyles.chipTextSelected]}>
-              {wallet.name}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
+    <ChipRow>
+      {wallets.map((wallet) => (
+        <Chip
+          key={wallet.id}
+          label={wallet.name}
+          selected={wallet.id === value}
+          onPress={() => onChange(wallet.id)}
+        />
+      ))}
+    </ChipRow>
   );
 }

@@ -2,9 +2,20 @@ import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { router } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Alert, Text } from "react-native";
 
-import { formStyles as styles } from "@/components/formStyles";
+import { useFormStyles } from "@/components/formStyles";
+import {
+  AmountField,
+  Chip,
+  ChipRow,
+  Field,
+  FormActions,
+  Screen,
+  Segment,
+  TextField,
+} from "@/components/ui";
+import { WalletPicker } from "@/components/WalletPicker";
 import { useRecurringBills } from "@/context/RecurringBillsContext";
 import { useSavingsGoals } from "@/context/SavingsGoalsContext";
 import { useWallets } from "@/context/WalletsContext";
@@ -13,7 +24,6 @@ import type { SavingsGoalInput } from "@/db/savingsGoals";
 import { formatDate } from "@/lib/dates";
 import { formatRupiah } from "@/lib/formatRupiah";
 import { last30Days, TARGET_EMERGENCY_MONTHS } from "@/lib/healthScore";
-import { formatRupiahInput, parseRupiahInput } from "@/lib/rupiahInput";
 import { fromDateOnly, toDateOnly } from "@/lib/savingsGoal";
 
 const MAX_NAME_LENGTH = 30;
@@ -33,6 +43,7 @@ type GoalFormProps = {
 
 // Polanya sama dengan BudgetForm: satu useState per kolom, validate() mengembalikan error.
 export function GoalForm({ initialValue, onSubmit, footer }: GoalFormProps) {
+  const styles = useFormStyles();
   const db = useSQLiteContext();
   const { wallets } = useWallets();
   const { goals } = useSavingsGoals();
@@ -125,97 +136,68 @@ export function GoalForm({ initialValue, onSubmit, footer }: GoalFormProps) {
   }
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
-    >
+    <Screen>
       {/* --- Nama --- */}
-      <Text style={styles.label}>Nama target</Text>
-      <TextInput
-        style={[styles.input, errors.name && styles.inputError]}
+      <TextField
+        label="Nama target"
+        error={errors.name}
         value={name}
         onChangeText={(text) => {
           setName(text);
           clearError("name");
         }}
         placeholder="Contoh: Dana darurat, Liburan"
-        placeholderTextColor="#9CA3AF"
         maxLength={MAX_NAME_LENGTH}
         autoCapitalize="sentences"
       />
-      {errors.name && <Text style={styles.errorText}>{errors.name}</Text>}
 
       {/* --- Dana darurat? --- */}
       {canBeEmergencyFund && (
-        <>
-          <Text style={styles.label}>Jenis</Text>
-          <View style={styles.segment}>
-            {[
+        <Field
+          label="Jenis"
+          hint={
+            isEmergencyFund
+              ? "Saldo dompet target ini dipakai sebagai dana darurat di Skor Kesehatan Keuangan."
+              : undefined
+          }
+        >
+          <Segment
+            options={[
               { value: false, label: "Tabungan biasa" },
               { value: true, label: "Dana darurat" },
-            ].map((option) => {
-              const selected = option.value === isEmergencyFund;
-              return (
-                <Pressable
-                  key={option.label}
-                  style={[styles.segmentItem, selected && styles.segmentItemSelected]}
-                  onPress={() => setIsEmergencyFund(option.value)}
-                >
-                  <Text style={[styles.segmentText, selected && styles.segmentTextSelected]}>
-                    {option.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-          {isEmergencyFund && (
-            <Text style={styles.hint}>
-              Saldo dompet target ini dipakai sebagai dana darurat di Skor Kesehatan Keuangan.
-            </Text>
-          )}
-        </>
+            ]}
+            value={isEmergencyFund}
+            onChange={setIsEmergencyFund}
+          />
+        </Field>
       )}
 
       {/* --- Nominal target --- */}
-      <Text style={styles.label}>Target</Text>
-      <View style={[styles.amountRow, errors.targetAmount && styles.inputError]}>
-        <Text style={styles.prefix}>Rp</Text>
-        <TextInput
-          style={styles.amountInput}
-          value={formatRupiahInput(targetAmount)}
-          onChangeText={(text) => {
-            setTargetAmount(parseRupiahInput(text));
-            clearError("targetAmount");
-          }}
-          placeholder="0"
-          placeholderTextColor="#9CA3AF"
-          keyboardType="number-pad"
-        />
-      </View>
-      {errors.targetAmount && <Text style={styles.errorText}>{errors.targetAmount}</Text>}
+      <AmountField
+        label="Target"
+        error={errors.targetAmount}
+        value={targetAmount}
+        onChange={(value) => {
+          setTargetAmount(value);
+          clearError("targetAmount");
+        }}
+      />
       {isEmergencyFund && suggestions.length > 0 && (
         <>
           <Text style={styles.hint}>Saran (ketuk untuk memakai):</Text>
-          <View style={styles.chipRow}>
-            {suggestions.map((suggestion) => {
-              const selected = suggestion.amount === targetAmount;
-              return (
-                <Pressable
-                  key={suggestion.label}
-                  style={[styles.chip, selected && styles.chipSelected]}
-                  onPress={() => {
-                    setTargetAmount(suggestion.amount);
-                    clearError("targetAmount");
-                  }}
-                >
-                  <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
-                    {TARGET_EMERGENCY_MONTHS} × {suggestion.label} = {formatRupiah(suggestion.amount)}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <ChipRow>
+            {suggestions.map((suggestion) => (
+              <Chip
+                key={suggestion.label}
+                label={`${TARGET_EMERGENCY_MONTHS} × ${suggestion.label} = ${formatRupiah(suggestion.amount)}`}
+                selected={suggestion.amount === targetAmount}
+                onPress={() => {
+                  setTargetAmount(suggestion.amount);
+                  clearError("targetAmount");
+                }}
+              />
+            ))}
+          </ChipRow>
           {monthlyExpense > 0 && salary !== null && monthlyExpense < salary / 2 && (
             <Text style={styles.hint}>
               Pengeluaran 30 hari masih jauh di bawah gaji. Mungkin belum semua tercatat, jadi saran
@@ -226,72 +208,46 @@ export function GoalForm({ initialValue, onSubmit, footer }: GoalFormProps) {
       )}
 
       {/* --- Dompet --- */}
-      <Text style={styles.label}>Dompet tabungan</Text>
-      {walletOptions.length === 0 ? (
-        <Text style={styles.hint}>
-          Tidak ada dompet yang bisa dipilih. Buat dompet khusus tabungan dulu di beranda.
-        </Text>
-      ) : (
-        <View style={styles.chipRow}>
-          {walletOptions.map((wallet) => {
-            const selected = wallet.id === walletId;
-            return (
-              <Pressable
-                key={wallet.id}
-                style={[styles.chip, selected && styles.chipSelected]}
-                onPress={() => {
-                  setWalletId(wallet.id);
-                  clearError("walletId");
-                }}
-              >
-                <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
-                  {wallet.name}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      )}
-      {errors.walletId && <Text style={styles.errorText}>{errors.walletId}</Text>}
-      <Text style={styles.hint}>
-        Uang terkumpul = saldo dompet ini. Pakai dompet khusus (mis. kantong tabungan di bank),
-        jangan dompet harian. Saldonya tidak dihitung di &quot;aman dibelanjakan&quot;.
-      </Text>
+      <Field
+        label="Dompet tabungan"
+        error={errors.walletId}
+        hint='Uang terkumpul = saldo dompet ini. Pakai dompet khusus (mis. kantong tabungan di bank), jangan dompet harian. Saldonya tidak dihitung di "aman dibelanjakan".'
+      >
+        {walletOptions.length === 0 ? (
+          <Text style={styles.hint}>
+            Tidak ada dompet yang bisa dipilih. Buat dompet khusus tabungan dulu di beranda.
+          </Text>
+        ) : (
+          <WalletPicker
+            wallets={walletOptions}
+            value={walletId}
+            onChange={(id) => {
+              setWalletId(id);
+              clearError("walletId");
+            }}
+          />
+        )}
+      </Field>
 
       {/* --- Tenggat (opsional) --- */}
-      <Text style={styles.label}>Tenggat</Text>
-      <View style={styles.chipRow}>
-        <Pressable
-          style={[styles.chip, targetDate === null && styles.chipSelected]}
-          onPress={() => setTargetDate(null)}
-        >
-          <Text style={[styles.chipText, targetDate === null && styles.chipTextSelected]}>
-            Tanpa tenggat
-          </Text>
-        </Pressable>
-        <Pressable
-          style={[styles.chip, targetDate !== null && styles.chipSelected]}
-          onPress={openDatePicker}
-        >
-          <Text style={[styles.chipText, targetDate !== null && styles.chipTextSelected]}>
-            {targetDate !== null ? formatDate(fromDateOnly(targetDate)) : "Pilih tanggal"}
-          </Text>
-        </Pressable>
-      </View>
+      <Field label="Tenggat">
+        <ChipRow>
+          <Chip
+            label="Tanpa tenggat"
+            selected={targetDate === null}
+            onPress={() => setTargetDate(null)}
+          />
+          <Chip
+            label={targetDate !== null ? formatDate(fromDateOnly(targetDate)) : "Pilih tanggal"}
+            selected={targetDate !== null}
+            onPress={openDatePicker}
+          />
+        </ChipRow>
+      </Field>
 
-      {/* --- Tombol --- */}
-      <Pressable
-        style={({ pressed }) => [styles.button, (pressed || isSaving) && styles.buttonPressed]}
-        onPress={handleSave}
-        disabled={isSaving}
-      >
-        <Text style={styles.buttonText}>{isSaving ? "Menyimpan..." : "Simpan"}</Text>
-      </Pressable>
-      <Pressable style={styles.cancelButton} onPress={() => router.back()}>
-        <Text style={styles.cancelText}>Batal</Text>
-      </Pressable>
+      <FormActions onSave={handleSave} isSaving={isSaving} />
 
       {footer}
-    </ScrollView>
+    </Screen>
   );
 }

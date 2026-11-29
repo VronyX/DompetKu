@@ -1,14 +1,17 @@
 import { router } from "expo-router";
-import { Pressable, StyleSheet, Text } from "react-native";
+import { Pressable, Text } from "react-native";
 
 import { ProgressBar } from "@/components/ProgressBar";
 import { useSavingsGoals } from "@/context/SavingsGoalsContext";
 import { useWallets } from "@/context/WalletsContext";
 import { formatRupiah } from "@/lib/formatRupiah";
 import { goalProgress } from "@/lib/savingsGoal";
+import { makeStyles, useTheme } from "@/theme";
 
 // Kartu ringkas di beranda: total semua target tabungan. Ditekan -> halaman Target Tabungan.
 export function GoalsCard() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { goals } = useSavingsGoals();
   const { wallets } = useWallets();
 
@@ -44,7 +47,7 @@ export function GoalsCard() {
             {formatRupiah(totalSaved)}{" "}
             <Text style={styles.of}>dari {formatRupiah(totalTarget)}</Text>
           </Text>
-          <ProgressBar percent={Math.floor((totalSaved * 100) / totalTarget)} color="#208AEF" />
+          <ProgressBar percent={Math.floor((totalSaved * 100) / totalTarget)} color={colors.primary} />
           <Text style={styles.info}>
             {goals.length} target · {reachedCount} tercapai
           </Text>
@@ -54,39 +57,39 @@ export function GoalsCard() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors }) => ({
   card: {
     gap: 8,
     marginBottom: 16,
     padding: 16,
     borderRadius: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: colors.border,
   },
   pressed: {
     opacity: 0.7,
   },
   title: {
     fontSize: 14,
-    color: "#6B7280",
+    color: colors.textMuted,
   },
   empty: {
     fontSize: 15,
-    color: "#208AEF",
+    color: colors.primary,
   },
   amount: {
     fontSize: 17,
     fontWeight: "700",
-    color: "#111827",
+    color: colors.text,
   },
   of: {
     fontSize: 13,
     fontWeight: "400",
-    color: "#6B7280",
+    color: colors.textMuted,
   },
   info: {
     fontSize: 13,
-    color: "#6B7280",
+    color: colors.textMuted,
   },
-});
+}));

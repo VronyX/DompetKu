@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, Text, TextInput, View } from "react-native";
 
 import { useCategories } from "@/context/CategoriesContext";
 import { useTransactions } from "@/context/TransactionsContext";
@@ -8,10 +8,13 @@ import { useWallets } from "@/context/WalletsContext";
 import { toDbDateTime } from "@/lib/dates";
 import { formatRupiah } from "@/lib/formatRupiah";
 import { parseQuickInput } from "@/lib/quickInput";
+import { makeStyles, useTheme } from "@/theme";
 
 // Kotak "input cepat" di beranda: ketik "kopi 25rb bca", tekan Enter -> langsung tersimpan.
 // Kalau nominal atau dompet belum jelas, form lengkap dibuka dengan isian yang sudah terbaca.
 export function QuickInput() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { wallets } = useWallets();
   const { categories, suggestCategory } = useCategories();
   const { addTransaction } = useTransactions();
@@ -99,7 +102,7 @@ export function QuickInput() {
           value={text}
           onChangeText={setText}
           placeholder="kopi 25rb bca  ·  +gaji 8jt bca"
-          placeholderTextColor="#9CA3AF"
+          placeholderTextColor={colors.textSubtle}
           // Tombol Enter di keyboard jadi "kirim"; menekannya memanggil onSubmitEditing.
           returnKeyType="send"
           onSubmitEditing={handleSubmit}
@@ -128,7 +131,7 @@ export function QuickInput() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors }) => ({
   container: {
     marginBottom: 16,
   },
@@ -142,16 +145,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#D1D5DB",
-    backgroundColor: "#FFFFFF",
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.surface,
     fontSize: 16,
-    color: "#111827",
+    color: colors.text,
   },
   button: {
     justifyContent: "center",
     paddingHorizontal: 16,
     borderRadius: 10,
-    backgroundColor: "#208AEF",
+    backgroundColor: colors.primary,
   },
   pressed: {
     opacity: 0.7,
@@ -159,11 +162,11 @@ const styles = StyleSheet.create({
   buttonText: {
     fontSize: 15,
     fontWeight: "600",
-    color: "#FFFFFF",
+    color: colors.onPrimary,
   },
   preview: {
     marginTop: 6,
     fontSize: 13,
-    color: "#374151",
+    color: colors.textSecondary,
   },
-});
+}));

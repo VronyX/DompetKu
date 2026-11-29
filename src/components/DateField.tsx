@@ -1,7 +1,5 @@
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
-import { Pressable, Text, View } from "react-native";
-
-import { formStyles } from "@/components/formStyles";
+import { Chip, ChipRow } from "@/components/ui";
 import { formatDate, isSameDay, yesterday } from "@/lib/dates";
 
 type DateFieldProps = {
@@ -38,18 +36,10 @@ export function DateField({ value, onChange }: DateFieldProps) {
   ];
 
   return (
-    <View style={formStyles.chipRow}>
+    <ChipRow>
       {chips.map((chip) => (
-        <Pressable
-          key={chip.label}
-          style={[formStyles.chip, chip.selected && formStyles.chipSelected]}
-          onPress={chip.onPress}
-        >
-          <Text style={[formStyles.chipText, chip.selected && formStyles.chipTextSelected]}>
-            {chip.label}
-          </Text>
-        </Pressable>
+        <Chip key={chip.label} label={chip.label} selected={chip.selected} onPress={chip.onPress} />
       ))}
-    </View>
+    </ChipRow>
   );
 }

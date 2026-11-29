@@ -1,12 +1,14 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { Alert, Pressable, Text, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 
-import { formStyles } from "@/components/formStyles";
+import { useFormStyles } from "@/components/formStyles";
 import { GoalForm } from "@/components/GoalForm";
+import { Button } from "@/components/ui";
 import { useSavingsGoals } from "@/context/SavingsGoalsContext";
 
 // Halaman "Ubah Target", mis. /goal/2. Polanya sama dengan budget/[id].tsx.
 export default function EditGoal() {
+  const formStyles = useFormStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const goalId = Number(id);
 
@@ -50,9 +52,12 @@ export default function EditGoal() {
       }}
       onSubmit={(input) => updateGoal(goalId, input)}
       footer={
-        <Pressable style={formStyles.dangerButton} onPress={confirmArchive}>
-          <Text style={formStyles.dangerText}>Hapus Target</Text>
-        </Pressable>
+        <Button
+          title="Hapus Target"
+          variant="danger"
+          onPress={confirmArchive}
+          style={{ marginTop: 24 }}
+        />
       }
     />
   );

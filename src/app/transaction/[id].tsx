@@ -1,11 +1,14 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 
 import { TransactionForm } from "@/components/TransactionForm";
+import { Button } from "@/components/ui";
 import { useTransactions } from "@/context/TransactionsContext";
+import { makeStyles } from "@/theme";
 
 // Halaman "Ubah Transaksi", mis. /transaction/7. Polanya sama dengan wallet/[id].tsx.
 export default function EditTransaction() {
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const transactionId = Number(id);
 
@@ -47,36 +50,29 @@ export default function EditTransaction() {
       }}
       onSubmit={(input) => updateTransaction(transactionId, input)}
       footer={
-        <Pressable style={styles.archiveButton} onPress={confirmArchive}>
-          <Text style={styles.archiveText}>Hapus Transaksi</Text>
-        </Pressable>
+        <Button
+          title="Hapus Transaksi"
+          variant="danger"
+          onPress={confirmArchive}
+          style={styles.footerButton}
+        />
       }
     />
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors }) => ({
   notFound: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#F3F4F6",
+    backgroundColor: colors.background,
   },
   notFoundText: {
     fontSize: 16,
-    color: "#6B7280",
+    color: colors.textMuted,
   },
-  archiveButton: {
+  footerButton: {
     marginTop: 24,
-    paddingVertical: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#DC2626",
-    alignItems: "center",
   },
-  archiveText: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#DC2626",
-  },
-});
+}));

@@ -1,19 +1,26 @@
 import { router } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { useHealthScore } from "@/hooks/useHealthScore";
 import type { HealthGrade } from "@/lib/healthScore";
+import { makeStyles, useTheme } from "@/theme";
+import type { ThemeColors } from "@/theme/colors";
 
 // Warna per predikat. Di-export untuk halaman Skor Kesehatan.
-export const gradeColor: Record<HealthGrade, string> = {
-  Sehat: "#059669",
-  Cukup: "#208AEF",
-  "Perlu perhatian": "#D97706",
-  "Kurang sehat": "#DC2626",
-};
+export function gradeColor(grade: HealthGrade, colors: ThemeColors): string {
+  const byGrade: Record<HealthGrade, string> = {
+    Sehat: colors.success,
+    Cukup: colors.primary,
+    "Perlu perhatian": colors.warning,
+    "Kurang sehat": colors.danger,
+  };
+  return byGrade[grade];
+}
 
 // Kartu ringkas di beranda: skor kesehatan keuangan. Ditekan -> halaman rincian.
 export function HealthCard() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { health, isLoading } = useHealthScore();
 
   return (
@@ -26,34 +33,34 @@ export function HealthCard() {
         <Text style={styles.info}>Catat pemasukan & pengeluaran dulu untuk melihat skor.</Text>
       ) : (
         <View style={styles.row}>
-          <Text style={[styles.score, { color: gradeColor[health.grade] }]}>{health.score}</Text>
-          <Text style={[styles.grade, { color: gradeColor[health.grade] }]}>{health.grade}</Text>
+          <Text style={[styles.score, { color: gradeColor(health.grade, colors) }]}>{health.score}</Text>
+          <Text style={[styles.grade, { color: gradeColor(health.grade, colors) }]}>{health.grade}</Text>
         </View>
       )}
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors }) => ({
   card: {
     gap: 4,
     marginBottom: 16,
     padding: 16,
     borderRadius: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: colors.border,
   },
   pressed: {
     opacity: 0.7,
   },
   title: {
     fontSize: 14,
-    color: "#6B7280",
+    color: colors.textMuted,
   },
   info: {
     fontSize: 14,
-    color: "#374151",
+    color: colors.textSecondary,
   },
   row: {
     flexDirection: "row",
@@ -68,4 +75,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "600",
   },
-});
+}));

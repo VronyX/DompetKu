@@ -1,8 +1,9 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { availableCredit, daysUntil, formatDaysLeft, nextDayOfMonth } from "@/lib/creditCard";
 import { formatDayMonth } from "@/lib/dates";
 import { formatRupiah } from "@/lib/formatRupiah";
+import { makeStyles } from "@/theme";
 import type { Wallet, WalletType } from "@/types/wallet";
 
 // Label Indonesia untuk tiap jenis dompet.
@@ -35,6 +36,7 @@ type WalletCardProps = {
 };
 
 export function WalletCard({ wallet, onPress }: WalletCardProps) {
+  const styles = useStyles();
   // Saldo saat ini, dihitung oleh SQL dari saldo awal + transaksi (lihat getAllWallets).
   const balance = wallet.balance;
   const info = wallet.type === "credit_card" ? creditCardInfo(wallet) : null;
@@ -56,13 +58,13 @@ export function WalletCard({ wallet, onPress }: WalletCardProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors }) => ({
   card: {
     padding: 16,
     borderRadius: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: colors.border,
   },
   row: {
     flexDirection: "row", // default React Native adalah "column"
@@ -72,7 +74,7 @@ const styles = StyleSheet.create({
   info: {
     marginTop: 8,
     fontSize: 13,
-    color: "#6B7280",
+    color: colors.textMuted,
   },
   cardPressed: {
     opacity: 0.7,
@@ -80,19 +82,19 @@ const styles = StyleSheet.create({
   name: {
     fontSize: 16,
     fontWeight: "600",
-    color: "#111827",
+    color: colors.text,
   },
   type: {
     marginTop: 2,
     fontSize: 13,
-    color: "#6B7280",
+    color: colors.textMuted,
   },
   balance: {
     fontSize: 16,
     fontWeight: "700",
-    color: "#111827",
+    color: colors.text,
   },
   negative: {
-    color: "#DC2626",
+    color: colors.danger,
   },
-});
+}));

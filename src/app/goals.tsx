@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { ProgressBar } from "@/components/ProgressBar";
 import { useSavingsGoals } from "@/context/SavingsGoalsContext";
@@ -7,15 +7,15 @@ import { useWallets } from "@/context/WalletsContext";
 import { formatDate } from "@/lib/dates";
 import { formatRupiah } from "@/lib/formatRupiah";
 import { fromDateOnly, goalProgress } from "@/lib/savingsGoal";
+import { makeStyles, useTheme } from "@/theme";
 import type { SavingsGoal } from "@/types/savingsGoal";
 import type { Wallet } from "@/types/wallet";
 
 // Warna bar target tabungan: biru selama berjalan, hijau kalau tercapai.
-const GOAL_COLOR = "#208AEF";
-const REACHED_COLOR = "#059669";
 
 // Halaman "Target Tabungan".
 export default function Goals() {
+  const styles = useStyles();
   const { goals } = useSavingsGoals();
   const { wallets } = useWallets();
 
@@ -58,6 +58,8 @@ type GoalItemProps = {
 };
 
 function GoalItem({ goal, wallet, today }: GoalItemProps) {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const progress = goalProgress(goal.targetAmount, goal.targetDate, wallet?.balance ?? 0, today);
   const isWalletGone = wallet === undefined || wallet.isArchived;
 
@@ -95,7 +97,7 @@ function GoalItem({ goal, wallet, today }: GoalItemProps) {
       </Text>
       <ProgressBar
         percent={progress.percent}
-        color={progress.isReached ? REACHED_COLOR : GOAL_COLOR}
+        color={progress.isReached ? colors.success : colors.primary}
       />
       <Text style={[styles.info, progress.isOverdue && styles.overdue]}>{info}</Text>
       <Text style={styles.info}>
@@ -118,10 +120,10 @@ function GoalItem({ goal, wallet, today }: GoalItemProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors }) => ({
   screen: {
     flex: 1,
-    backgroundColor: "#F3F4F6",
+    backgroundColor: colors.background,
   },
   content: {
     padding: 16,
@@ -136,17 +138,17 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 16,
     fontWeight: "700",
-    color: "#111827",
+    color: colors.text,
   },
   link: {
     fontSize: 16,
     fontWeight: "600",
-    color: "#208AEF",
+    color: colors.primary,
   },
   emptyText: {
     marginTop: 8,
     fontSize: 15,
-    color: "#6B7280",
+    color: colors.textMuted,
   },
   list: {
     gap: 12,
@@ -155,9 +157,9 @@ const styles = StyleSheet.create({
     gap: 6,
     padding: 16,
     borderRadius: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: colors.border,
   },
   pressed: {
     opacity: 0.7,
@@ -170,30 +172,30 @@ const styles = StyleSheet.create({
   goalName: {
     fontSize: 16,
     fontWeight: "600",
-    color: "#111827",
+    color: colors.text,
   },
   badge: {
     fontSize: 12,
     fontWeight: "600",
-    color: "#059669",
+    color: colors.success,
   },
   percent: {
     fontSize: 15,
     fontWeight: "700",
-    color: "#208AEF",
+    color: colors.primary,
   },
   amountText: {
     fontSize: 14,
-    color: "#374151",
+    color: colors.textSecondary,
   },
   info: {
     fontSize: 13,
-    color: "#6B7280",
+    color: colors.textMuted,
   },
   overdue: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#DC2626",
+    color: colors.danger,
   },
   smallButton: {
     marginTop: 6,
@@ -201,11 +203,11 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: 10,
-    backgroundColor: "#208AEF",
+    backgroundColor: colors.primary,
   },
   smallButtonText: {
     fontSize: 14,
     fontWeight: "600",
-    color: "#FFFFFF",
+    color: colors.onPrimary,
   },
-});
+}));

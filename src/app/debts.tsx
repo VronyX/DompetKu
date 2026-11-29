@@ -1,11 +1,13 @@
 import { router } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 
-import { formStyles } from "@/components/formStyles";
+import { useFormStyles } from "@/components/formStyles";
+import { Button, Card } from "@/components/ui";
 import { useDebts } from "@/context/DebtsContext";
 import { formatDate, fromDbDateTime } from "@/lib/dates";
 import { groupByPerson, isSettled, openDebts, totalRemaining } from "@/lib/debts";
 import { formatRupiah } from "@/lib/formatRupiah";
+import { makeStyles } from "@/theme";
 import type { Debt, DebtDirection } from "@/types/debt";
 
 const sections: { direction: DebtDirection; title: string; empty: string }[] = [
@@ -27,6 +29,8 @@ function openDetail(debt: Debt) {
 
 // Halaman "Hutang & Piutang": yang belum lunas dikelompokkan per orang, yang lunas di bawah.
 export default function Debts() {
+  const styles = useStyles();
+  const formStyles = useFormStyles();
   const { debts } = useDebts();
 
   const active = openDebts(debts);
@@ -35,18 +39,16 @@ export default function Debts() {
   return (
     <ScrollView style={formStyles.screen} contentContainerStyle={formStyles.content}>
       <View style={styles.actions}>
-        <Pressable
-          style={({ pressed }) => [styles.actionButton, pressed && formStyles.pressed]}
+        <Button
+          title="+ Hutang / Piutang"
           onPress={() => router.push("/add-debt")}
-        >
-          <Text style={styles.actionText}>+ Hutang / Piutang</Text>
-        </Pressable>
-        <Pressable
-          style={({ pressed }) => [styles.actionButton, pressed && formStyles.pressed]}
+          style={styles.actionButton}
+        />
+        <Button
+          title="Split Bill"
           onPress={() => router.push("/split-bill")}
-        >
-          <Text style={styles.actionText}>Split Bill</Text>
-        </Pressable>
+          style={styles.actionButton}
+        />
       </View>
 
       {sections.map((section) => {
@@ -64,7 +66,7 @@ export default function Debts() {
             ) : (
               <View style={styles.list}>
                 {groups.map((group) => (
-                  <View key={group.personName.toLowerCase()} style={formStyles.card}>
+                  <Card key={group.personName.toLowerCase()}>
                     <View style={styles.row}>
                       <Text style={styles.personName}>{group.personName}</Text>
                       <Text style={styles.personTotal}>{formatRupiah(group.total)}</Text>
@@ -73,7 +75,7 @@ export default function Debts() {
                     {group.debts.map((debt) => (
                       <DebtRow key={debt.id} debt={debt} />
                     ))}
-                  </View>
+                  </Card>
                 ))}
               </View>
             )}
@@ -84,11 +86,11 @@ export default function Debts() {
       {settled.length > 0 && (
         <>
           <Text style={formStyles.sectionTitle}>Sudah lunas</Text>
-          <View style={formStyles.card}>
+          <Card>
             {settled.map((debt) => (
               <DebtRow key={debt.id} debt={debt} showPerson />
             ))}
-          </View>
+          </Card>
         </>
       )}
     </ScrollView>
@@ -98,13 +100,14 @@ export default function Debts() {
 // Satu baris catatan hutang di dalam kartu. Komponen kecil di file yang sama, karena hanya
 // dipakai di halaman ini.
 function DebtRow({ debt, showPerson = false }: { debt: Debt; showPerson?: boolean }) {
+  const styles = useStyles();
   const settled = isSettled(debt);
   const title = [showPerson ? debt.personName : null, debt.note ?? "Tanpa catatan"]
     .filter(Boolean)
     .join(" · ");
   return (
     <Pressable
-      style={({ pressed }) => [styles.debtRow, pressed && formStyles.pressed]}
+      style={({ pressed }) => [styles.debtRow, pressed && styles.pressed]}
       onPress={() => openDetail(debt)}
     >
       <View style={styles.debtText}>
@@ -123,22 +126,16 @@ function DebtRow({ debt, showPerson = false }: { debt: Debt; showPerson?: boolea
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors }) => ({
   actions: {
     flexDirection: "row",
     gap: 12,
   },
   actionButton: {
     flex: 1,
-    paddingVertical: 12,
-    borderRadius: 12,
-    alignItems: "center",
-    backgroundColor: "#208AEF",
   },
-  actionText: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: "#FFFFFF",
+  pressed: {
+    opacity: 0.7,
   },
   sectionHeader: {
     marginTop: 24,
@@ -152,12 +149,12 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 16,
     fontWeight: "700",
-    color: "#111827",
+    color: colors.text,
   },
   sectionTotal: {
     fontSize: 16,
     fontWeight: "700",
-    color: "#111827",
+    color: colors.text,
   },
   list: {
     gap: 12,
@@ -170,18 +167,18 @@ const styles = StyleSheet.create({
   personName: {
     fontSize: 16,
     fontWeight: "600",
-    color: "#111827",
+    color: colors.text,
   },
   personTotal: {
     fontSize: 16,
     fontWeight: "700",
-    color: "#111827",
+    color: colors.text,
   },
   debtRow: {
     marginTop: 8,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: "#F3F4F6",
+    borderTopColor: colors.divider,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
@@ -191,19 +188,19 @@ const styles = StyleSheet.create({
   },
   debtTitle: {
     fontSize: 14,
-    color: "#374151",
+    color: colors.textSecondary,
   },
   debtInfo: {
     marginTop: 2,
     fontSize: 12,
-    color: "#6B7280",
+    color: colors.textMuted,
   },
   debtAmount: {
     fontSize: 14,
     fontWeight: "600",
-    color: "#374151",
+    color: colors.textSecondary,
   },
   settled: {
-    color: "#059669",
+    color: colors.success,
   },
-});
+}));

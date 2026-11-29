@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { formatDateLabel, fromDbDateTime } from "@/lib/dates";
 import { formatRupiah } from "@/lib/formatRupiah";
+import { makeStyles } from "@/theme";
 import type { Transaction, TransactionType } from "@/types/transaction";
 
 const typeLabels: Record<TransactionType, string> = {
@@ -35,6 +36,7 @@ export function TransactionItem({
   categoryName,
   onPress,
 }: TransactionItemProps) {
+  const styles = useStyles();
   const isTransfer = transaction.type === "transfer";
   const isIncoming = incomingTypes.includes(transaction.type);
   // amount di database selalu positif; tanda +/- hanya untuk tampilan.
@@ -65,14 +67,14 @@ export function TransactionItem({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors }) => ({
   row: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
     paddingVertical: 12,
     paddingHorizontal: 16,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
   },
   pressed: {
     opacity: 0.6,
@@ -83,24 +85,24 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 15,
     fontWeight: "500",
-    color: "#111827",
+    color: colors.text,
   },
   subtitle: {
     marginTop: 2,
     fontSize: 13,
-    color: "#6B7280",
+    color: colors.textMuted,
   },
   amount: {
     fontSize: 15,
     fontWeight: "700",
   },
   incoming: {
-    color: "#16A34A",
+    color: colors.income,
   },
   outgoing: {
-    color: "#DC2626",
+    color: colors.danger,
   },
   transfer: {
-    color: "#6B7280",
+    color: colors.textMuted,
   },
-});
+}));

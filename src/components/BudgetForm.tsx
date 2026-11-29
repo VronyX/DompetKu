@@ -1,12 +1,12 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Alert, Text } from "react-native";
 
-import { formStyles as styles } from "@/components/formStyles";
+import { useFormStyles } from "@/components/formStyles";
+import { AmountField, Chip, ChipRow, Field, FormActions, Screen } from "@/components/ui";
 import { useBudgets } from "@/context/BudgetsContext";
 import { useCategories } from "@/context/CategoriesContext";
 import type { BudgetInput } from "@/db/budgets";
-import { formatRupiahInput, parseRupiahInput } from "@/lib/rupiahInput";
 
 type FormErrors = {
   categoryId?: string;
@@ -23,6 +23,7 @@ type BudgetFormProps = {
 
 // Polanya sama dengan RecurringBillForm: satu useState per kolom, validate() mengembalikan error.
 export function BudgetForm({ initialValue, onSubmit, footer }: BudgetFormProps) {
+  const styles = useFormStyles();
   const { categories } = useCategories();
   const { budgets } = useBudgets();
 
@@ -73,73 +74,43 @@ export function BudgetForm({ initialValue, onSubmit, footer }: BudgetFormProps) 
   }
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
-    >
+    <Screen>
       {/* --- Kategori --- */}
-      <Text style={styles.label}>Kategori pengeluaran</Text>
-      {categoryOptions.length === 0 ? (
-        <Text style={styles.hint}>Semua kategori pengeluaran sudah punya budget.</Text>
-      ) : (
-        <View style={styles.chipRow}>
-          {categoryOptions.map((category) => {
-            const selected = category.id === categoryId;
-            return (
-              <Pressable
+      <Field label="Kategori pengeluaran" error={errors.categoryId}>
+        {categoryOptions.length === 0 ? (
+          <Text style={styles.hint}>Semua kategori pengeluaran sudah punya budget.</Text>
+        ) : (
+          <ChipRow>
+            {categoryOptions.map((category) => (
+              <Chip
                 key={category.id}
-                style={[styles.chip, selected && styles.chipSelected]}
+                label={category.name}
+                selected={category.id === categoryId}
                 onPress={() => {
                   setCategoryId(category.id);
                   clearError("categoryId");
                 }}
-              >
-                <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
-                  {category.name}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      )}
-      {errors.categoryId && <Text style={styles.errorText}>{errors.categoryId}</Text>}
+              />
+            ))}
+          </ChipRow>
+        )}
+      </Field>
 
       {/* --- Nominal --- */}
-      <Text style={styles.label}>Batas belanja per periode</Text>
-      <View style={[styles.amountRow, errors.amount && styles.inputError]}>
-        <Text style={styles.prefix}>Rp</Text>
-        <TextInput
-          style={styles.amountInput}
-          value={formatRupiahInput(amount)}
-          onChangeText={(text) => {
-            setAmount(parseRupiahInput(text));
-            clearError("amount");
-          }}
-          placeholder="0"
-          placeholderTextColor="#9CA3AF"
-          keyboardType="number-pad"
-        />
-      </View>
-      {errors.amount && <Text style={styles.errorText}>{errors.amount}</Text>}
-      <Text style={styles.hint}>
-        Periode = dari tanggal gajian sampai sehari sebelum gajian berikutnya (atur di halaman
-        Gajian & Tagihan). Kalau tanggal gajian belum diatur, dipakai bulan kalender.
-      </Text>
+      <AmountField
+        label="Batas belanja per periode"
+        error={errors.amount}
+        hint="Periode = dari tanggal gajian sampai sehari sebelum gajian berikutnya (atur di halaman Gajian & Tagihan). Kalau tanggal gajian belum diatur, dipakai bulan kalender."
+        value={amount}
+        onChange={(value) => {
+          setAmount(value);
+          clearError("amount");
+        }}
+      />
 
-      {/* --- Tombol --- */}
-      <Pressable
-        style={({ pressed }) => [styles.button, (pressed || isSaving) && styles.buttonPressed]}
-        onPress={handleSave}
-        disabled={isSaving}
-      >
-        <Text style={styles.buttonText}>{isSaving ? "Menyimpan..." : "Simpan"}</Text>
-      </Pressable>
-      <Pressable style={styles.cancelButton} onPress={() => router.back()}>
-        <Text style={styles.cancelText}>Batal</Text>
-      </Pressable>
+      <FormActions onSave={handleSave} isSaving={isSaving} />
 
       {footer}
-    </ScrollView>
+    </Screen>
   );
 }

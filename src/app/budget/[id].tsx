@@ -1,13 +1,15 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { Alert, Pressable, Text, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 
 import { BudgetForm } from "@/components/BudgetForm";
-import { formStyles } from "@/components/formStyles";
+import { Button } from "@/components/ui";
+import { useFormStyles } from "@/components/formStyles";
 import { useBudgets } from "@/context/BudgetsContext";
 import { useCategories } from "@/context/CategoriesContext";
 
 // Halaman "Ubah Budget", mis. /budget/2. Polanya sama dengan bill/[id].tsx.
 export default function EditBudget() {
+  const formStyles = useFormStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const budgetId = Number(id);
 
@@ -49,9 +51,12 @@ export default function EditBudget() {
       initialValue={{ categoryId: budget.categoryId, amount: budget.amount }}
       onSubmit={(input) => updateBudget(budgetId, input)}
       footer={
-        <Pressable style={formStyles.dangerButton} onPress={confirmArchive}>
-          <Text style={formStyles.dangerText}>Hapus Budget</Text>
-        </Pressable>
+        <Button
+          title="Hapus Budget"
+          variant="danger"
+          onPress={confirmArchive}
+          style={{ marginTop: 24 }}
+        />
       }
     />
   );

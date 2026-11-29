@@ -1,13 +1,16 @@
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 
 import type { BudgetStatus } from "@/lib/budget";
+import { makeStyles } from "@/theme";
+import type { ThemeColors } from "@/theme/colors";
 
 // Warna per status budget. Di-export supaya teks persentase bisa memakai warna yang sama.
-export const budgetStatusColor: Record<BudgetStatus, string> = {
-  safe: "#059669", // hijau
-  warning: "#D97706", // kuning/oranye
-  over: "#DC2626", // merah
-};
+// Berupa fungsi (bukan objek tetap) karena warnanya diambil dari tema yang sedang aktif.
+export function budgetStatusColor(status: BudgetStatus, colors: ThemeColors): string {
+  if (status === "safe") return colors.success; // hijau
+  if (status === "warning") return colors.warning; // kuning/oranye
+  return colors.danger; // merah
+}
 
 type ProgressBarProps = {
   // 0–100. Lebih dari 100 tetap digambar penuh (mis. budget sudah lewat).
@@ -20,6 +23,7 @@ type ProgressBarProps = {
 // yang lebarnya persentase, mis. width: "65%". Persentase di React Native = relatif ke induknya,
 // sama seperti CSS.
 export function ProgressBar({ percent, color }: ProgressBarProps) {
+  const styles = useStyles();
   const width = Math.min(Math.max(percent, 0), 100);
   return (
     <View style={styles.track}>
@@ -28,14 +32,14 @@ export function ProgressBar({ percent, color }: ProgressBarProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors }) => ({
   track: {
     height: 8,
     borderRadius: 4,
-    backgroundColor: "#E5E7EB",
+    backgroundColor: colors.surfaceMuted,
     overflow: "hidden", // ujung isi ikut membulat mengikuti jalurnya
   },
   fill: {
     height: "100%",
   },
-});
+}));

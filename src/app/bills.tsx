@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
 import { useRecurringBills } from "@/context/RecurringBillsContext";
 import { useTransactions } from "@/context/TransactionsContext";
@@ -10,10 +10,13 @@ import { formatDayMonth, formatPeriod, toDbDateTime } from "@/lib/dates";
 import { formatRupiah } from "@/lib/formatRupiah";
 import { formatRupiahInput, parseRupiahInput } from "@/lib/rupiahInput";
 import { currentBillOccurrence, toPeriod } from "@/lib/safeToSpend";
+import { makeStyles, useTheme } from "@/theme";
 import type { RecurringBill } from "@/types/recurringBill";
 
 // Halaman "Gajian & Tagihan Rutin": atur tanggal gajian, lihat & bayar tagihan bulanan.
 export default function Bills() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { bills, payday, salary, setPayday, setSalary } = useRecurringBills();
   const { wallets } = useWallets();
   const { addTransaction } = useTransactions();
@@ -120,7 +123,7 @@ export default function Bills() {
             setPaydayError(null);
           }}
           placeholder="Mis. 25"
-          placeholderTextColor="#9CA3AF"
+          placeholderTextColor={colors.textSubtle}
           keyboardType="number-pad"
           maxLength={2}
         />
@@ -149,7 +152,7 @@ export default function Bills() {
               setSalaryError(null);
             }}
             placeholder="0"
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={colors.textSubtle}
             keyboardType="number-pad"
           />
         </View>
@@ -216,10 +219,10 @@ export default function Bills() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors }) => ({
   screen: {
     flex: 1,
-    backgroundColor: "#F3F4F6",
+    backgroundColor: colors.background,
   },
   content: {
     padding: 16,
@@ -230,7 +233,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     fontSize: 16,
     fontWeight: "700",
-    color: "#111827",
+    color: colors.text,
   },
   headerRow: {
     marginTop: 24,
@@ -241,7 +244,7 @@ const styles = StyleSheet.create({
   link: {
     fontSize: 16,
     fontWeight: "600",
-    color: "#208AEF",
+    color: colors.primary,
   },
   paydayRow: {
     flexDirection: "row",
@@ -254,13 +257,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#D1D5DB",
-    backgroundColor: "#FFFFFF",
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.surface,
     fontSize: 16,
-    color: "#111827",
+    color: colors.text,
   },
   inputError: {
-    borderColor: "#DC2626",
+    borderColor: colors.danger,
   },
   amountRow: {
     flex: 1,
@@ -269,41 +272,41 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#D1D5DB",
-    backgroundColor: "#FFFFFF",
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.surface,
   },
   prefix: {
     marginRight: 6,
     fontSize: 16,
     fontWeight: "600",
-    color: "#6B7280",
+    color: colors.textMuted,
   },
   amountInput: {
     flex: 1,
     paddingVertical: 12,
     fontSize: 16,
-    color: "#111827",
+    color: colors.text,
   },
   errorText: {
     marginTop: 4,
     fontSize: 13,
-    color: "#DC2626",
+    color: colors.danger,
   },
   hint: {
     marginTop: 4,
     fontSize: 13,
-    color: "#6B7280",
+    color: colors.textMuted,
   },
   smallButton: {
     paddingVertical: 10,
     paddingHorizontal: 16,
     borderRadius: 10,
-    backgroundColor: "#208AEF",
+    backgroundColor: colors.primary,
   },
   smallButtonText: {
     fontSize: 15,
     fontWeight: "600",
-    color: "#FFFFFF",
+    color: colors.onPrimary,
   },
   pressed: {
     opacity: 0.7,
@@ -311,7 +314,7 @@ const styles = StyleSheet.create({
   emptyText: {
     marginTop: 8,
     fontSize: 15,
-    color: "#6B7280",
+    color: colors.textMuted,
   },
   list: {
     gap: 12,
@@ -319,9 +322,9 @@ const styles = StyleSheet.create({
   card: {
     padding: 16,
     borderRadius: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: colors.border,
   },
   cardRow: {
     flexDirection: "row",
@@ -335,26 +338,26 @@ const styles = StyleSheet.create({
   billName: {
     fontSize: 16,
     fontWeight: "600",
-    color: "#111827",
+    color: colors.text,
   },
   billAmount: {
     marginTop: 2,
     fontSize: 15,
     fontWeight: "700",
-    color: "#111827",
+    color: colors.text,
   },
   info: {
     marginTop: 8,
     fontSize: 13,
-    color: "#6B7280",
+    color: colors.textMuted,
   },
   overdue: {
-    color: "#DC2626",
+    color: colors.danger,
     fontWeight: "600",
   },
   paid: {
     marginTop: 4,
     fontSize: 13,
-    color: "#059669",
+    color: colors.success,
   },
-});
+}));

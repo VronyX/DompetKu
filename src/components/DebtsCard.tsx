@@ -1,12 +1,14 @@
 import { router } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { useDebts } from "@/context/DebtsContext";
 import { totalRemaining } from "@/lib/debts";
 import { formatRupiah } from "@/lib/formatRupiah";
+import { makeStyles } from "@/theme";
 
 // Kartu ringkas di beranda: total piutang & hutang yang belum lunas. Ditekan -> halaman Hutang.
 export function DebtsCard() {
+  const styles = useStyles();
   const { debts } = useDebts();
   const receivable = totalRemaining(debts, "receivable");
   const payable = totalRemaining(debts, "payable");
@@ -33,21 +35,21 @@ export function DebtsCard() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors }) => ({
   card: {
     marginBottom: 16,
     padding: 16,
     borderRadius: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: colors.border,
   },
   pressed: {
     opacity: 0.7,
   },
   title: {
     fontSize: 14,
-    color: "#6B7280",
+    color: colors.textMuted,
   },
   row: {
     marginTop: 8,
@@ -59,18 +61,18 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 12,
-    color: "#6B7280",
+    color: colors.textMuted,
   },
   amount: {
     marginTop: 2,
     fontSize: 17,
     fontWeight: "700",
-    color: "#111827",
+    color: colors.text,
   },
   receivable: {
-    color: "#059669",
+    color: colors.success,
   },
   payable: {
-    color: "#DC2626",
+    color: colors.danger,
   },
-});
+}));

@@ -1,174 +1,51 @@
-import { StyleSheet } from "react-native";
+import { makeStyles } from "@/theme";
 
-// Style form yang dipakai bersama oleh halaman-halaman Tahap 9 (hutang, split bill).
-// Nilainya disalin dari TransactionForm supaya tampilannya sama. Halaman lama belum dipindah
-// ke sini (biar tahap ini tetap fokus); bisa dirapikan saat sesi poles UI nanti.
-export const formStyles = StyleSheet.create({
+// Style teks kecil yang dipakai bersama banyak halaman (judul bagian, hint, teks kosong).
+// Input, chip, segment, tombol, dan kartu sekarang punya komponennya sendiri di
+// src/components/ui/, jadi di sini tinggal sisanya.
+//
+// Pemakaian: const formStyles = useFormStyles();  (hook, karena warnanya ikut tema)
+export const useFormStyles = makeStyles(({ colors, spacing, fontSize }) => ({
   screen: {
     flex: 1,
-    backgroundColor: "#F3F4F6",
+    backgroundColor: colors.background,
   },
   content: {
-    padding: 16,
+    padding: spacing.lg,
     paddingBottom: 48,
   },
   label: {
-    marginTop: 16,
+    marginTop: spacing.lg,
     marginBottom: 6,
-    fontSize: 14,
+    fontSize: fontSize.sm,
     fontWeight: "600",
-    color: "#374151",
-  },
-  input: {
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "#D1D5DB",
-    backgroundColor: "#FFFFFF",
-    fontSize: 16,
-    color: "#111827",
-  },
-  inputError: {
-    borderColor: "#DC2626",
+    color: colors.textSecondary,
   },
   errorText: {
-    marginTop: 4,
-    fontSize: 13,
-    color: "#DC2626",
+    marginTop: spacing.xs,
+    fontSize: fontSize.xs,
+    color: colors.danger,
   },
   hint: {
-    marginTop: 4,
-    fontSize: 13,
-    color: "#6B7280",
-  },
-  amountRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 14,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "#D1D5DB",
-    backgroundColor: "#FFFFFF",
-  },
-  prefix: {
-    marginRight: 6,
-    fontSize: 18,
-    fontWeight: "600",
-    color: "#6B7280",
-  },
-  amountInput: {
-    flex: 1,
-    paddingVertical: 12,
-    fontSize: 18,
-    fontWeight: "600",
-    color: "#111827",
-  },
-  chipRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  chip: {
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: "#D1D5DB",
-    backgroundColor: "#FFFFFF",
-  },
-  chipSelected: {
-    borderColor: "#208AEF",
-    backgroundColor: "#208AEF",
-  },
-  chipText: {
-    fontSize: 14,
-    color: "#374151",
-  },
-  chipTextSelected: {
-    color: "#FFFFFF",
-    fontWeight: "600",
-  },
-  segment: {
-    flexDirection: "row",
-    padding: 4,
-    borderRadius: 12,
-    backgroundColor: "#E5E7EB",
-  },
-  segmentItem: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 10,
-    alignItems: "center",
-  },
-  segmentItemSelected: {
-    backgroundColor: "#208AEF",
-  },
-  segmentText: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: "#374151",
-  },
-  segmentTextSelected: {
-    color: "#FFFFFF",
-  },
-  button: {
-    marginTop: 32,
-    paddingVertical: 14,
-    borderRadius: 12,
-    alignItems: "center",
-    backgroundColor: "#208AEF",
-  },
-  buttonPressed: {
-    opacity: 0.7,
-  },
-  buttonText: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#FFFFFF",
-  },
-  cancelButton: {
-    marginTop: 8,
-    paddingVertical: 12,
-    alignItems: "center",
-  },
-  cancelText: {
-    fontSize: 16,
-    color: "#6B7280",
-  },
-  dangerButton: {
-    marginTop: 24,
-    paddingVertical: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#DC2626",
-    alignItems: "center",
-  },
-  dangerText: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#DC2626",
+    marginTop: spacing.xs,
+    fontSize: fontSize.xs,
+    color: colors.textMuted,
   },
   sectionTitle: {
-    marginTop: 24,
-    marginBottom: 8,
-    fontSize: 16,
+    marginTop: spacing.xl,
+    marginBottom: spacing.sm,
+    fontSize: fontSize.lg,
     fontWeight: "700",
-    color: "#111827",
+    color: colors.text,
   },
   emptyText: {
-    marginTop: 8,
-    fontSize: 15,
-    color: "#6B7280",
+    marginTop: spacing.sm,
+    fontSize: fontSize.md,
+    color: colors.textMuted,
   },
-  card: {
-    padding: 16,
-    borderRadius: 12,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
+  link: {
+    fontSize: fontSize.md,
+    fontWeight: "600",
+    color: colors.primary,
   },
-  pressed: {
-    opacity: 0.7,
-  },
-});
+}));

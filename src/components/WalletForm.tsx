@@ -1,10 +1,11 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 
+import { AmountField, Chip, ChipRow, Field, FormActions, Screen, TextField } from "@/components/ui";
 import { useWallets } from "@/context/WalletsContext";
 import type { WalletInput } from "@/db/wallets";
-import { formatRupiahInput, parseRupiahInput } from "@/lib/rupiahInput";
+import { makeStyles } from "@/theme";
 import type { WalletType } from "@/types/wallet";
 
 // Pilihan jenis dompet, ditampilkan sebagai tombol-tombol kecil ("chip").
@@ -60,6 +61,7 @@ export function WalletForm({
   onSubmit,
   footer,
 }: WalletFormProps) {
+  const styles = useStyles();
   const { wallets } = useWallets();
 
   // Total efek semua transaksi dompet ini (saldo sekarang - saldo awal). 0 kalau dompet baru.
@@ -178,16 +180,11 @@ export function WalletForm({
   }
 
   return (
-    // keyboardShouldPersistTaps="handled": tombol tetap bisa ditekan walau keyboard sedang terbuka.
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
-    >
+    <Screen>
       {/* --- Nama --- */}
-      <Text style={styles.label}>Nama dompet</Text>
-      <TextInput
-        style={[styles.input, errors.name && styles.inputError]}
+      <TextField
+        label="Nama dompet"
+        error={errors.name}
         value={name}
         onChangeText={(text) => {
           setName(text);
@@ -195,107 +192,75 @@ export function WalletForm({
           if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
         }}
         placeholder="Contoh: BCA, GoPay"
-        placeholderTextColor="#9CA3AF"
         maxLength={MAX_NAME_LENGTH}
         autoCapitalize="words"
       />
-      {errors.name && <Text style={styles.errorText}>{errors.name}</Text>}
 
       {/* --- Jenis --- */}
-      <Text style={styles.label}>Jenis</Text>
-      <View style={styles.chipRow}>
-        {typeOptions.map((option) => {
-          const selected = option.value === type;
-          return (
-            <Pressable
+      <Field label="Jenis" error={errors.type}>
+        <ChipRow>
+          {typeOptions.map((option) => (
+            <Chip
               key={option.value}
-              style={[styles.chip, selected && styles.chipSelected]}
+              label={option.label}
+              selected={option.value === type}
               onPress={() => {
                 setType(option.value);
                 if (errors.type) setErrors((prev) => ({ ...prev, type: undefined }));
               }}
-            >
-              <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
-                {option.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-      {errors.type && <Text style={styles.errorText}>{errors.type}</Text>}
+            />
+          ))}
+        </ChipRow>
+      </Field>
 
       {/* --- Saldo awal / tagihan --- */}
-      <Text style={styles.label}>{isCreditCard ? "Tagihan saat ini" : "Saldo awal"}</Text>
-      <View style={styles.amountRow}>
-        <Text style={styles.prefix}>Rp</Text>
-        <TextInput
-          style={styles.amountInput}
-          // Yang ditampilkan: angka bertitik. Yang disimpan di state: integer.
-          value={formatRupiahInput(amount)}
-          onChangeText={(text) => setAmount(parseRupiahInput(text))}
-          placeholder="0"
-          placeholderTextColor="#9CA3AF"
-          keyboardType="number-pad" // keyboard angka saja
-        />
-      </View>
-      <Text style={styles.hint}>
-        {isCreditCard
-          ? initialValue
-            ? "Tagihan sekarang (sudah termasuk transaksi). Ubah kalau tidak sesuai dengan bank."
-            : "Isi jumlah tagihan yang belum dibayar. Akan dicatat sebagai saldo minus."
-          : "Boleh dikosongkan (dianggap Rp0)."}
-      </Text>
+      <AmountField
+        label={isCreditCard ? "Tagihan saat ini" : "Saldo awal"}
+        hint={
+          isCreditCard
+            ? initialValue
+              ? "Tagihan sekarang (sudah termasuk transaksi). Ubah kalau tidak sesuai dengan bank."
+              : "Isi jumlah tagihan yang belum dibayar. Akan dicatat sebagai saldo minus."
+            : "Boleh dikosongkan (dianggap Rp0)."
+        }
+        // Yang ditampilkan: angka bertitik. Yang disimpan di state: integer.
+        value={amount}
+        onChange={setAmount}
+      />
 
       {/* --- Khusus kartu kredit: hanya tampil kalau jenisnya Kartu Kredit --- */}
       {isCreditCard && (
         <>
-          <Text style={styles.label}>Limit kartu</Text>
-          <View style={styles.amountRow}>
-            <Text style={styles.prefix}>Rp</Text>
-            <TextInput
-              style={styles.amountInput}
-              value={formatRupiahInput(creditLimit)}
-              onChangeText={(text) => setCreditLimit(parseRupiahInput(text))}
-              placeholder="0"
-              placeholderTextColor="#9CA3AF"
-              keyboardType="number-pad"
-            />
-          </View>
+          <AmountField label="Limit kartu" value={creditLimit} onChange={setCreditLimit} />
 
           {/* Dua input tanggal berdampingan. */}
           <View style={styles.dayRow}>
-            <View style={styles.dayField}>
-              <Text style={styles.label}>Tanggal cetak</Text>
-              <TextInput
-                style={[styles.input, errors.statementDay && styles.inputError]}
-                value={statementDay}
-                onChangeText={(text) => {
-                  setStatementDay(text);
-                  if (errors.statementDay) setErrors((prev) => ({ ...prev, statementDay: undefined }));
-                }}
-                placeholder="Mis. 25"
-                placeholderTextColor="#9CA3AF"
-                keyboardType="number-pad"
-                maxLength={2}
-              />
-              {errors.statementDay && <Text style={styles.errorText}>{errors.statementDay}</Text>}
-            </View>
-            <View style={styles.dayField}>
-              <Text style={styles.label}>Jatuh tempo</Text>
-              <TextInput
-                style={[styles.input, errors.dueDay && styles.inputError]}
-                value={dueDay}
-                onChangeText={(text) => {
-                  setDueDay(text);
-                  if (errors.dueDay) setErrors((prev) => ({ ...prev, dueDay: undefined }));
-                }}
-                placeholder="Mis. 10"
-                placeholderTextColor="#9CA3AF"
-                keyboardType="number-pad"
-                maxLength={2}
-              />
-              {errors.dueDay && <Text style={styles.errorText}>{errors.dueDay}</Text>}
-            </View>
+            <TextField
+              style={styles.dayField}
+              label="Tanggal cetak"
+              error={errors.statementDay}
+              value={statementDay}
+              onChangeText={(text) => {
+                setStatementDay(text);
+                if (errors.statementDay) setErrors((prev) => ({ ...prev, statementDay: undefined }));
+              }}
+              placeholder="Mis. 25"
+              keyboardType="number-pad"
+              maxLength={2}
+            />
+            <TextField
+              style={styles.dayField}
+              label="Jatuh tempo"
+              error={errors.dueDay}
+              value={dueDay}
+              onChangeText={(text) => {
+                setDueDay(text);
+                if (errors.dueDay) setErrors((prev) => ({ ...prev, dueDay: undefined }));
+              }}
+              placeholder="Mis. 10"
+              keyboardType="number-pad"
+              maxLength={2}
+            />
           </View>
           <Text style={styles.hint}>
             Tanggal setiap bulan. Kalau bulannya lebih pendek (mis. tanggal 31 di Februari),
@@ -304,139 +269,24 @@ export function WalletForm({
         </>
       )}
 
-      {/* --- Tombol --- */}
-      <Pressable
-        style={({ pressed }) => [
-          styles.button,
-          (pressed || isSaving) && styles.buttonPressed,
-        ]}
-        onPress={handleSave}
-        disabled={isSaving}
-      >
-        <Text style={styles.buttonText}>{isSaving ? "Menyimpan..." : "Simpan"}</Text>
-      </Pressable>
-      <Pressable style={styles.cancelButton} onPress={() => router.back()}>
-        <Text style={styles.cancelText}>Batal</Text>
-      </Pressable>
+      <FormActions onSave={handleSave} isSaving={isSaving} />
 
       {footer}
-    </ScrollView>
+    </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: "#F3F4F6",
-  },
-  content: {
-    padding: 16,
-  },
-  label: {
-    marginTop: 16,
-    marginBottom: 6,
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#374151",
-  },
-  input: {
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "#D1D5DB",
-    backgroundColor: "#FFFFFF",
-    fontSize: 16,
-    color: "#111827",
-  },
-  inputError: {
-    borderColor: "#DC2626",
-  },
-  errorText: {
-    marginTop: 4,
-    fontSize: 13,
-    color: "#DC2626",
-  },
-  chipRow: {
-    flexDirection: "row",
-    flexWrap: "wrap", // kalau tidak muat satu baris, turun ke baris berikutnya
-    gap: 8,
-  },
-  chip: {
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: "#D1D5DB",
-    backgroundColor: "#FFFFFF",
-  },
-  chipSelected: {
-    borderColor: "#208AEF",
-    backgroundColor: "#208AEF",
-  },
-  chipText: {
-    fontSize: 14,
-    color: "#374151",
-  },
-  chipTextSelected: {
-    color: "#FFFFFF",
-    fontWeight: "600",
-  },
-  amountRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 14,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "#D1D5DB",
-    backgroundColor: "#FFFFFF",
-  },
-  prefix: {
-    marginRight: 6,
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#6B7280",
-  },
-  amountInput: {
-    flex: 1,
-    paddingVertical: 12,
-    fontSize: 16,
-    color: "#111827",
-  },
+const useStyles = makeStyles(({ colors, spacing, fontSize }) => ({
   dayRow: {
     flexDirection: "row",
-    gap: 12,
+    gap: spacing.md,
   },
   dayField: {
     flex: 1, // dua kolom sama lebar
   },
   hint: {
-    marginTop: 4,
-    fontSize: 13,
-    color: "#6B7280",
+    marginTop: spacing.xs,
+    fontSize: fontSize.xs,
+    color: colors.textMuted,
   },
-  button: {
-    marginTop: 32,
-    paddingVertical: 14,
-    borderRadius: 12,
-    alignItems: "center",
-    backgroundColor: "#208AEF",
-  },
-  buttonPressed: {
-    opacity: 0.7,
-  },
-  buttonText: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#FFFFFF",
-  },
-  cancelButton: {
-    marginTop: 8,
-    paddingVertical: 12,
-    alignItems: "center",
-  },
-  cancelText: {
-    fontSize: 16,
-    color: "#6B7280",
-  },
-});
+}));

@@ -1,8 +1,9 @@
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 
-import { formStyles } from "@/components/formStyles";
+import { useFormStyles } from "@/components/formStyles";
+import { AmountField, Button, Card, Screen, TextField } from "@/components/ui";
 import { getSetting, setSetting } from "@/db/settings";
 import {
   AJAIB_FEES,
@@ -15,7 +16,7 @@ import {
   type Position,
 } from "@/lib/averageDown";
 import { formatRupiah } from "@/lib/formatRupiah";
-import { formatRupiahInput, parseRupiahInput } from "@/lib/rupiahInput";
+import { makeStyles } from "@/theme";
 
 // "12" -> 12, selain bilangan bulat > 0 -> null.
 function parseLots(text: string): number | null {
@@ -34,6 +35,8 @@ function parseFee(text: string | null, fallback: number): number {
 // Murni alat hitung: posisi diisi manual setiap kali dipakai (lihat dari aplikasi broker),
 // TIDAK disimpan. Yang disimpan hanya fee broker, karena jarang berubah.
 export default function AverageDown() {
+  const formStyles = useFormStyles();
+  const styles = useStyles();
   const db = useSQLiteContext();
   const [fees, setFees] = useState<FeeSettings>(AJAIB_FEES);
 
@@ -79,11 +82,7 @@ export default function AverageDown() {
   }
 
   return (
-    <ScrollView
-      style={formStyles.screen}
-      contentContainerStyle={formStyles.content}
-      keyboardShouldPersistTaps="handled"
-    >
+    <Screen>
       <Text style={formStyles.hint}>
         Isi posisimu dari aplikasi broker. Data di halaman ini tidak disimpan.
       </Text>
@@ -91,53 +90,50 @@ export default function AverageDown() {
       {/* --- Posisi sekarang --- */}
       <Text style={styles.sectionTitle}>Posisi sekarang</Text>
       <View style={styles.inlineRow}>
-        <View style={{ flex: 1 }}>
-          <Text style={formStyles.label}>Jumlah lot</Text>
-          <TextInput
-            style={formStyles.input}
-            value={lotsText}
-            onChangeText={setLotsText}
-            placeholder="0"
-            placeholderTextColor="#9CA3AF"
-            keyboardType="number-pad"
-          />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={formStyles.label}>Harga rata-rata</Text>
-          <RupiahInput value={avgPrice} onChange={setAvgPrice} />
-        </View>
+        <TextField
+          style={styles.flex}
+          label="Jumlah lot"
+          value={lotsText}
+          onChangeText={setLotsText}
+          placeholder="0"
+          keyboardType="number-pad"
+        />
+        <AmountField
+          style={styles.flex}
+          label="Harga rata-rata"
+          value={avgPrice}
+          onChange={setAvgPrice}
+        />
       </View>
 
       {position !== null && (
-        <View style={[styles.card, { marginTop: 12 }]}>
+        <Card style={styles.card}>
           <Text style={styles.rowText}>
             Modal {formatRupiah(Math.round(position.lots * SHARES_PER_LOT * position.avgPrice))}
           </Text>
           <BreakEvenText position={position} fees={fees} />
-        </View>
+        </Card>
       )}
 
       {/* --- Simulasi --- */}
       <Text style={styles.sectionTitle}>Simulasi beli lagi</Text>
-      <Text style={formStyles.label}>Harga beli</Text>
-      <RupiahInput value={buyPrice} onChange={setBuyPrice} />
+      <AmountField label="Harga beli" value={buyPrice} onChange={setBuyPrice} />
 
       <View style={styles.inlineRow}>
-        <View style={{ flex: 1 }}>
-          <Text style={formStyles.label}>Beli berapa lot</Text>
-          <TextInput
-            style={formStyles.input}
-            value={buyLotsText}
-            onChangeText={setBuyLotsText}
-            placeholder="0"
-            placeholderTextColor="#9CA3AF"
-            keyboardType="number-pad"
-          />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={formStyles.label}>atau target rata-rata</Text>
-          <RupiahInput value={targetAvg} onChange={setTargetAvg} />
-        </View>
+        <TextField
+          style={styles.flex}
+          label="Beli berapa lot"
+          value={buyLotsText}
+          onChangeText={setBuyLotsText}
+          placeholder="0"
+          keyboardType="number-pad"
+        />
+        <AmountField
+          style={styles.flex}
+          label="atau target rata-rata"
+          value={targetAvg}
+          onChange={setTargetAvg}
+        />
       </View>
 
       {position === null && (hasBuyPrice || buyLots !== null) && (
@@ -145,7 +141,7 @@ export default function AverageDown() {
       )}
 
       {simulated !== null && buyLots !== null && (
-        <View style={[styles.card, { marginTop: 12 }]}>
+        <Card style={styles.card}>
           <Text style={styles.rowText}>
             Rata-rata jadi {formatAvgPrice(simulated.avgPrice)} ({simulated.lots} lot)
           </Text>
@@ -153,10 +149,10 @@ export default function AverageDown() {
             Uang tambahan {formatRupiah(buyCost(buyLots))} (belum termasuk fee)
           </Text>
           <BreakEvenText position={simulated} fees={fees} />
-        </View>
+        </Card>
       )}
       {needed !== undefined && (
-        <View style={[styles.card, { marginTop: 12 }]}>
+        <Card style={styles.card}>
           <Text style={styles.rowText}>
             {needed === null
               ? "Tidak mungkin: harga beli harus di bawah target rata-rata."
@@ -164,7 +160,7 @@ export default function AverageDown() {
                 ? "Rata-rata sekarang sudah di bawah target."
                 : `Perlu beli ${needed} lot (${formatRupiah(buyCost(needed))}).`}
           </Text>
-        </View>
+        </Card>
       )}
 
       {/* key: form fee dibuat ulang setelah fee selesai dimuat dari database,
@@ -178,35 +174,13 @@ export default function AverageDown() {
           setFees(newFees);
         }}
       />
-    </ScrollView>
-  );
-}
-
-// Input rupiah dengan awalan "Rp" (format titik ribuan saat diketik).
-function RupiahInput({
-  value,
-  onChange,
-}: {
-  value: number | null;
-  onChange: (value: number | null) => void;
-}) {
-  return (
-    <View style={formStyles.amountRow}>
-      <Text style={formStyles.prefix}>Rp</Text>
-      <TextInput
-        style={formStyles.amountInput}
-        value={formatRupiahInput(value)}
-        onChangeText={(text) => onChange(parseRupiahInput(text))}
-        placeholder="0"
-        placeholderTextColor="#9CA3AF"
-        keyboardType="number-pad"
-      />
-    </View>
+    </Screen>
   );
 }
 
 // "Harga jual minimal supaya tidak rugi" (BEP) setelah fee beli & jual.
 function BreakEvenText({ position, fees }: { position: Position; fees: FeeSettings }) {
+  const styles = useStyles();
   const bep = breakEvenPrice(position, fees);
   return (
     <Text style={styles.muted}>
@@ -223,6 +197,8 @@ function FeeSettingsSection({
   fees: FeeSettings;
   onSave: (fees: FeeSettings) => Promise<void>;
 }) {
+  const formStyles = useFormStyles();
+  const styles = useStyles();
   // Persen boleh desimal ("0.15"), jadi disimpan sebagai teks selama diketik.
   const [buyText, setBuyText] = useState(fees.buyFeePercent.toString());
   const [sellText, setSellText] = useState(fees.sellFeePercent.toString());
@@ -244,62 +220,55 @@ function FeeSettingsSection({
     <View>
       <Text style={styles.sectionTitle}>Fee broker</Text>
       <View style={styles.inlineRow}>
-        <View style={{ flex: 1 }}>
-          <Text style={formStyles.label}>Fee beli (%)</Text>
-          <TextInput
-            style={formStyles.input}
-            value={buyText}
-            onChangeText={setBuyText}
-            keyboardType="decimal-pad"
-          />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={formStyles.label}>Fee jual (%)</Text>
-          <TextInput
-            style={formStyles.input}
-            value={sellText}
-            onChangeText={setSellText}
-            keyboardType="decimal-pad"
-          />
-        </View>
+        <TextField
+          style={styles.flex}
+          label="Fee beli (%)"
+          value={buyText}
+          onChangeText={setBuyText}
+          keyboardType="decimal-pad"
+        />
+        <TextField
+          style={styles.flex}
+          label="Fee jual (%)"
+          value={sellText}
+          onChangeText={setSellText}
+          keyboardType="decimal-pad"
+        />
       </View>
       <Text style={formStyles.hint}>Default Ajaib: beli 0,15%, jual 0,25% (sudah termasuk pajak).</Text>
-      <Pressable
-        style={({ pressed }) => [formStyles.button, pressed && formStyles.buttonPressed]}
-        onPress={save}
-      >
-        <Text style={formStyles.buttonText}>Simpan fee</Text>
-      </Pressable>
+      <Button title="Simpan fee" onPress={save} style={styles.saveButton} />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors }) => ({
   sectionTitle: {
     marginTop: 24,
     fontSize: 16,
     fontWeight: "700",
-    color: "#111827",
+    color: colors.text,
   },
   inlineRow: {
     flexDirection: "row",
     gap: 12,
   },
+  flex: {
+    flex: 1, // dua kolom sama lebar
+  },
   card: {
+    marginTop: 12,
     gap: 4,
-    padding: 16,
-    borderRadius: 12,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
+  },
+  saveButton: {
+    marginTop: 32,
   },
   rowText: {
     fontSize: 14,
     fontWeight: "600",
-    color: "#111827",
+    color: colors.text,
   },
   muted: {
     fontSize: 13,
-    color: "#6B7280",
+    color: colors.textMuted,
   },
-});
+}));

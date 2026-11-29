@@ -23,7 +23,7 @@ The goal: the app gets built AND I understand how it works.
 
 ## About the app
 Android app for one user (me), local-first (SQLite on the phone, backup to Google Drive), no server.
-Stack: Expo + TypeScript + Expo Router + expo-sqlite. All UI text in Indonesian; code and variable names in English.
+Stack: Expo + TypeScript + Expo Router + expo-sqlite. All UI text in English (labels, buttons, messages); code and variable names in English. Explanations to me stay in Indonesian. Quick input keeps understanding Indonesian shorthand ("25rb", "1,5jt").
 
 ## Data rules (do not break these)
 - Amounts = INTEGER rupiah, never float.
@@ -54,5 +54,11 @@ Stack: Expo + TypeScript + Expo Router + expo-sqlite. All UI text in Indonesian;
   - [x] 10b. Savings goals: 1 goal = 1 savings wallet (saved = its balance); excluded from safe-to-spend; max one goal marked as emergency fund ✅
   - [x] 10c. Stocks: no portfolio tracking (needs live prices). RDN = normal wallet (top up = `transfer`); average-down calculator screen only (manual input, not stored; broker fees saved in `settings`) ✅
   - [x] 10d. Financial health score (weighted components, missing data skipped) + net worth; monthly salary setting (debt ratio baseline, "Gaji masuk" prompt, emergency fund suggestion) ✅
+- [ ] UI. UI pass (before stage 11); clean, informative, few steps
+  - [x] UI-1. Theme foundation: `src/theme/` (light + dark colors, spacing, radius, font sizes), `useTheme()` + `makeStyles()`, base components in `src/components/ui/` (Screen, Card, Button, FormActions, Field, TextField, AmountField, Chip, Segment); all forms moved onto them; no hex colors outside `src/theme/` ✅
+  - [ ] UI-2. Bottom tabs (Expo Router `Tabs`): Dashboard | center "+" icon (opens add transaction) | Plan (budgets, goals, bills, debts, calculator, health); "See all" transactions page; Ionicons
+  - [ ] UI-3. Dashboard redesign + charts drawn with `react-native-svg` (spending donut per category, income vs expense bars for 6 months)
+  - [ ] UI-4. Visuals + UX: category icons/colors, transaction colors per type, faster add-transaction form; translate all UI text to English
+  - [ ] UI-5. Dark mode on every screen + final check
 - [ ] 11. Development build + reading m-banking notifications
 - [ ] 12. Backup to Google Drive (needs the development build from stage 11 for Google sign-in)

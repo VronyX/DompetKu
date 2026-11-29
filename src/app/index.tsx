@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, Text, View } from "react-native";
 
 import { BudgetCard } from "@/components/BudgetCard";
 import { CalculatorCard } from "@/components/CalculatorCard";
@@ -19,8 +19,11 @@ import { useSavingsGoals } from "@/context/SavingsGoalsContext";
 import { useTransactions } from "@/context/TransactionsContext";
 import { useWallets } from "@/context/WalletsContext";
 import { formatRupiah } from "@/lib/formatRupiah";
+import { makeStyles, useTheme } from "@/theme";
 
 export default function Index() {
+  const { colors } = useTheme();
+  const styles = useStyles();
   const { wallets: allWallets, isLoading: isLoadingWallets } = useWallets();
   const { transactions, isLoading: isLoadingTransactions } = useTransactions();
   const { categories, isLoading: isLoadingCategories } = useCategories();
@@ -58,7 +61,7 @@ export default function Index() {
   ) {
     return (
       <View style={[styles.screen, styles.center]}>
-        <ActivityIndicator size="large" color="#208AEF" />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
@@ -140,10 +143,10 @@ export default function Index() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors }) => ({
   screen: {
     flex: 1,
-    backgroundColor: "#F3F4F6",
+    backgroundColor: colors.background,
   },
   center: {
     alignItems: "center",
@@ -153,7 +156,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
     textAlign: "center",
     fontSize: 15,
-    color: "#6B7280",
+    color: colors.textMuted,
   },
   content: {
     padding: 16,
@@ -164,30 +167,30 @@ const styles = StyleSheet.create({
   },
   rowSeparator: {
     height: 1,
-    backgroundColor: "#E5E7EB",
+    backgroundColor: colors.surfaceMuted,
   },
   sectionTitle: {
     marginTop: 24,
     marginBottom: 8,
     fontSize: 16,
     fontWeight: "700",
-    color: "#111827",
+    color: colors.text,
   },
   summary: {
     marginBottom: 16,
     padding: 20,
     borderRadius: 16,
-    backgroundColor: "#208AEF",
+    backgroundColor: colors.primary,
   },
   summaryLabel: {
     fontSize: 14,
-    color: "#DBEAFE",
+    color: colors.primarySoft,
   },
   summaryAmount: {
     marginTop: 4,
     fontSize: 28,
     fontWeight: "700",
-    color: "#FFFFFF",
+    color: colors.onPrimary,
   },
   fab: {
     position: "absolute",
@@ -196,7 +199,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 20,
     borderRadius: 28,
-    backgroundColor: "#208AEF",
+    backgroundColor: colors.primary,
     elevation: 4,
   },
   fabPressed: {
@@ -205,6 +208,6 @@ const styles = StyleSheet.create({
   fabText: {
     fontSize: 16,
     fontWeight: "600",
-    color: "#FFFFFF",
+    color: colors.onPrimary,
   },
-});
+}));
