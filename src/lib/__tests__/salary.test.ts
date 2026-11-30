@@ -36,3 +36,16 @@ describe("shouldPromptSalary", () => {
     expect(shouldPromptSalary(payday, new Date(2026, 10, 25), lastMonth)).toBe(true);
   });
 });
+
+describe("shouldPromptSalary dengan gaji diundur", () => {
+  const payday = 25;
+  const override = new Date(2027, 0, 25); // gaji Desember dirapel ke 25 Jan
+
+  it("tidak muncul di awal siklus Desember selama override berlaku", () => {
+    expect(shouldPromptSalary(payday, new Date(2026, 11, 26), null, override)).toBe(false);
+  });
+
+  it("muncul lagi mulai tanggal override", () => {
+    expect(shouldPromptSalary(payday, new Date(2027, 0, 25, 9), null, override)).toBe(true);
+  });
+});

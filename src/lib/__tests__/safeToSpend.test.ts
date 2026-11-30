@@ -1,7 +1,14 @@
 import type { RecurringBill } from "@/types/recurringBill";
 import type { Wallet } from "@/types/wallet";
 
-import { computeSafeToSpend, currentBillOccurrence, nextPayday, toPeriod } from "../safeToSpend";
+import {
+  billDueDatesBefore,
+  computeSafeToSpend,
+  currentBillOccurrence,
+  isPaydayOverrideActive,
+  nextPayday,
+  toPeriod,
+} from "../safeToSpend";
 
 // Helper: tanggal lokal tanpa jam. month ditulis 1–12 supaya test mudah dibaca.
 function date(year: number, month: number, day: number): Date {
@@ -210,5 +217,82 @@ describe("computeSafeToSpend", () => {
     expect(result.spendable).toBe(1_000_000);
     expect(result.reserved).toBe(4_000_000);
     expect(result.safeAmount).toBe(1_000_000);
+  });
+});
+
+describe("next payday override (gaji dirapel)", () => {
+  const override = date(2027, 1, 25); // gaji Desember dirapel ke 25 Jan
+
+  it("berlaku selama tanggalnya setelah hari ini; di hari H dan sesudahnya tidak", () => {
+    expect(isPaydayOverrideActive(override, date(2026, 11, 29))).toBe(true);
+    expect(isPaydayOverrideActive(override, date(2027, 1, 24))).toBe(true);
+    expect(isPaydayOverrideActive(override, new Date(2027, 0, 25, 9))).toBe(false);
+    expect(isPaydayOverrideActive(override, date(2027, 2, 1))).toBe(false);
+    expect(isPaydayOverrideActive(null, date(2026, 11, 29))).toBe(false);
+  });
+
+  it("nextPayday memakai override yang masih berlaku", () => {
+    expect(nextPayday(25, date(2026, 11, 29), override)).toEqual(date(2027, 1, 25));
+  });
+
+  it("override yang sudah lewat diabaikan -> gajian biasa", () => {
+    expect(nextPayday(25, date(2027, 1, 25), override)).toEqual(date(2027, 2, 25));
+  });
+});
+
+describe("billDueDatesBefore", () => {
+  it("gajian masih 2 bulan lagi -> tagihan bulan depan DAN bulan berikutnya", () => {
+    const dates = billDueDatesBefore(
+      bill({ dueDay: 5, paidPeriods: ["2026-11"] }),
+      date(2026, 11, 29),
+      date(2027, 1, 25),
+    );
+    expect(dates).toEqual([date(2026, 12, 5), date(2027, 1, 5)]);
+  });
+
+  it("tagihan bulan ini yang terlambat ikut dihitung, plus bulan-bulan sesudahnya", () => {
+    const dates = billDueDatesBefore(bill({ dueDay: 5 }), date(2026, 11, 29), date(2027, 1, 25));
+    expect(dates).toEqual([date(2026, 11, 5), date(2026, 12, 5), date(2027, 1, 5)]);
+  });
+
+  it("bulan yang sudah dibayar dilewati", () => {
+    const dates = billDueDatesBefore(
+      bill({ dueDay: 5, paidPeriods: ["2026-11", "2026-12"] }),
+      date(2026, 11, 29),
+      date(2027, 1, 25),
+    );
+    expect(dates).toEqual([date(2027, 1, 5)]);
+  });
+
+  it("jatuh tempo setelah gajian tidak ikut", () => {
+    const dates = billDueDatesBefore(bill({ dueDay: 28 }), date(2026, 12, 1), date(2026, 12, 25));
+    expect(dates).toEqual([]);
+  });
+});
+
+describe("computeSafeToSpend dengan gaji diundur", () => {
+  it("dihitung sampai tanggal override, tagihan dua bulan ikut dikurangi", () => {
+    const result = computeSafeToSpend(
+      [wallet({ balance: 6_000_000 })],
+      [bill({ name: "Kos", amount: 1_500_000, dueDay: 5 })],
+      25,
+      date(2026, 12, 1),
+      [],
+      date(2027, 1, 25),
+    );
+    expect(result.isDelayed).toBe(true);
+    expect(result.payday).toEqual(date(2027, 1, 25));
+    expect(result.daysLeft).toBe(55);
+    expect(result.dueItems.map((item) => item.dueDate)).toEqual([
+      date(2026, 12, 5),
+      date(2027, 1, 5),
+    ]);
+    expect(result.safeAmount).toBe(3_000_000);
+    expect(result.perDay).toBe(54_545); // 3.000.000 / 55, dibulatkan ke bawah
+  });
+
+  it("tanpa override: isDelayed false", () => {
+    const result = computeSafeToSpend([wallet({ balance: 1 })], [], 25, date(2026, 12, 1));
+    expect(result.isDelayed).toBe(false);
   });
 });

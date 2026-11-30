@@ -7,6 +7,9 @@ export type SettingKey =
   | "payday"
   // Gaji bersih per bulan (rupiah), mis. "8000000". Patokan skor kesehatan & tombol "Gaji masuk".
   | "salary"
+  // Gajian berikutnya diundur sekali (mis. gaji dirapel), tanggal lokal "2027-01-25".
+  // Diabaikan otomatis setelah tanggalnya tiba; tidak ada = pakai "payday" biasa.
+  | "next_payday_override"
   // Fee broker saham dalam persen, mis. "0.15" (kalkulator average down, Tahap 10c).
   | "stock_buy_fee_percent"
   | "stock_sell_fee_percent";
@@ -29,4 +32,9 @@ export async function setSetting(db: SQLiteDatabase, key: SettingKey, value: str
     key,
     value,
   );
+}
+
+// Hapus setting -> getSetting kembali null (dipakai untuk "Clear" next payday override).
+export async function deleteSetting(db: SQLiteDatabase, key: SettingKey): Promise<void> {
+  await db.runAsync("DELETE FROM settings WHERE key = ?", key);
 }

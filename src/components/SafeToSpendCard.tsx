@@ -15,7 +15,7 @@ import { makeStyles } from "@/theme";
 export function SafeToSpendCard() {
   const styles = useStyles();
   const { wallets } = useWallets();
-  const { bills, payday } = useRecurringBills();
+  const { bills, payday, paydayOverride } = useRecurringBills();
   const { goals } = useSavingsGoals();
 
   const openBills = () => router.push("/bills");
@@ -39,7 +39,14 @@ export function SafeToSpendCard() {
   // saldo/tagihan berubah, karena wallets & bills berasal dari context.
   // Dompet target tabungan tidak ikut dihitung (Tahap 10b).
   const goalWalletIds = goals.map((goal) => goal.walletId);
-  const result = computeSafeToSpend(wallets, bills, payday, new Date(), goalWalletIds);
+  const result = computeSafeToSpend(
+    wallets,
+    bills,
+    payday,
+    new Date(),
+    goalWalletIds,
+    paydayOverride,
+  );
   const isShort = result.safeAmount < 0;
 
   return (
@@ -48,8 +55,8 @@ export function SafeToSpendCard() {
       onPress={openBills}
     >
       <Text style={styles.title}>
-        Safe to spend until payday ({formatDayMonth(result.payday)},{" "}
-        {formatDaysLeft(result.daysLeft)})
+        Safe to spend until {result.isDelayed ? "delayed payday" : "payday"} (
+        {formatDayMonth(result.payday)}, {formatDaysLeft(result.daysLeft)})
       </Text>
       <Text style={[styles.amount, isShort && styles.negative]}>
         {formatRupiah(result.safeAmount)}

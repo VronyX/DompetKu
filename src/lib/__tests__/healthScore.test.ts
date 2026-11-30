@@ -131,3 +131,26 @@ describe("netWorth", () => {
     ).toBe(4_300_000);
   });
 });
+
+describe("savings rate saat gaji diundur", () => {
+  // Desember: gaji belum masuk, hanya ada refund kecil Rp50rb.
+  const december = { income: 50_000, expense: 7_000_000, salary: 10_000_000 };
+
+  test("tanpa override: dihitung dari pemasukan kecil -> skor 0", () => {
+    expect(componentScore(computeHealthScore(input(december)), "savings")).toBe(0);
+  });
+
+  test("dengan override: patokannya gaji bulanan -> sisa 30%, skor 100", () => {
+    const result = computeHealthScore(input({ ...december, salaryDelayed: true }));
+    const savings = result.components.find((component) => component.key === "savings");
+    expect(savings?.score).toBe(100);
+    expect(savings?.detail).toBe("30% of your monthly salary (salary delayed) is left over.");
+  });
+
+  test("dengan override tapi pemasukan tercatat lebih besar: pakai pemasukan", () => {
+    const result = computeHealthScore(
+      input({ income: 12_000_000, expense: 9_000_000, salary: 10_000_000, salaryDelayed: true }),
+    );
+    expect(componentScore(result, "savings")).toBe(100); // sisa 25% dari 12 jt
+  });
+});

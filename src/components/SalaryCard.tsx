@@ -11,10 +11,10 @@ import { makeStyles } from "@/theme";
 // (aturannya di shouldPromptSalary). Ditekan -> form pemasukan yang sudah terisi.
 export function SalaryCard() {
   const styles = useStyles();
-  const { payday, salary, lastSalaryAt } = useRecurringBills();
+  const { payday, salary, lastSalaryAt, paydayOverride } = useRecurringBills();
   const { categories } = useCategories();
 
-  if (!shouldPromptSalary(payday, new Date(), lastSalaryAt)) return null;
+  if (!shouldPromptSalary(payday, new Date(), lastSalaryAt, paydayOverride)) return null;
 
   // Kategori bawaan "Salary". Dicatat dengan kategori ini supaya kartunya hilang setelah disimpan.
   const salaryCategory = categories.find(

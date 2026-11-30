@@ -8,8 +8,7 @@
 import type { RecurringBill } from "@/types/recurringBill";
 import type { Wallet } from "@/types/wallet";
 
-import { dateInMonth, daysUntil, nextDayOfMonth, outstandingBill } from "./creditCard";
-import { fromDbDateTime } from "./dates";
+import { dateInMonth, daysUntil, nextDayOfMonth, outstandingBill } from "./creditCard";import { fromDbDateTime } from "./dates";
 
 // Date -> "2026-12" (bulan kalender lokal). Dipakai sebagai "bulan tagihan".
 export function toPeriod(date: Date): string {
@@ -22,10 +21,19 @@ function startOfDay(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
+// Override gajian sekali pakai (mis. gaji Desember dirapel ke 25 Jan) masih berlaku?
+// Berlaku selama tanggalnya SETELAH hari ini. Di hari H-nya gaji dianggap sudah masuk
+// (aturan yang sama dengan nextPayday), jadi override otomatis berhenti tanpa perlu dihapus.
+export function isPaydayOverrideActive(override: Date | null, today: Date): override is Date {
+  return override !== null && startOfDay(override) > startOfDay(today);
+}
+
 // Tanggal gajian berikutnya, SETELAH hari ini.
 // Kalau hari ini tanggal gajian, dianggap gaji sudah masuk -> hitungannya sampai gajian bulan depan.
 // Caranya: cari tanggal gajian mulai dari BESOK (nextDayOfMonth menghitung harinya sendiri juga).
-export function nextPayday(paydayDay: number, today: Date): Date {
+// Override yang masih berlaku menggantikan tanggal gajian biasa.
+export function nextPayday(paydayDay: number, today: Date, override: Date | null = null): Date {
+  if (isPaydayOverrideActive(override, today)) return startOfDay(override);
   const tomorrow = startOfDay(today);
   tomorrow.setDate(tomorrow.getDate() + 1);
   return nextDayOfMonth(paydayDay, tomorrow);
@@ -69,6 +77,24 @@ export function currentBillOccurrence(
   return { dueDate, period: toPeriod(dueDate), isOverdue: dueDate < todayStart };
 }
 
+// SEMUA jatuh tempo yang belum dibayar sebelum `until` (gajian), mulai dari tagihan yang sedang
+// berjalan. Biasanya cuma satu, tapi bisa lebih kalau gajian masih jauh (gaji dirapel) atau
+// tagihan bulan lalu masih terlambat: mis. kos 5 Des DAN 5 Jan sebelum gajian 25 Jan.
+export function billDueDatesBefore(
+  bill: Pick<RecurringBill, "dueDay" | "createdAt" | "paidPeriods">,
+  today: Date,
+  until: Date,
+): Date[] {
+  const dates: Date[] = [];
+  let dueDate = currentBillOccurrence(bill, today).dueDate;
+  // Batas 24 putaran = pengaman yang sama dengan currentBillOccurrence.
+  for (let i = 0; i < 24 && dueDate < until; i++) {
+    if (!bill.paidPeriods.includes(toPeriod(dueDate))) dates.push(dueDate);
+    dueDate = dateInMonth(dueDate.getFullYear(), dueDate.getMonth() + 1, bill.dueDay);
+  }
+  return dates;
+}
+
 // Satu baris "uang yang sudah ada pemiliknya" sebelum gajian.
 export type DueItem = {
   kind: "bill" | "credit_card";
@@ -79,6 +105,8 @@ export type DueItem = {
 
 export type SafeToSpend = {
   payday: Date;
+  // true = `payday` berasal dari override (gaji telat/dirapel), bukan tanggal gajian biasa.
+  isDelayed: boolean;
   // Sisa hari sampai gajian (minimal 1).
   daysLeft: number;
   // Total saldo dompet selain kartu kredit & dompet tabungan.
@@ -102,8 +130,11 @@ export function computeSafeToSpend(
   // Dompet yang uangnya sudah "dipesan" untuk target tabungan (Tahap 10b). Default kosong,
   // supaya pemanggil lama (dan test lama) tetap jalan tanpa diubah.
   reservedWalletIds: number[] = [],
+  // Gajian berikutnya yang diundur (setting next_payday_override). null = tanggal biasa.
+  paydayOverride: Date | null = null,
 ): SafeToSpend {
-  const payday = nextPayday(paydayDay, today);
+  const isDelayed = isPaydayOverrideActive(paydayOverride, today);
+  const payday = nextPayday(paydayDay, today, paydayOverride);
   const daysLeft = daysUntil(payday, today);
   // Dompet yang di-exclude (migrasi 13) dianggap tidak ada: saldonya bukan uang siap pakai,
   // dan kalau kartu kredit, tagihannya juga tidak ikut dikurangkan.
@@ -122,16 +153,11 @@ export function computeSafeToSpend(
   const dueItems: DueItem[] = [];
 
   // Tagihan rutin yang belum dibayar dan jatuh tempo SEBELUM gajian (termasuk yang terlambat).
+  // Satu tagihan bisa muncul beberapa kali kalau gajian masih lebih dari sebulan lagi.
   for (const bill of bills) {
     if (bill.isArchived) continue;
-    const occurrence = currentBillOccurrence(bill, today);
-    if (occurrence.dueDate < payday) {
-      dueItems.push({
-        kind: "bill",
-        name: bill.name,
-        amount: bill.amount,
-        dueDate: occurrence.dueDate,
-      });
+    for (const dueDate of billDueDatesBefore(bill, today, payday)) {
+      dueItems.push({ kind: "bill", name: bill.name, amount: bill.amount, dueDate });
     }
   }
 
@@ -152,5 +178,5 @@ export function computeSafeToSpend(
   const safeAmount = spendable - totalDue;
   const perDay = safeAmount > 0 ? Math.floor(safeAmount / daysLeft) : 0;
 
-  return { payday, daysLeft, spendable, reserved, dueItems, totalDue, safeAmount, perDay };
+  return { payday, isDelayed, daysLeft, spendable, reserved, dueItems, totalDue, safeAmount, perDay };
 }

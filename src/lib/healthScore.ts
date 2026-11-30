@@ -26,6 +26,10 @@ export type HealthInput = {
   // Gaji bersih per bulan dari pengaturan, null kalau belum diisi. Patokan rasio hutang
   // (lebih stabil daripada pemasukan 30 hari), dan cadangan kalau belum ada pemasukan tercatat.
   salary: number | null;
+  // true = gaji sedang diundur (next payday override masih berlaku). Savings rate lalu memakai
+  // gaji dari pengaturan sebagai patokan, supaya skornya tidak jeblok hanya karena gaji telat.
+  // Opsional (default false) supaya pemanggil & test lama tetap jalan.
+  salaryDelayed?: boolean;
   // Uang tunai: saldo semua dompet aktif selain kartu kredit (termasuk tabungan & RDN).
   liquidCash: number;
   // Saldo dompet target yang ditandai "dana darurat", atau null kalau belum ada yang ditandai
@@ -77,13 +81,20 @@ function toScore(ratio: number): number {
 
 function savingsComponent(input: HealthInput): HealthComponent {
   const base = { key: "savings" as const, label: "Savings rate", weight: 25 };
-  // Pakai pemasukan yang benar-benar tercatat. Kalau belum ada, pakai gaji dari pengaturan.
-  const useSalary = input.income <= 0 && input.salary !== null && input.salary > 0;
+  const hasSalary = input.salary !== null && input.salary > 0;
+  // Gaji diundur: pemasukan 30 hari bisa hanya berisi pemasukan kecil (mis. refund), jadi
+  // pakai yang lebih besar antara pemasukan tercatat dan gaji bulanan.
+  const delayedSalary = input.salaryDelayed === true && hasSalary;
+  // Biasanya: pakai pemasukan yang benar-benar tercatat. Kalau belum ada, pakai gaji dari pengaturan.
+  const useSalary = delayedSalary
+    ? (input.salary ?? 0) > input.income
+    : input.income <= 0 && hasSalary;
   const income = useSalary ? (input.salary ?? 0) : input.income;
   if (income <= 0) {
     return { ...base, score: null, detail: "No income in the last 30 days.", tip: null };
   }
-  const incomeLabel = useSalary ? "salary" : "income from the last 30 days";
+  let incomeLabel = "income from the last 30 days";
+  if (useSalary) incomeLabel = delayedSalary ? "monthly salary (salary delayed)" : "salary";
   // Boleh minus: pengeluaran lebih besar dari pemasukan.
   const ratePercent = Math.round(((income - input.expense) * 100) / income);
   const score = toScore(ratePercent / TARGET_SAVINGS_RATE);

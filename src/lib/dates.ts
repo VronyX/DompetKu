@@ -14,6 +14,22 @@ export function fromDbDateTime(text: string): Date {
   return new Date(text.replace(" ", "T") + "Z");
 }
 
+// Date -> "2027-01-25" (tanggal kalender LOKAL, tanpa jam). Untuk setting berupa tanggal saja,
+// mis. next payday override. Sengaja tidak pakai toISOString(): itu UTC, jadi tanggal
+// 25 Jan 00:00 WIB bisa tersimpan sebagai "2027-01-24".
+export function toDbDate(date: Date): string {
+  const month = (date.getMonth() + 1).toString().padStart(2, "0");
+  const day = date.getDate().toString().padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+// "2027-01-25" -> Date lokal jam 00:00. Teks rusak -> null.
+export function fromDbDate(text: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  if (match === null) return null;
+  return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+}
+
 // Apakah dua waktu jatuh di tanggal (kalender lokal) yang sama?
 export function isSameDay(a: Date, b: Date): boolean {
   return (

@@ -209,6 +209,7 @@ Key yang dipakai:
 | --- | ------ | ---- |
 | `payday` | `25` | Tanggal gajian tiap bulan (1–31) |
 | `salary` | `8000000` | Gaji bersih per bulan (rupiah). Patokan skor kesehatan & kartu "Payday?" |
+| `next_payday_override` | `2027-01-25` | Gajian berikutnya diundur sekali (gaji dirapel), tanggal lokal `YYYY-MM-DD`. Berlaku selama tanggalnya > hari ini; setelah itu diabaikan. Dihapus lewat tombol Clear |
 | `stock_buy_fee_percent` | `0.15` | Fee beli saham dalam persen, untuk kalkulator average down (Tahap 10c) |
 | `stock_sell_fee_percent` | `0.25` | Fee jual saham dalam persen, termasuk pajak, untuk kalkulator average down (Tahap 10c) |
 
@@ -380,7 +381,7 @@ bobotnya dibagi ke komponen lain.
 
 | Komponen | Bobot | Rumus (skor dibatasi 0–100) | Tanpa data kalau |
 | -------- | ----- | --------------------------- | ---------------- |
-| Rasio menabung | 25 | (pemasukan − pengeluaran) ÷ pemasukan, target 20%. Pemasukan 0 → pakai `salary` | pemasukan 0 dan `salary` kosong |
+| Rasio menabung | 25 | (pemasukan − pengeluaran) ÷ pemasukan, target 20%. Pemasukan 0 → pakai `salary`. Gaji diundur (`next_payday_override` berlaku) → pakai yang lebih besar antara pemasukan dan `salary` | pemasukan 0 dan `salary` kosong |
 | Dana darurat | 25 | dana darurat (atau uang tunai) ÷ pengeluaran, target 6 bulan | pengeluaran 0 |
 | Hutang | 20 | 1 − (hutang + tagihan CC) ÷ `salary` (kalau kosong: pemasukan); hutang 0 → 100 | ada hutang tapi `salary` & pemasukan 0 |
 | Disiplin budget | 15 | budget yang tidak lewat ÷ jumlah budget | belum ada budget |
@@ -402,6 +403,7 @@ Tidak disimpan. `shouldPromptSalary()` (`src/lib/salary.ts`) menampilkan kartu d
 hari ini masih 7 hari pertama siklus gajian (`currentBudgetPeriod`) **dan** belum ada pemasukan
 kategori `Gaji` sejak 5 hari sebelum awal siklus (`getLastSalaryAt()` di `src/db/reports.ts`).
 Tombolnya membuka form pemasukan dengan nominal `salary` dan kategori Gaji terisi.
+Selama `next_payday_override` berlaku, kartu tidak muncul (gaji memang belum waktunya).
 
 ## Aman dibelanjakan sampai gajian
 
@@ -413,8 +415,10 @@ per hari = aman ÷ sisa hari sampai gajian (dibulatkan ke bawah; 0 kalau minus)
 ```
 
 - Gajian berikutnya = tanggal `payday` **setelah** hari ini (hari gajian → bulan depan).
+  Kalau `next_payday_override` masih berlaku, tanggal itu yang dipakai (kartu menulis "delayed payday").
 - Uang siap pakai = saldo semua dompet aktif **selain** kartu kredit dan dompet target tabungan (Tahap 10b).
-- Tagihan rutin: yang belum dibayar dengan jatuh tempo < gajian (termasuk yang terlambat).
+- Tagihan rutin: **setiap** jatuh tempo yang belum dibayar dan < gajian (`billDueDatesBefore()`),
+  termasuk yang terlambat. Satu tagihan bisa terhitung lebih dari sekali kalau gajian masih lebih dari sebulan.
 - Kartu kredit: seluruh tagihan (`outstandingBill`) kalau jatuh tempo berikutnya < gajian.
   Kartu tanpa `due_day` tidak dihitung.
 

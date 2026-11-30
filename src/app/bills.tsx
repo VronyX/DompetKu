@@ -1,3 +1,4 @@
+import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
@@ -6,10 +7,15 @@ import { useRecurringBills } from "@/context/RecurringBillsContext";
 import { useTransactions } from "@/context/TransactionsContext";
 import { useWallets } from "@/context/WalletsContext";
 import { daysUntil, formatDaysLeft } from "@/lib/creditCard";
-import { formatDayMonth, formatPeriod, toDbDateTime } from "@/lib/dates";
+import { formatDate, formatDayMonth, formatPeriod, toDbDateTime } from "@/lib/dates";
 import { formatRupiah } from "@/lib/formatRupiah";
 import { formatRupiahInput, parseRupiahInput } from "@/lib/rupiahInput";
-import { currentBillOccurrence, toPeriod } from "@/lib/safeToSpend";
+import {
+  currentBillOccurrence,
+  isPaydayOverrideActive,
+  nextPayday,
+  toPeriod,
+} from "@/lib/safeToSpend";
 import { makeStyles, useTheme } from "@/theme";
 import type { RecurringBill } from "@/types/recurringBill";
 
@@ -17,7 +23,8 @@ import type { RecurringBill } from "@/types/recurringBill";
 export default function Bills() {
   const { colors } = useTheme();
   const styles = useStyles();
-  const { bills, payday, salary, setPayday, setSalary } = useRecurringBills();
+  const { bills, payday, salary, paydayOverride, setPayday, setSalary, setPaydayOverride } =
+    useRecurringBills();
   const { wallets } = useWallets();
   const { addTransaction } = useTransactions();
 
@@ -28,6 +35,8 @@ export default function Bills() {
 
   const activeBills = bills.filter((bill) => !bill.isArchived);
   const today = new Date();
+  // Override yang tanggalnya sudah lewat dianggap tidak ada (ditampilkan sebagai belum diatur).
+  const isOverrideActive = isPaydayOverrideActive(paydayOverride, today);
 
   async function savePayday() {
     const day = Number(paydayText);
@@ -38,6 +47,27 @@ export default function Bills() {
     setPaydayError(null);
     await setPayday(day);
     Alert.alert("Saved", `Payday: day ${day} of every month.`);
+  }
+
+  // Kalender Android untuk memilih gajian yang diundur. Minimal besok: tanggal hari ini atau
+  // sebelumnya tidak ada artinya (override langsung dianggap lewat).
+  function pickPaydayOverride() {
+    const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+    // Mulai dari override yang ada, atau dari gajian biasa berikutnya (biasanya tinggal +1 bulan).
+    const start = isOverrideActive ? paydayOverride : nextPayday(payday ?? 1, today);
+    DateTimePickerAndroid.open({
+      value: start,
+      mode: "date",
+      minimumDate: tomorrow,
+      onValueChange: async (_event, date) => {
+        await setPaydayOverride(date);
+        Alert.alert("Saved", `Next payday moved to ${formatDate(date)}.`);
+      },
+    });
+  }
+
+  async function clearPaydayOverride() {
+    await setPaydayOverride(null);
   }
 
   async function saveSalary() {
@@ -140,6 +170,41 @@ export default function Bills() {
       <Text style={styles.hint}>
         You get paid on this day every month. In shorter months, the last day is used.
       </Text>
+
+      {/* --- Gaji diundur sekali (mis. dirapel ke bulan depan) --- */}
+      {payday !== null && (
+        <>
+          <Text style={styles.sectionTitle}>Delayed salary</Text>
+          {isOverrideActive ? (
+            <View style={styles.paydayRow}>
+              <Text style={styles.overrideText}>
+                Next payday moved to {formatDate(paydayOverride)}
+              </Text>
+              <Pressable
+                style={({ pressed }) => [styles.smallButton, pressed && styles.pressed]}
+                onPress={pickPaydayOverride}
+              >
+                <Text style={styles.smallButtonText}>Change</Text>
+              </Pressable>
+              <Pressable onPress={clearPaydayOverride} hitSlop={8}>
+                <Text style={styles.link}>Clear</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <Pressable
+              style={({ pressed }) => [styles.outlineButton, pressed && styles.pressed]}
+              onPress={pickPaydayOverride}
+            >
+              <Text style={styles.outlineButtonText}>Set a delayed payday</Text>
+            </Pressable>
+          )}
+          <Text style={styles.hint}>
+            For a one-time delay (e.g. this month&apos;s salary is paid together with next
+            month&apos;s). Safe to spend counts until that date, and the &quot;Payday?&quot; card
+            waits. After that date, your normal payday is used again.
+          </Text>
+        </>
+      )}
 
       {/* --- Jumlah gaji --- */}
       <Text style={styles.sectionTitle}>Monthly salary</Text>
@@ -312,6 +377,25 @@ const useStyles = makeStyles(({ colors }) => ({
   },
   pressed: {
     opacity: 0.7,
+  },
+  outlineButton: {
+    alignSelf: "flex-start",
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.primary,
+  },
+  outlineButtonText: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: colors.primary,
+  },
+  overrideText: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: "600",
+    color: colors.warning,
   },
   emptyText: {
     marginTop: 8,

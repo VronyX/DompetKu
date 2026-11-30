@@ -12,7 +12,7 @@ import { budgetStatus } from "@/lib/budget";
 import { outstandingBill } from "@/lib/creditCard";
 import { totalRemaining } from "@/lib/debts";
 import { computeHealthScore, last30Days, netWorth, type HealthScore } from "@/lib/healthScore";
-import { currentBillOccurrence } from "@/lib/safeToSpend";
+import { currentBillOccurrence, isPaydayOverrideActive } from "@/lib/safeToSpend";
 
 export type HealthData = {
   health: HealthScore;
@@ -30,7 +30,7 @@ export function useHealthScore(): HealthData {
   const { transactions } = useTransactions();
   const { debts } = useDebts();
   const { budgets } = useBudgets();
-  const { bills, salary } = useRecurringBills();
+  const { bills, salary, paydayOverride } = useRecurringBills();
   const { goals } = useSavingsGoals();
 
   const [incomeExpense, setIncomeExpense] = useState<IncomeExpense>({ income: 0, expense: 0 });
@@ -72,6 +72,7 @@ export function useHealthScore(): HealthData {
     income: incomeExpense.income,
     expense: incomeExpense.expense,
     salary,
+    salaryDelayed: isPaydayOverrideActive(paydayOverride, today),
     liquidCash,
     emergencyFund: emergencyWallet?.balance ?? null,
     debtTotal: payable + creditCardBills,
