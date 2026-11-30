@@ -36,7 +36,8 @@
       "expo-sqlite",
       "@react-native-community/datetimepicker",
       "expo-sharing",
-      "./plugins/withReleaseSigning"
+      "./plugins/withReleaseSigning",
+      "./plugins/withDevVariant"
     ],
     "experiments": {
       "typedRoutes": true,
