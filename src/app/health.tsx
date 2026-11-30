@@ -34,6 +34,9 @@ export default function Health() {
             <Text style={[styles.grade, { color: gradeColor(health.grade, colors) }]}>{health.grade}</Text>
           </View>
         )}
+        {health.cappedReason !== null && (
+          <Text style={[styles.detail, { color: colors.danger }]}>{health.cappedReason}</Text>
+        )}
         <Text style={styles.detail}>
           Last 30 days: income {formatRupiah(incomeExpense.income)}, expenses{" "}
           {formatRupiah(incomeExpense.expense)}.

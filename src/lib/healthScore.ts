@@ -43,9 +43,12 @@ export type HealthInput = {
   // Tagihan rutin aktif.
   billCount: number;
   billOverdueCount: number;
+  // Dari hitungan safe to spend: uang siap pakai vs total tagihan (rutin + kartu kredit) yang
+  // jatuh tempo sebelum gajian berikutnya. null/tidak diisi = tanggal gajian belum diatur.
+  billsCoverage?: { cash: number; due: number } | null;
 };
 
-export type HealthComponentKey = "savings" | "emergency" | "debt" | "budget" | "bills";
+export type HealthComponentKey = "savings" | "emergency" | "debt" | "budget" | "bills" | "coverage";
 
 export type HealthComponent = {
   key: HealthComponentKey;
@@ -66,6 +69,8 @@ export type HealthScore = {
   score: number | null;
   grade: HealthGrade | null;
   components: HealthComponent[];
+  // Alasan skor total dibatasi (mis. uang tidak cukup untuk tagihan sebelum gajian), atau null.
+  cappedReason: string | null;
 };
 
 // Target masing-masing komponen.
@@ -73,6 +78,10 @@ export const TARGET_SAVINGS_RATE = 20; // persen pemasukan yang tersisa
 export const TARGET_EMERGENCY_MONTHS = 6; // kali pengeluaran sebulan
 // Hutang sebesar ini (kali pemasukan sebulan) atau lebih -> skor hutang 0.
 const MAX_DEBT_TO_INCOME = 1;
+// Uang tidak cukup untuk tagihan sebelum gajian -> skor total paling tinggi segini
+// ("Needs attention"), walaupun komponen lain bagus. Kekurangan uang yang sudah pasti terjadi
+// lebih penting daripada rata-rata 30 hari terakhir.
+export const SHORTFALL_MAX_SCORE = 59;
 
 // Batasi nilai ke 0..1 lalu ubah ke 0..100 (dibulatkan).
 function toScore(ratio: number): number {
@@ -80,7 +89,7 @@ function toScore(ratio: number): number {
 }
 
 function savingsComponent(input: HealthInput): HealthComponent {
-  const base = { key: "savings" as const, label: "Savings rate", weight: 25 };
+  const base = { key: "savings" as const, label: "Savings rate", weight: 20 };
   const hasSalary = input.salary !== null && input.salary > 0;
   // Gaji diundur: pemasukan 30 hari bisa hanya berisi pemasukan kecil (mis. refund), jadi
   // pakai yang lebih besar antara pemasukan tercatat dan gaji bulanan.
@@ -113,7 +122,7 @@ function savingsComponent(input: HealthInput): HealthComponent {
 }
 
 function emergencyComponent(input: HealthInput): HealthComponent {
-  const base = { key: "emergency" as const, label: "Emergency fund", weight: 25 };
+  const base = { key: "emergency" as const, label: "Emergency fund", weight: 20 };
   if (input.expense <= 0) {
     return { ...base, score: null, detail: "No expenses in the last 30 days.", tip: null };
   }
@@ -138,7 +147,7 @@ function emergencyComponent(input: HealthInput): HealthComponent {
 }
 
 function debtComponent(input: HealthInput): HealthComponent {
-  const base = { key: "debt" as const, label: "Debt", weight: 20 };
+  const base = { key: "debt" as const, label: "Debt", weight: 15 };
   if (input.debtTotal <= 0) {
     return { ...base, score: 100, detail: "No debts or credit card bills.", tip: null };
   }
@@ -164,7 +173,7 @@ function debtComponent(input: HealthInput): HealthComponent {
 }
 
 function budgetComponent(input: HealthInput): HealthComponent {
-  const base = { key: "budget" as const, label: "Budget discipline", weight: 15 };
+  const base = { key: "budget" as const, label: "Budget discipline", weight: 10 };
   if (input.budgetCount === 0) {
     return { ...base, score: null, detail: "No budgets yet.", tip: null };
   }
@@ -195,6 +204,34 @@ function billsComponent(input: HealthInput): HealthComponent {
   };
 }
 
+// Cukupkah uang siap pakai untuk semua tagihan sebelum gajian? Melihat ke DEPAN, melengkapi
+// komponen lain yang melihat ke belakang (30 hari terakhir).
+function coverageComponent(input: HealthInput): HealthComponent {
+  const base = { key: "coverage" as const, label: "Bills coverage until payday", weight: 20 };
+  const coverage = input.billsCoverage;
+  if (coverage === null || coverage === undefined) {
+    return { ...base, score: null, detail: "Payday not set yet.", tip: null };
+  }
+  if (coverage.due <= 0) {
+    return { ...base, score: 100, detail: "No bills due before payday.", tip: null };
+  }
+  const ratio = Math.max(coverage.cash, 0) / coverage.due;
+  const score = toScore(ratio);
+  const shortfall = coverage.due - coverage.cash;
+  return {
+    ...base,
+    score,
+    detail:
+      shortfall > 0
+        ? `Your cash covers ${Math.round(ratio * 100)}% of the ${formatRupiah(coverage.due)} in bills before payday (short ${formatRupiah(shortfall)}).`
+        : `Your cash covers all ${formatRupiah(coverage.due)} in bills before payday.`,
+    tip:
+      score < 100
+        ? "Move money from savings, delay non-essential spending, or plan which bill to pay first."
+        : null,
+  };
+}
+
 export function gradeFor(score: number): HealthGrade {
   if (score >= 80) return "Healthy";
   if (score >= 60) return "Fair";
@@ -209,6 +246,7 @@ export function computeHealthScore(input: HealthInput): HealthScore {
     debtComponent(input),
     budgetComponent(input),
     billsComponent(input),
+    coverageComponent(input),
   ];
 
   // Rata-rata tertimbang dari komponen yang punya skor saja.
@@ -220,9 +258,17 @@ export function computeHealthScore(input: HealthInput): HealthScore {
     weighted += component.score * component.weight;
   }
 
-  if (weightSum === 0) return { score: null, grade: null, components };
-  const score = Math.round(weighted / weightSum);
-  return { score, grade: gradeFor(score), components };
+  if (weightSum === 0) return { score: null, grade: null, components, cappedReason: null };
+  let score = Math.round(weighted / weightSum);
+
+  // Uang kurang untuk tagihan sebelum gajian -> skor total dibatasi.
+  let cappedReason: string | null = null;
+  const coverage = input.billsCoverage;
+  if (coverage && coverage.cash < coverage.due && score > SHORTFALL_MAX_SCORE) {
+    score = SHORTFALL_MAX_SCORE;
+    cappedReason = `Capped at ${SHORTFALL_MAX_SCORE}: not enough cash for the bills before payday.`;
+  }
+  return { score, grade: gradeFor(score), components, cappedReason };
 }
 
 // Kekayaan bersih = semua yang dimiliki − semua hutang.

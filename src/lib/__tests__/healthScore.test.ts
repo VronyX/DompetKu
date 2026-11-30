@@ -85,8 +85,8 @@ describe("computeHealthScore", () => {
   });
 
   test("komponen tanpa data tidak ikut, bobotnya dibagi ke yang lain", () => {
-    // Tanpa budget & tagihan: tersisa menabung 25, darurat 25, hutang 20.
-    // Darurat 50, lainnya 100 -> (25×100 + 25×50 + 20×100) / 70 = 82,1 -> 82
+    // Tanpa budget, tagihan & coverage: tersisa menabung 20, darurat 20, hutang 15.
+    // Darurat 50, lainnya 100 -> (20×100 + 20×50 + 15×100) / 55 = 81,8 -> 82
     const result = computeHealthScore(
       input({ budgetCount: 0, billCount: 0, emergencyFund: 21_000_000 }),
     );
@@ -107,6 +107,61 @@ describe("computeHealthScore", () => {
     );
     expect(withDebt.score).toBeNull();
     expect(withDebt.grade).toBeNull();
+  });
+});
+
+describe("bills coverage sampai gajian", () => {
+  test("tanggal gajian belum diatur -> tidak dihitung", () => {
+    const result = computeHealthScore(input({}));
+    expect(componentScore(result, "coverage")).toBeNull();
+    expect(result.cappedReason).toBeNull();
+  });
+
+  test("tidak ada tagihan sebelum gajian -> 100", () => {
+    const result = computeHealthScore(input({ billsCoverage: { cash: 0, due: 0 } }));
+    expect(componentScore(result, "coverage")).toBe(100);
+  });
+
+  test("uang cukup -> 100, skor tidak dibatasi", () => {
+    const result = computeHealthScore(
+      input({ billsCoverage: { cash: 5_000_000, due: 3_000_000 } }),
+    );
+    expect(componentScore(result, "coverage")).toBe(100);
+    expect(result.score).toBe(100);
+    expect(result.cappedReason).toBeNull();
+  });
+
+  test("uang kurang: skor = persen yang tertutup, total dibatasi 59", () => {
+    // Kasus nyata: uang 2.175.970, tagihan 3.209.784 -> 68%.
+    const result = computeHealthScore(
+      input({ billsCoverage: { cash: 2_175_970, due: 3_209_784 } }),
+    );
+    expect(componentScore(result, "coverage")).toBe(68);
+    expect(result.score).toBe(59);
+    expect(result.grade).toBe("Needs attention");
+    expect(result.cappedReason).not.toBeNull();
+  });
+
+  test("uang minus dianggap 0", () => {
+    const result = computeHealthScore(
+      input({ billsCoverage: { cash: -500_000, due: 1_000_000 } }),
+    );
+    expect(componentScore(result, "coverage")).toBe(0);
+  });
+
+  test("skor yang sudah di bawah batas tidak diubah", () => {
+    const result = computeHealthScore(
+      input({
+        expense: 12_000_000, // savings 0
+        emergencyFund: 0, // darurat 0
+        debtTotal: 15_000_000, // hutang 0
+        budgetOverCount: 2, // budget 0
+        billOverdueCount: 3, // tagihan 0
+        billsCoverage: { cash: 500_000, due: 1_000_000 }, // coverage 50
+      }),
+    );
+    expect(result.score).toBe(10); // 20×50 / 100
+    expect(result.cappedReason).toBeNull();
   });
 });
 

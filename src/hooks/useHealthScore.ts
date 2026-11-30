@@ -12,7 +12,11 @@ import { budgetStatus } from "@/lib/budget";
 import { outstandingBill } from "@/lib/creditCard";
 import { totalRemaining } from "@/lib/debts";
 import { computeHealthScore, last30Days, netWorth, type HealthScore } from "@/lib/healthScore";
-import { currentBillOccurrence, isPaydayOverrideActive } from "@/lib/safeToSpend";
+import {
+  computeSafeToSpend,
+  currentBillOccurrence,
+  isPaydayOverrideActive,
+} from "@/lib/safeToSpend";
 
 export type HealthData = {
   health: HealthScore;
@@ -30,7 +34,7 @@ export function useHealthScore(): HealthData {
   const { transactions } = useTransactions();
   const { debts } = useDebts();
   const { budgets } = useBudgets();
-  const { bills, salary, paydayOverride } = useRecurringBills();
+  const { bills, payday, salary, paydayOverride } = useRecurringBills();
   const { goals } = useSavingsGoals();
 
   const [incomeExpense, setIncomeExpense] = useState<IncomeExpense>({ income: 0, expense: 0 });
@@ -67,6 +71,19 @@ export function useHealthScore(): HealthData {
   // -> null, lalu skor memakai semua uang tunai sebagai perkiraan.
   const emergencyGoal = goals.find((goal) => goal.isEmergencyFund);
   const emergencyWallet = activeWallets.find((wallet) => wallet.id === emergencyGoal?.walletId);
+  // Hitungan yang SAMA dengan kartu Safe to Spend di beranda, supaya kedua angka selalu cocok.
+  // Belum atur tanggal gajian -> null (komponen coverage tidak dihitung).
+  const safeToSpend =
+    payday === null
+      ? null
+      : computeSafeToSpend(
+          wallets,
+          bills,
+          payday,
+          today,
+          goals.map((goal) => goal.walletId),
+          paydayOverride,
+        );
 
   const health = computeHealthScore({
     income: incomeExpense.income,
@@ -81,6 +98,10 @@ export function useHealthScore(): HealthData {
     billCount: activeBills.length,
     billOverdueCount: activeBills.filter((bill) => currentBillOccurrence(bill, today).isOverdue)
       .length,
+    billsCoverage:
+      safeToSpend === null
+        ? null
+        : { cash: safeToSpend.spendable, due: safeToSpend.totalDue },
   });
 
   return {
