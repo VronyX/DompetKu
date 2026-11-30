@@ -2,7 +2,7 @@
   "expo": {
     "name": "Dompetku",
     "slug": "dompetku",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "dompetku",
@@ -12,6 +12,7 @@
     },
     "android": {
       "package": "com.vronyx.dompetku",
+      "versionCode": 2,
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
