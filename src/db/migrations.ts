@@ -323,6 +323,20 @@ const migrations: string[] = [
   ALTER TABLE wallets ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0;
   UPDATE wallets SET sort_order = id;
   `,
+
+  // 15: biaya (fee) transfer
+  `
+  -- Fee transfer dicatat sebagai baris 'expense' TERPISAH dari dompet asal, dan baris itu
+  -- menunjuk ke transfernya lewat fee_for_id. Jadi rumus saldo tidak berubah, dan fee otomatis
+  -- ikut laporan pengeluaran. Transaksi biasa: NULL.
+  ALTER TABLE transactions
+    ADD COLUMN fee_for_id INTEGER REFERENCES transactions(id) ON DELETE RESTRICT;
+  CREATE INDEX idx_transactions_fee_for ON transactions(fee_for_id);
+
+  -- Kategori untuk fee (biaya admin, BI-FAST, dll.). Sebelum "Other" (999).
+  INSERT INTO categories (name, type, icon, color, sort_order) VALUES
+    ('Fees', 'expense', 'card', 'gray', 170);
+  `,
 ];
 
 // Versi skema terbaru = jumlah migrasi. Dipakai restore backup (Tahap 12c) untuk menolak backup

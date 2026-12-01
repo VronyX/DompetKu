@@ -25,5 +25,8 @@ export type Transaction = {
   // true = tidak ikut laporan pemasukan/pengeluaran (saldo tetap berubah). Migrasi 13.
   // Hanya bisa true untuk expense/income.
   excludeFromReport: boolean;
+  // Migrasi 15: baris ini adalah FEE milik transfer dengan id ini (selalu jenis expense).
+  // null = transaksi biasa. Fee diubah/dihapus lewat transfernya, bukan sendiri.
+  feeForId: number | null;
   isArchived: boolean;
 };

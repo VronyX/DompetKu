@@ -20,6 +20,7 @@ import { useTransactions } from "@/context/TransactionsContext";
 import { useWallets } from "@/context/WalletsContext";
 import type { TransactionInput } from "@/db/transactions";
 import { fromDbDateTime, toDbDateTime } from "@/lib/dates";
+import { formatRupiah } from "@/lib/formatRupiah";
 import { lastUsedWalletId } from "@/lib/lastUsedWallet";
 import { makeStyles, useTheme } from "@/theme";
 import type { TransactionType } from "@/types/transaction";
@@ -48,11 +49,21 @@ type TransactionFormProps = {
   // Isian awal untuk mode "Tambah", mis. dari input cepat yang belum lengkap.
   // Beda dengan initialValue: form tetap dianggap "Tambah" (kategori tetap ditebak otomatis).
   prefill?: Partial<TransactionInput>;
-  onSubmit: (input: TransactionInput) => Promise<void>;
+  // Fee transfer yang sudah tersimpan (mode Ubah). Tidak masuk TransactionInput, karena fee
+  // disimpan sebagai baris expense terpisah (migrasi 15), bukan kolom di baris transfer.
+  initialFee?: number | null;
+  // fee: biaya transfer, null = tanpa fee (selalu null untuk jenis selain transfer).
+  onSubmit: (input: TransactionInput, fee: number | null) => Promise<void>;
   footer?: React.ReactNode;
 };
 
-export function TransactionForm({ initialValue, prefill, onSubmit, footer }: TransactionFormProps) {
+export function TransactionForm({
+  initialValue,
+  prefill,
+  initialFee,
+  onSubmit,
+  footer,
+}: TransactionFormProps) {
   const styles = useStyles();
   const { colors } = useTheme();
   const { wallets } = useWallets();
@@ -91,6 +102,8 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
   });
   // Dompet tujuan, hanya dipakai kalau jenisnya transfer.
   const [toWalletId, setToWalletId] = useState<number | null>(start.toWalletId ?? null);
+  // Biaya transfer (opsional), dipotong dari dompet asal.
+  const [fee, setFee] = useState<number | null>(initialFee ?? null);
   // Disimpan sebagai Date di state; baru diubah ke teks database saat menyimpan.
   const [occurredAt, setOccurredAt] = useState<Date>(
     initialValue ? fromDbDateTime(initialValue.occurredAt) : new Date(),
@@ -188,7 +201,10 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
         occurredAt: toDbDateTime(occurredAt),
         // Hanya berlaku untuk pengeluaran/pemasukan (db/transactions.ts menyimpan 0 untuk jenis lain).
         excludeFromReport,
-      });
+      },
+      // Fee hanya untuk transfer; 0 dianggap "tanpa fee".
+      isTransfer && fee !== null && fee > 0 ? fee : null,
+      );
       router.back();
     } catch (error) {
       console.error(error);
@@ -292,6 +308,20 @@ export function TransactionForm({ initialValue, prefill, onSubmit, footer }: Tra
             />
           )}
         </Field>
+      )}
+
+      {/* --- Fee: hanya untuk transfer (migrasi 15) --- */}
+      {isTransfer && (
+        <AmountField
+          label="Fee"
+          value={fee}
+          onChange={setFee}
+          hint={
+            fee !== null && fee > 0 && amount !== null && selectedWallet
+              ? `${selectedWallet.name} goes down by ${formatRupiah(amount + fee)}. The fee is recorded as an expense (Fees).`
+              : "Optional, e.g. a bank transfer fee. Charged to the source wallet."
+          }
+        />
       )}
 
       {/* --- Catatan --- */}

@@ -44,12 +44,20 @@ export type SplitBillInput = {
   people: { name: string; amount: number }[];
 };
 
+// Tambahan opsional saat MENCATAT transaksi lewat addTransaction.
+// - billLink: hanya saat membayar tagihan rutin (Tahap 8)
+// - fee:      biaya transfer (migrasi 15); hanya dipakai kalau jenisnya transfer
+export type AddTransactionExtras = {
+  billLink?: BillLink;
+  fee?: number | null;
+};
+
 type TransactionsContextValue = {
   transactions: Transaction[];
   isLoading: boolean;
-  // billLink diisi hanya saat membayar tagihan rutin (Tahap 8).
-  addTransaction: (input: TransactionInput, billLink?: BillLink) => Promise<void>;
-  updateTransaction: (id: number, input: TransactionInput) => Promise<void>;
+  addTransaction: (input: TransactionInput, extras?: AddTransactionExtras) => Promise<void>;
+  // fee: biaya transfer yang BARU (null = tanpa fee). Fee lama ikut diubah / dihapus.
+  updateTransaction: (id: number, input: TransactionInput, fee: number | null) => Promise<void>;
   archiveTransaction: (id: number) => Promise<void>;
   // Tahap 9: hutang & piutang
   addDebt: (debt: DebtInput, move: DebtMoveInput) => Promise<void>;
@@ -106,18 +114,66 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
     setTransactions(freshTransactions);
   }
 
-  async function addTransaction(input: TransactionInput, billLink?: BillLink) {
-    await transactionsDb.insertTransaction(db, input, { billLink });
+  // --- Fee transfer (migrasi 15) ---
+  // Fee = baris expense TERPISAH dari dompet asal, kategori "Fees", fee_for_id = id transfer.
+  // Isinya selalu diturunkan dari transfernya (dompet, tanggal, exclude), jadi saat transfer
+  // diubah, fee cukup "disamakan" lagi lewat fungsi ini. Dipanggil di dalam withTransactionAsync.
+  function feeInput(transfer: TransactionInput, fee: number): TransactionInput {
+    const feesCategory = categories.find(
+      (category) => category.type === "expense" && category.name === "Fees" && !category.isArchived,
+    );
+    return {
+      walletId: transfer.walletId,
+      toWalletId: null,
+      type: "expense",
+      amount: fee,
+      note: transfer.note ? `Transfer fee (${transfer.note})` : "Transfer fee",
+      categoryId: feesCategory?.id ?? null,
+      occurredAt: transfer.occurredAt,
+      excludeFromReport: isWalletExcluded(transfer.walletId),
+    };
+  }
+
+  // Samakan baris fee dengan keadaan transfer sekarang. Tiga kemungkinan:
+  //   ada fee baru + belum ada baris  -> INSERT
+  //   ada fee baru + sudah ada baris  -> UPDATE
+  //   tidak ada fee (atau bukan transfer lagi) + sudah ada baris -> arsipkan
+  async function syncTransferFee(transferId: number, input: TransactionInput, fee: number | null) {
+    const hasFee = input.type === "transfer" && fee !== null && fee > 0;
+    const existingFeeId = await transactionsDb.findFeeId(db, transferId);
+    if (hasFee && existingFeeId === null) {
+      await transactionsDb.insertTransaction(db, feeInput(input, fee), { feeForId: transferId });
+    } else if (hasFee && existingFeeId !== null) {
+      await transactionsDb.updateTransaction(db, existingFeeId, feeInput(input, fee));
+    } else if (existingFeeId !== null) {
+      await transactionsDb.archiveTransaction(db, existingFeeId);
+    }
+  }
+
+  // Transfer + fee = dua baris -> satu transaksi database (tidak mungkin tersimpan setengah).
+  async function addTransaction(input: TransactionInput, extras: AddTransactionExtras = {}) {
+    await db.withTransactionAsync(async () => {
+      const id = await transactionsDb.insertTransaction(db, input, { billLink: extras.billLink });
+      await syncTransferFee(id, input, extras.fee ?? null);
+    });
     await reloadAll();
   }
 
-  async function updateTransaction(id: number, input: TransactionInput) {
-    await transactionsDb.updateTransaction(db, id, input);
+  async function updateTransaction(id: number, input: TransactionInput, fee: number | null) {
+    await db.withTransactionAsync(async () => {
+      await transactionsDb.updateTransaction(db, id, input);
+      await syncTransferFee(id, input, fee);
+    });
     await reloadAll();
   }
 
+  // Menghapus transfer = fee-nya ikut dihapus (fee tanpa transfer tidak masuk akal).
   async function archiveTransaction(id: number) {
-    await transactionsDb.archiveTransaction(db, id);
+    await db.withTransactionAsync(async () => {
+      await transactionsDb.archiveTransaction(db, id);
+      const feeId = await transactionsDb.findFeeId(db, id);
+      if (feeId !== null) await transactionsDb.archiveTransaction(db, feeId);
+    });
     await reloadAll();
   }
 

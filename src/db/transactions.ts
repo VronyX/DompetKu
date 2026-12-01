@@ -37,6 +37,7 @@ type TransactionRow = {
   debt_id: number | null;
   status: TransactionStatus;
   exclude_from_report: number;
+  fee_for_id: number | null;
   is_archived: number;
 };
 
@@ -53,13 +54,14 @@ function toTransaction(row: TransactionRow): Transaction {
     debtId: row.debt_id,
     status: row.status,
     excludeFromReport: row.exclude_from_report === 1,
+    feeForId: row.fee_for_id,
     isArchived: row.is_archived === 1,
   };
 }
 
 // Kolom yang dibaca, dipakai bersama oleh semua query SELECT di file ini.
 const COLUMNS = `id, wallet_id, to_wallet_id, type, amount, note, category_id, occurred_at, debt_id,
-  status, exclude_from_report, is_archived`;
+  status, exclude_from_report, fee_for_id, is_archived`;
 
 // READ: SEMUA transaksi yang belum dihapus, paling baru di atas.
 // UI-2: dulu dibatasi 50 terbaru; sekarang tab Transactions butuh semua bulan.
@@ -102,9 +104,11 @@ export type BillLink = {
 // Penghubung opsional saat MEMBUAT transaksi. Transaksi biasa: kosong -> semua kolomnya NULL.
 // - billLink: pembayaran tagihan rutin (Tahap 8)
 // - debtId:   transaksi debt_out / debt_in milik hutang/piutang (Tahap 9)
+// - feeForId: baris fee (expense) milik sebuah transfer (migrasi 15)
 export type TransactionLinks = {
   billLink?: BillLink;
   debtId?: number;
+  feeForId?: number;
 };
 
 // CREATE
@@ -116,8 +120,8 @@ export async function insertTransaction(
   const result = await db.runAsync(
     `INSERT INTO transactions
        (wallet_id, to_wallet_id, type, amount, note, category_id, occurred_at,
-        recurring_bill_id, bill_period, debt_id, exclude_from_report)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        recurring_bill_id, bill_period, debt_id, fee_for_id, exclude_from_report)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     input.walletId,
     input.toWalletId,
     input.type,
@@ -128,9 +132,19 @@ export async function insertTransaction(
     links.billLink?.recurringBillId ?? null,
     links.billLink?.billPeriod ?? null,
     links.debtId ?? null,
+    links.feeForId ?? null,
     excludeValue(input),
   );
   return result.lastInsertRowId;
+}
+
+// READ: id baris fee (yang belum dihapus) milik sebuah transfer, atau null kalau tidak ada fee.
+export async function findFeeId(db: SQLiteDatabase, transferId: number): Promise<number | null> {
+  const row = await db.getFirstAsync<{ id: number }>(
+    "SELECT id FROM transactions WHERE fee_for_id = ? AND is_archived = 0",
+    transferId,
+  );
+  return row?.id ?? null;
 }
 
 // UPDATE. Penghubung (tagihan, hutang) sengaja tidak ikut diubah.

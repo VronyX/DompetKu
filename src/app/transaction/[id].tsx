@@ -14,11 +14,31 @@ export default function EditTransaction() {
 
   const { transactions, updateTransaction, archiveTransaction } = useTransactions();
   const transaction = transactions.find((t) => t.id === transactionId);
+  // Fee milik transaksi ini (hanya ada kalau transaksinya transfer berbiaya, migrasi 15).
+  const feeTransaction = transactions.find((t) => t.feeForId === transactionId);
 
   if (!transaction) {
     return (
       <View style={styles.notFound}>
         <Text style={styles.notFoundText}>Transaction not found.</Text>
+      </View>
+    );
+  }
+
+  // Baris fee tidak diubah sendiri, supaya selalu cocok dengan transfernya
+  // (dompet, tanggal, nominal fee diatur dari form transfer).
+  if (transaction.feeForId !== null) {
+    const transferId = transaction.feeForId;
+    return (
+      <View style={styles.notFound}>
+        <Text style={styles.feeText}>
+          This is the fee of a transfer. Change or delete it from the transfer itself.
+        </Text>
+        <Button
+          title="Open Transfer"
+          onPress={() => router.replace(`/transaction/${transferId}`)}
+          style={styles.footerButton}
+        />
       </View>
     );
   }
@@ -49,7 +69,8 @@ export default function EditTransaction() {
         occurredAt: transaction.occurredAt,
         excludeFromReport: transaction.excludeFromReport,
       }}
-      onSubmit={(input) => updateTransaction(transactionId, input)}
+      initialFee={feeTransaction?.amount ?? null}
+      onSubmit={(input, fee) => updateTransaction(transactionId, input, fee)}
       footer={
         <Button
           title="Delete Transaction"
@@ -72,6 +93,12 @@ const useStyles = makeStyles(({ colors }) => ({
   notFoundText: {
     fontSize: 16,
     color: colors.textMuted,
+  },
+  feeText: {
+    fontSize: 16,
+    color: colors.textMuted,
+    textAlign: "center",
+    paddingHorizontal: 32,
   },
   footerButton: {
     marginTop: 24,

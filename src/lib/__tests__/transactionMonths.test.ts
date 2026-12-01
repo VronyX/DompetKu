@@ -29,6 +29,7 @@ function tx(
     debtId: null,
     status,
     excludeFromReport: false,
+    feeForId: null,
     isArchived: false,
   };
 }

@@ -36,6 +36,7 @@ yang nomornya > `user_version` dijalankan berurutan, masing-masing dalam satu tr
 | 12 | Kolom `categories.sort_order`; 13 kategori bawaan baru (9 pengeluaran, 4 pemasukan) |
 | 13 | Kolom `wallets.exclude_from_total`, `transactions.exclude_from_report` |
 | 14 | Kolom `wallets.sort_order` (dompet lama diisi `sort_order = id`) |
+| 15 | Kolom `transactions.fee_for_id` + index; kategori pengeluaran "Fees" (lihat "Fee transfer") |
 
 Setiap kali koneksi dibuka juga dijalankan: `PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;`
 
@@ -92,6 +93,7 @@ Setiap uang masuk/keluar/pindah. Form transaksi memakai `expense`, `income`, dan
 | `bill_period` | TEXT | boleh NULL, CHECK NULL atau `GLOB 'YYYY-MM'` | Migrasi 5. Bulan tagihan yang dibayar, mis. `2026-12` |
 | `debt_id` | INTEGER | FK `debts(id)` ON DELETE RESTRICT, boleh NULL | Migrasi 6. Hutang/piutang milik transaksi ini. Diisi **hanya** untuk `debt_out`/`debt_in` (diatur kode, bukan CHECK) |
 | `exclude_from_report` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | Migrasi 13. 1 = tidak ikut laporan pemasukan/pengeluaran (lihat "Exclude" di bawah). Saldo dompet **tetap** berubah. Hanya bisa 1 untuk `expense`/`income` (dijaga `excludeValue()` di `src/db/transactions.ts`) |
+| `fee_for_id` | INTEGER | FK `transactions(id)` ON DELETE RESTRICT, boleh NULL | Migrasi 15. Baris ini = fee milik transfer dengan id ini. Hanya diisi untuk `expense` fee (diatur kode). Lihat "Fee transfer" di bawah |
 
 `recurring_bill_id` dan `bill_period` diisi **bersamaan** (atau NULL bersamaan), hanya lewat tombol
 "Bayar" di halaman Gajian & Tagihan (`insertTransaction(..., billLink)`). Form Ubah Transaksi tidak
@@ -105,9 +107,34 @@ Constraint tabel:
 
 Index: `idx_transactions_wallet` (`wallet_id`), `idx_transactions_to_wallet` (`to_wallet_id`),
 `idx_transactions_occurred_at` (`occurred_at`), `idx_transactions_category` (`category_id`),
-`idx_transactions_recurring_bill` (`recurring_bill_id`), `idx_transactions_debt` (`debt_id`).
+`idx_transactions_recurring_bill` (`recurring_bill_id`), `idx_transactions_debt` (`debt_id`),
+`idx_transactions_fee_for` (`fee_for_id`).
 
 Form Ubah Transaksi tidak mengubah `debt_id`, dan untuk transaksi hutang jenis serta kategorinya dikunci.
+
+### Fee transfer (migrasi 15)
+
+Transfer bisa kena biaya (mis. BI-FAST Rp2.500). Fee **bukan** kolom di baris transfer, tapi baris
+`expense` terpisah dengan `fee_for_id` = id transfer:
+
+| Kolom fee | Isi |
+| --------- | --- |
+| `wallet_id` | = `wallet_id` transfer (fee selalu dipotong dari dompet asal) |
+| `amount` | nominal fee (> 0) |
+| `category_id` | kategori "Fees" |
+| `note` | `Transfer fee` atau `Transfer fee (<catatan transfer>)` |
+| `occurred_at`, `exclude_from_report` | ikut transfer / dompet asal |
+
+Alasannya: rumus saldo tidak perlu diubah, dan fee otomatis masuk laporan pengeluaran, budget, dan donut
+(transfer sendiri tetap tidak masuk laporan).
+
+Aturan (semuanya di `TransactionsContext`, `syncTransferFee()`, dalam satu `withTransactionAsync` dengan transfernya):
+
+- Maksimal satu fee aktif per transfer.
+- Tambah/ubah transfer: fee diisi → INSERT atau UPDATE baris fee (disamakan lagi dengan transfernya);
+  fee dikosongkan / 0, atau jenisnya diganti dari transfer → baris fee diarsipkan.
+- Hapus transfer → fee ikut diarsipkan.
+- Baris fee tidak bisa diubah/dihapus sendiri; halaman ubahnya mengarahkan ke transfernya.
 
 ## Tabel `categories`
 
@@ -167,6 +194,7 @@ Kategori tambahan (migrasi 12, `INSERT`), beserta `sort_order` semua kategori:
 | expense | 140 | **Gifts & Donations** | `heart` | red |
 | expense | 150 | **Travel** | `airplane` | cyan |
 | expense | 160 | **Sports** | `barbell` | lime |
+| expense | 170 | Fees (migrasi 15) | `card` | gray |
 | expense | 999 | Other | `ellipsis-horizontal` | gray |
 | income | 10 | Salary | `cash` | green |
 | income | 20 | Bonus | `gift` | teal |
@@ -180,7 +208,8 @@ Kategori tambahan (migrasi 12, `INSERT`), beserta `sort_order` semua kategori:
 
 Kamus kata kunci di `src/lib/categorize.ts` merujuk ke **nama** kategori ini (kata kuncinya tetap
 bahasa Indonesia). Kode lain yang merujuk nama: "Salary" (`SalaryCard`, `reports.ts`),
-"Other" (`TransactionsContext`, lebih bayar), "Bills" (default `RecurringBillForm`).
+"Other" (`TransactionsContext`, lebih bayar), "Bills" (default `RecurringBillForm`),
+"Fees" (`TransactionsContext`, fee transfer).
 Kalau nanti ada fitur ganti nama kategori, kamus itu perlu dipindah ke database.
 
 ### Tebak kategori otomatis
