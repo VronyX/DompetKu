@@ -9,9 +9,18 @@ import {
   type SQLiteDatabase,
 } from "expo-sqlite";
 
-import { backupFileName, backupsToDelete, checkRestorable } from "@/lib/backupFiles";
+import {
+  backupFileName,
+  backupsToDelete,
+  checkRestorable,
+  isBackupDue,
+  parseAutoBackupFrequency,
+  type AutoBackupFrequency,
+} from "@/lib/backupFiles";
 import { LATEST_DB_VERSION } from "@/db/migrations";
+import { getSetting, setSetting } from "@/db/settings";
 import { deleteFile, downloadFile, listFiles, uploadFile, type DriveFile } from "@/lib/driveApi";
+import { getSignedInAccount } from "@/lib/googleAuth";
 
 // Backup database ke Google Drive (Tahap 12b).
 // Yang di-backup = salinan utuh file database (semua tabel + versi migrasi / user_version).
@@ -51,6 +60,9 @@ export async function createBackup(db: SQLiteDatabase): Promise<DriveFile> {
     for (const old of backupsToDelete(all)) {
       await deleteFile(old.id);
     }
+    // Catat waktunya, dipakai auto backup untuk menghitung kapan backup berikutnya.
+    // Berlaku juga untuk "Back up now", jadi backup manual ikut "mereset" jadwal otomatis.
+    await setSetting(db, "last_backup_at", new Date().toISOString());
     return uploaded;
   } finally {
     // 4. Hapus file sementara dari HP.
@@ -103,4 +115,41 @@ export async function exportBackup(backup: DriveFile): Promise<void> {
   // "application/octet-stream" = "file biner apa saja". Lebih banyak aplikasi tujuan yang mau
   // menerimanya dibanding tipe khusus "application/x-sqlite3".
   await shareAsync(file.uri, { mimeType: "application/octet-stream", dialogTitle: "Export backup" });
+}
+
+// --- Auto backup ---
+
+export type AutoBackupSettings = {
+  frequency: AutoBackupFrequency;
+  // null = belum pernah backup (sejak fitur ini ada).
+  lastBackupAt: Date | null;
+};
+
+export async function getAutoBackupSettings(db: SQLiteDatabase): Promise<AutoBackupSettings> {
+  const frequency = parseAutoBackupFrequency(await getSetting(db, "auto_backup"));
+  const last = await getSetting(db, "last_backup_at");
+  return { frequency, lastBackupAt: last ? new Date(last) : null };
+}
+
+export async function setAutoBackupFrequency(
+  db: SQLiteDatabase,
+  frequency: AutoBackupFrequency,
+): Promise<void> {
+  await setSetting(db, "auto_backup", frequency);
+}
+
+// Dipanggil sekali setiap aplikasi dibuka (src/components/AutoBackup.tsx).
+// Backup hanya kalau: auto backup tidak "off", sudah waktunya, DAN sudah login Google.
+// Mengembalikan true kalau backup benar-benar dibuat.
+export async function runAutoBackupIfDue(db: SQLiteDatabase): Promise<boolean> {
+  const { frequency, lastBackupAt } = await getAutoBackupSettings(db);
+  if (!isBackupDue(frequency, lastBackupAt, new Date())) return false;
+
+  // Login "diam-diam": tidak pernah menampilkan layar pilih akun.
+  // Belum login = lewati saja; pengguna bisa login di halaman Backup kapan pun.
+  const account = await getSignedInAccount();
+  if (!account) return false;
+
+  await createBackup(db);
+  return true;
 }

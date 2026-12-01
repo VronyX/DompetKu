@@ -1,4 +1,12 @@
-import { backupFileName, backupsToDelete, checkRestorable, formatBackupTime, formatFileSize } from "@/lib/backupFiles";
+import {
+  backupFileName,
+  backupsToDelete,
+  checkRestorable,
+  formatBackupTime,
+  formatFileSize,
+  isBackupDue,
+  parseAutoBackupFrequency,
+} from "@/lib/backupFiles";
 
 describe("backupFileName", () => {
   it("uses local date and time with zero padding", () => {
@@ -46,5 +54,42 @@ describe("checkRestorable", () => {
   it("rejects files that are not a Dompetku database", () => {
     expect(checkRestorable(14, false, 14)).toMatch(/not a valid/);
     expect(checkRestorable(0, true, 14)).toMatch(/not a valid/);
+  });
+});
+
+describe("parseAutoBackupFrequency", () => {
+  it("accepts known values", () => {
+    expect(parseAutoBackupFrequency("off")).toBe("off");
+    expect(parseAutoBackupFrequency("daily")).toBe("daily");
+    expect(parseAutoBackupFrequency("monthly")).toBe("monthly");
+  });
+
+  it("falls back to weekly for empty or unknown values", () => {
+    expect(parseAutoBackupFrequency(null)).toBe("weekly");
+    expect(parseAutoBackupFrequency("yearly")).toBe("weekly");
+  });
+});
+
+describe("isBackupDue", () => {
+  const now = new Date(2026, 11, 8, 10, 0);
+
+  it("is never due when off", () => {
+    expect(isBackupDue("off", null, now)).toBe(false);
+  });
+
+  it("is due when there was no backup yet", () => {
+    expect(isBackupDue("weekly", null, now)).toBe(true);
+  });
+
+  it("weekly: due after 7 days, not before", () => {
+    expect(isBackupDue("weekly", new Date(2026, 11, 1, 10, 0), now)).toBe(true);
+    expect(isBackupDue("weekly", new Date(2026, 11, 1, 10, 1), now)).toBe(false);
+  });
+
+  it("daily and monthly use 1 and 30 days", () => {
+    expect(isBackupDue("daily", new Date(2026, 11, 7, 10, 0), now)).toBe(true);
+    expect(isBackupDue("daily", new Date(2026, 11, 7, 12, 0), now)).toBe(false);
+    expect(isBackupDue("monthly", new Date(2026, 10, 8, 10, 0), now)).toBe(true);
+    expect(isBackupDue("monthly", new Date(2026, 10, 20, 10, 0), now)).toBe(false);
   });
 });

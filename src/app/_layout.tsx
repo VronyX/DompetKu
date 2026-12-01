@@ -3,6 +3,7 @@ import { SQLiteProvider } from "expo-sqlite";
 import { StatusBar } from "expo-status-bar";
 import { useMemo } from "react";
 
+import { AutoBackup } from "@/components/AutoBackup";
 import { BudgetsProvider } from "@/context/BudgetsContext";
 import { CategoriesProvider } from "@/context/CategoriesContext";
 import { DebtsProvider } from "@/context/DebtsContext";
@@ -31,6 +32,8 @@ export default function RootLayout() {
       {/* SQLiteProvider membuka file "dompetku.db" di HP, lalu menjalankan migrasi (onInit)
         SEBELUM anak-anaknya tampil. Jadi di dalamnya, tabel dijamin sudah ada. */}
       <SQLiteProvider databaseName="dompetku.db" onInit={migrateDbIfNeeded}>
+        {/* Backup otomatis saat aplikasi dibuka (kalau sudah waktunya). Tidak menampilkan apa-apa. */}
+        <AutoBackup />
         {/* Urutan penting: WalletsProvider butuh database; TransactionsProvider butuh
           WalletsProvider (untuk memuat ulang saldo setelah transaksi berubah),
           RecurringBillsProvider (untuk memuat ulang status "sudah dibayar"),
