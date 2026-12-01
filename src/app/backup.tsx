@@ -2,9 +2,21 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, Text, View } from "react-native";
 
-import { Button, Card, Screen } from "@/components/ui";
-import { createBackup, exportBackup, listBackups, restoreBackup } from "@/lib/backup";
-import { formatBackupTime, formatFileSize, MAX_BACKUPS } from "@/lib/backupFiles";
+import { Button, Card, Screen, Segment, type SegmentOption } from "@/components/ui";
+import {
+  createBackup,
+  exportBackup,
+  getAutoBackupSettings,
+  listBackups,
+  restoreBackup,
+  setAutoBackupFrequency,
+} from "@/lib/backup";
+import {
+  formatBackupTime,
+  formatFileSize,
+  MAX_BACKUPS,
+  type AutoBackupFrequency,
+} from "@/lib/backupFiles";
 import type { DriveFile } from "@/lib/driveApi";
 import {
   describeSignInError,
@@ -14,6 +26,14 @@ import {
   type GoogleAccount,
 } from "@/lib/googleAuth";
 import { makeStyles, useTheme } from "@/theme";
+
+// Pilihan frekuensi auto backup (ditampilkan sebagai Segment).
+const frequencyOptions: SegmentOption<AutoBackupFrequency>[] = [
+  { value: "off", label: "Off" },
+  { value: "daily", label: "Daily" },
+  { value: "weekly", label: "Weekly" },
+  { value: "monthly", label: "Monthly" },
+];
 
 // Halaman "Backup":
 // - 12a: login Google
@@ -32,6 +52,19 @@ export default function Backup() {
   const [busy, setBusy] = useState<"signIn" | "signOut" | "backup" | "restore" | "export" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  // null = setting auto backup belum dimuat dari database.
+  const [frequency, setFrequency] = useState<AutoBackupFrequency | null>(null);
+
+  // Muat pilihan auto backup dari tabel settings (tidak butuh internet / login).
+  useEffect(() => {
+    getAutoBackupSettings(db).then((settings) => setFrequency(settings.frequency));
+  }, [db]);
+
+  // Simpan langsung saat dipilih (tanpa tombol Save), seperti sakelar di Settings Android.
+  async function handleFrequencyChange(value: AutoBackupFrequency) {
+    setFrequency(value);
+    await setAutoBackupFrequency(db, value);
+  }
 
   // Saat halaman dibuka: cek apakah sudah pernah login (tanpa menampilkan layar login),
   // lalu muat daftar backup kalau sudah login.
@@ -152,6 +185,18 @@ export default function Backup() {
           </Text>
           <Text style={styles.detail}>Only the {MAX_BACKUPS} newest backups are kept.</Text>
 
+          <Text style={styles.label}>Auto backup</Text>
+          {frequency !== null && (
+            <View style={styles.segment}>
+              <Segment options={frequencyOptions} value={frequency} onChange={handleFrequencyChange} />
+            </View>
+          )}
+          <Text style={styles.detail}>
+            {frequency === "off"
+              ? "Automatic backup is turned off."
+              : "Checked each time you open the app. Needs an internet connection."}
+          </Text>
+
           <Button
             title={busy === "backup" ? "Backing up..." : "Back up now"}
             onPress={handleBackup}
@@ -230,6 +275,9 @@ const useStyles = makeStyles(({ colors, spacing, fontSize }) => ({
   },
   loader: {
     marginTop: spacing.lg,
+  },
+  segment: {
+    marginTop: spacing.xs,
   },
   row: {
     flexDirection: "row",

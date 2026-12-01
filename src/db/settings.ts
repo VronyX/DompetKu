@@ -12,7 +12,11 @@ export type SettingKey =
   | "next_payday_override"
   // Fee broker saham dalam persen, mis. "0.15" (kalkulator average down, Tahap 10c).
   | "stock_buy_fee_percent"
-  | "stock_sell_fee_percent";
+  | "stock_sell_fee_percent"
+  // Frekuensi backup otomatis: "off" | "daily" | "weekly" | "monthly". Kosong = "weekly".
+  | "auto_backup"
+  // Waktu backup terakhir yang berhasil (ISO, mis. "2026-12-01T03:15:00.000Z").
+  | "last_backup_at";
 
 // Nilai setting, atau null kalau belum pernah diisi.
 export async function getSetting(db: SQLiteDatabase, key: SettingKey): Promise<string | null> {

@@ -241,6 +241,8 @@ Key yang dipakai:
 | `next_payday_override` | `2027-01-25` | Gajian berikutnya diundur sekali (gaji dirapel), tanggal lokal `YYYY-MM-DD`. Berlaku selama tanggalnya > hari ini; setelah itu diabaikan. Dihapus lewat tombol Clear |
 | `stock_buy_fee_percent` | `0.15` | Fee beli saham dalam persen, untuk kalkulator average down (Tahap 10c) |
 | `stock_sell_fee_percent` | `0.25` | Fee jual saham dalam persen, termasuk pajak, untuk kalkulator average down (Tahap 10c) |
+| `auto_backup` | `weekly` | Frekuensi backup otomatis ke Google Drive: `off` / `daily` / `weekly` / `monthly`. Kosong = `weekly`. Dicek setiap aplikasi dibuka (`src/components/AutoBackup.tsx`) |
+| `last_backup_at` | `2026-12-01T03:15:00.000Z` | Waktu backup terakhir yang berhasil (ISO, UTC), manual maupun otomatis. Ikut kembali ke nilai lama setelah restore |
 
 ## Tabel `recurring_bills`
 

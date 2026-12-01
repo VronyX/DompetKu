@@ -43,3 +43,39 @@ export function checkRestorable(version: number, hasWalletsTable: boolean, lates
   if (version > latest) return "This backup was made by a newer version of the app. Update the app first.";
   return null;
 }
+
+// --- Auto backup (setelah Tahap 12) ---
+
+// Seberapa sering backup otomatis. "off" = mati.
+export type AutoBackupFrequency = "off" | "daily" | "weekly" | "monthly";
+
+// Dipakai kalau setting belum pernah diisi.
+export const DEFAULT_AUTO_BACKUP: AutoBackupFrequency = "weekly";
+
+// Jarak minimal antar backup otomatis, dalam hari. "monthly" = 30 hari (cukup dekat, tidak perlu
+// menghitung panjang bulan yang berbeda-beda).
+const FREQUENCY_DAYS: Record<Exclude<AutoBackupFrequency, "off">, number> = {
+  daily: 1,
+  weekly: 7,
+  monthly: 30,
+};
+
+// Ubah teks dari tabel settings jadi frekuensi. Nilai kosong / tidak dikenal -> default.
+export function parseAutoBackupFrequency(value: string | null): AutoBackupFrequency {
+  return value === "off" || value === "daily" || value === "weekly" || value === "monthly"
+    ? value
+    : DEFAULT_AUTO_BACKUP;
+}
+
+// Sudah waktunya backup otomatis? `lastBackupAt` = null kalau belum pernah backup.
+// Pure function -> `now` dikirim dari luar supaya mudah dites.
+export function isBackupDue(
+  frequency: AutoBackupFrequency,
+  lastBackupAt: Date | null,
+  now: Date,
+): boolean {
+  if (frequency === "off") return false;
+  if (lastBackupAt === null) return true;
+  const dayMs = 24 * 60 * 60 * 1000;
+  return now.getTime() - lastBackupAt.getTime() >= FREQUENCY_DAYS[frequency] * dayMs;
+}
