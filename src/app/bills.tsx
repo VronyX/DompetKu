@@ -115,7 +115,7 @@ export default function Bills() {
                   // Dompet yang di-exclude -> pembayaran juga tidak masuk laporan (migrasi 13).
                   excludeFromReport: wallet.excludeFromTotal,
                 },
-                { recurringBillId: bill.id, billPeriod: occurrence.period },
+                { billLink: { recurringBillId: bill.id, billPeriod: occurrence.period } },
               );
             } catch (error) {
               console.error(error);

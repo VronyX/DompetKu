@@ -3,6 +3,7 @@ import { Alert, Text, View } from "react-native";
 
 import { Button } from "@/components/ui";
 import { WalletForm } from "@/components/WalletForm";
+import { useTransactions } from "@/context/TransactionsContext";
 import { useWallets } from "@/context/WalletsContext";
 import { outstandingBill } from "@/lib/creditCard";
 import { formatRupiah } from "@/lib/formatRupiah";
@@ -16,7 +17,8 @@ export default function EditWallet() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const walletId = Number(id);
 
-  const { wallets, updateWallet, archiveWallet } = useWallets();
+  const { wallets, archiveWallet } = useWallets();
+  const { updateWalletWithAdjustment } = useTransactions();
   const wallet = wallets.find((w) => w.id === walletId && !w.isArchived);
 
   if (!wallet) {
@@ -78,7 +80,7 @@ export default function EditWallet() {
       }}
       editingId={walletId}
       currentBalance={wallet.balance}
-      onSubmit={(input) => updateWallet(walletId, input)}
+      onSubmit={(input, adjustment) => updateWalletWithAdjustment(walletId, input, adjustment)}
       footer={
         <>
           {isCreditCard && (

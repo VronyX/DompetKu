@@ -8,6 +8,8 @@ import { useRecurringBills } from "@/context/RecurringBillsContext";
 import { useWallets } from "@/context/WalletsContext";
 import * as debtsDb from "@/db/debts";
 import type { DebtInput } from "@/db/debts";
+import * as walletsDb from "@/db/wallets";
+import type { WalletInput } from "@/db/wallets";
 import * as transactionsDb from "@/db/transactions";
 import type { BillLink, TransactionInput } from "@/db/transactions";
 import {
@@ -18,6 +20,7 @@ import {
   repaymentType,
   splitPayment,
 } from "@/lib/debts";
+import { toDbDateTime } from "@/lib/dates";
 import type { Debt } from "@/types/debt";
 import type { Transaction } from "@/types/transaction";
 
@@ -44,12 +47,20 @@ export type SplitBillInput = {
   people: { name: string; amount: number }[];
 };
 
+// Tambahan opsional saat MENCATAT transaksi lewat addTransaction.
+// - billLink: hanya saat membayar tagihan rutin (Tahap 8)
+// - fee:      biaya transfer (migrasi 15); hanya dipakai kalau jenisnya transfer
+export type AddTransactionExtras = {
+  billLink?: BillLink;
+  fee?: number | null;
+};
+
 type TransactionsContextValue = {
   transactions: Transaction[];
   isLoading: boolean;
-  // billLink diisi hanya saat membayar tagihan rutin (Tahap 8).
-  addTransaction: (input: TransactionInput, billLink?: BillLink) => Promise<void>;
-  updateTransaction: (id: number, input: TransactionInput) => Promise<void>;
+  addTransaction: (input: TransactionInput, extras?: AddTransactionExtras) => Promise<void>;
+  // fee: biaya transfer yang BARU (null = tanpa fee). Fee lama ikut diubah / dihapus.
+  updateTransaction: (id: number, input: TransactionInput, fee: number | null) => Promise<void>;
   archiveTransaction: (id: number) => Promise<void>;
   // Tahap 9: hutang & piutang
   addDebt: (debt: DebtInput, move: DebtMoveInput) => Promise<void>;
@@ -57,6 +68,9 @@ type TransactionsContextValue = {
   addDebtPayment: (debt: Debt, move: DebtMoveInput, overpay?: OverpayChoice) => Promise<void>;
   addSplitBill: (split: SplitBillInput) => Promise<void>;
   archiveDebt: (id: number) => Promise<void>;
+  // Ubah dompet + (kalau adjustment != 0) catat selisih saldo sebagai transaksi "Other".
+  // adjustment = perubahan saldo: + -> pemasukan, - -> pengeluaran.
+  updateWalletWithAdjustment: (id: number, input: WalletInput, adjustment: number) => Promise<void>;
 };
 
 const TransactionsContext = createContext<TransactionsContextValue | null>(null);
@@ -106,18 +120,66 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
     setTransactions(freshTransactions);
   }
 
-  async function addTransaction(input: TransactionInput, billLink?: BillLink) {
-    await transactionsDb.insertTransaction(db, input, { billLink });
+  // --- Fee transfer (migrasi 15) ---
+  // Fee = baris expense TERPISAH dari dompet asal, kategori "Fees", fee_for_id = id transfer.
+  // Isinya selalu diturunkan dari transfernya (dompet, tanggal, exclude), jadi saat transfer
+  // diubah, fee cukup "disamakan" lagi lewat fungsi ini. Dipanggil di dalam withTransactionAsync.
+  function feeInput(transfer: TransactionInput, fee: number): TransactionInput {
+    const feesCategory = categories.find(
+      (category) => category.type === "expense" && category.name === "Fees" && !category.isArchived,
+    );
+    return {
+      walletId: transfer.walletId,
+      toWalletId: null,
+      type: "expense",
+      amount: fee,
+      note: transfer.note ? `Transfer fee (${transfer.note})` : "Transfer fee",
+      categoryId: feesCategory?.id ?? null,
+      occurredAt: transfer.occurredAt,
+      excludeFromReport: isWalletExcluded(transfer.walletId),
+    };
+  }
+
+  // Samakan baris fee dengan keadaan transfer sekarang. Tiga kemungkinan:
+  //   ada fee baru + belum ada baris  -> INSERT
+  //   ada fee baru + sudah ada baris  -> UPDATE
+  //   tidak ada fee (atau bukan transfer lagi) + sudah ada baris -> arsipkan
+  async function syncTransferFee(transferId: number, input: TransactionInput, fee: number | null) {
+    const hasFee = input.type === "transfer" && fee !== null && fee > 0;
+    const existingFeeId = await transactionsDb.findFeeId(db, transferId);
+    if (hasFee && existingFeeId === null) {
+      await transactionsDb.insertTransaction(db, feeInput(input, fee), { feeForId: transferId });
+    } else if (hasFee && existingFeeId !== null) {
+      await transactionsDb.updateTransaction(db, existingFeeId, feeInput(input, fee));
+    } else if (existingFeeId !== null) {
+      await transactionsDb.archiveTransaction(db, existingFeeId);
+    }
+  }
+
+  // Transfer + fee = dua baris -> satu transaksi database (tidak mungkin tersimpan setengah).
+  async function addTransaction(input: TransactionInput, extras: AddTransactionExtras = {}) {
+    await db.withTransactionAsync(async () => {
+      const id = await transactionsDb.insertTransaction(db, input, { billLink: extras.billLink });
+      await syncTransferFee(id, input, extras.fee ?? null);
+    });
     await reloadAll();
   }
 
-  async function updateTransaction(id: number, input: TransactionInput) {
-    await transactionsDb.updateTransaction(db, id, input);
+  async function updateTransaction(id: number, input: TransactionInput, fee: number | null) {
+    await db.withTransactionAsync(async () => {
+      await transactionsDb.updateTransaction(db, id, input);
+      await syncTransferFee(id, input, fee);
+    });
     await reloadAll();
   }
 
+  // Menghapus transfer = fee-nya ikut dihapus (fee tanpa transfer tidak masuk akal).
   async function archiveTransaction(id: number) {
-    await transactionsDb.archiveTransaction(db, id);
+    await db.withTransactionAsync(async () => {
+      await transactionsDb.archiveTransaction(db, id);
+      const feeId = await transactionsDb.findFeeId(db, id);
+      if (feeId !== null) await transactionsDb.archiveTransaction(db, feeId);
+    });
     await reloadAll();
   }
 
@@ -270,6 +332,34 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
     await reloadAll();
   }
 
+  // Penyesuaian saldo dari form Ubah Dompet. Saldo awal TIDAK diubah; selisihnya dicatat
+  // sebagai transaksi biasa, supaya riwayat menjelaskan kenapa saldo berubah.
+  // Contoh: saldo 600rb diubah jadi 800rb -> pemasukan "Other" 200rb.
+  //         saldo 600rb diubah jadi 500rb -> pengeluaran "Other" 100rb.
+  // Update dompet + insert transaksi = satu transaksi database (tidak tersimpan setengah).
+  async function updateWalletWithAdjustment(id: number, input: WalletInput, adjustment: number) {
+    await db.withTransactionAsync(async () => {
+      await walletsDb.updateWallet(db, id, input);
+      if (adjustment === 0) return;
+      const type = adjustment > 0 ? "income" : "expense";
+      const otherCategory = categories.find(
+        (category) => category.type === type && category.name === "Other" && !category.isArchived,
+      );
+      await transactionsDb.insertTransaction(db, {
+        walletId: id,
+        toWalletId: null,
+        type,
+        amount: Math.abs(adjustment),
+        note: "Balance adjustment",
+        categoryId: otherCategory?.id ?? null,
+        occurredAt: toDbDateTime(new Date()),
+        // Pakai setting exclude yang BARU dari form (mungkin baru saja diubah).
+        excludeFromReport: input.excludeFromTotal,
+      });
+    });
+    await reloadAll();
+  }
+
   async function archiveDebt(id: number) {
     // Dua UPDATE (hutang + transaksinya) -> satu transaksi database.
     await db.withTransactionAsync(() => debtsDb.archiveDebt(db, id));
@@ -288,6 +378,7 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
         addDebtPayment,
         addSplitBill,
         archiveDebt,
+        updateWalletWithAdjustment,
       }}
     >
       {children}

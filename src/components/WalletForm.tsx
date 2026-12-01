@@ -54,11 +54,15 @@ type WalletFormProps = {
   initialValue?: WalletInput;
   // Saat mengubah, dompet ini sendiri tidak dihitung sebagai "nama kembar".
   editingId?: number;
-  // Saat mengubah: saldo SEKARANG (initial_balance + semua transaksi). Dipakai kartu kredit,
-  // supaya field "Tagihan saat ini" benar-benar berarti tagihan sekarang, bukan saldo awal.
+  // Saat mengubah: saldo SEKARANG (initial_balance + semua transaksi). Supaya field jumlah
+  // berarti kondisi sekarang ("Saldo saat ini" / "Tagihan saat ini"), bukan saldo awal.
+  // Kalau field berisi saldo awal, mengetik saldo sekarang di sana membuat transaksi
+  // terhitung dua kali (mis. awal 1,5jt, keluar 900rb, diisi 500rb -> saldo jadi -400rb).
   currentBalance?: number;
   // Halaman yang memakai form ini menentukan apa yang terjadi saat disimpan (insert atau update).
-  onSubmit: (input: WalletInput) => Promise<void>;
+  // balanceAdjustment: perubahan saldo yang harus dicatat sebagai transaksi "Other"
+  // (+ pemasukan, - pengeluaran, 0 = tidak ada). Selalu 0 untuk dompet baru.
+  onSubmit: (input: WalletInput, balanceAdjustment: number) => Promise<void>;
   // Konten tambahan di bawah tombol (dipakai halaman Ubah untuk tombol "Arsipkan").
   footer?: React.ReactNode;
 };
@@ -81,13 +85,13 @@ export function WalletForm({
       : 0;
   const wasCreditCard = initialValue?.type === "credit_card";
 
-  // Nilai awal field jumlah:
+  // Nilai awal field jumlah (saat mengubah):
   // - kartu kredit: TAGIHAN SEKARANG (saldo sekarang dibalik tandanya; kelebihan bayar -> 0)
-  // - jenis lain: saldo awal, seperti sebelumnya
+  // - jenis lain: SALDO SEKARANG (kalau minus -> 0, field tidak menerima angka negatif)
   function initialAmount(): number | null {
     if (!initialValue) return null;
-    if (wasCreditCard) return Math.max(0, -(initialValue.initialBalance + transactionsTotal));
-    return initialValue.initialBalance;
+    const current = initialValue.initialBalance + transactionsTotal;
+    return wasCreditCard ? Math.max(0, -current) : Math.max(0, current);
   }
   const startAmount = initialAmount();
 
@@ -152,20 +156,31 @@ export function WalletForm({
 
     const value = amount ?? 0; // kosong dianggap 0
 
-    // Hitung initial_balance yang akan disimpan.
+    // Hitung initial_balance yang akan disimpan, dan selisih saldo yang dicatat sebagai transaksi.
     let initialBalance: number;
-    if (initialValue && type === initialValue.type && value === startAmount) {
-      // Jumlah & jenis tidak diubah -> saldo awal dibiarkan apa adanya.
+    let balanceAdjustment = 0;
+    if (initialValue && type === initialValue.type) {
+      // Jenis tidak diubah -> saldo awal SELALU dibiarkan apa adanya.
       // (Penting untuk kartu yang kelebihan bayar: field tampil 0, tapi saldonya +.)
       initialBalance = initialValue.initialBalance;
+      if (value !== startAmount) {
+        // Jumlah diubah -> selisihnya jadi transaksi "Other" (lihat updateWalletWithAdjustment).
+        // Kartu kredit: yang diketik = tagihan, jadi saldo tujuan = -value.
+        const currentBalance = initialValue.initialBalance + transactionsTotal;
+        const targetBalance = isCreditCard ? -value : value;
+        balanceAdjustment = targetBalance - currentBalance;
+      }
     } else if (isCreditCard) {
+      // Dompet baru, atau jenisnya diganti (arti angkanya berubah) -> atur lewat saldo awal.
       // Yang diketik = tagihan SEKARANG. Saldo sekarang harus = -value, jadi
       // saldo awal = -value - efek transaksi (dihitung mundur).
       // Contoh: tagihan diisi 300rb, efek transaksi +1,3jt -> saldo awal -1,6jt
       //         -> -1,6jt + 1,5jt - 200rb = -300rb ✔
       initialBalance = -value - transactionsTotal;
     } else {
-      initialBalance = value;
+      // Yang diketik = saldo SEKARANG (dompet baru: transactionsTotal = 0, jadi = saldo awal).
+      // Contoh: diisi 500rb, efek transaksi -900rb -> saldo awal 1,4jt -> 1,4jt - 900rb = 500rb ✔
+      initialBalance = value - transactionsTotal;
     }
 
     setIsSaving(true);
@@ -180,7 +195,7 @@ export function WalletForm({
         statementDay: isCreditCard ? parseDay(statementDay) : null,
         dueDay: isCreditCard ? parseDay(dueDay) : null,
         excludeFromTotal,
-      });
+      }, balanceAdjustment);
       router.back();
     } catch (error) {
       // Mis. database menolak karena nama kembar (unique index) atau error lain.
@@ -226,13 +241,15 @@ export function WalletForm({
 
       {/* --- Saldo awal / tagihan --- */}
       <AmountField
-        label={isCreditCard ? "Current bill" : "Starting balance"}
+        label={isCreditCard ? "Current bill" : initialValue ? "Current balance" : "Starting balance"}
         hint={
           isCreditCard
             ? initialValue
-              ? "Current bill (transactions included). Change it if it doesn't match your bank."
+              ? "Current bill (transactions included). If you change it, the difference is recorded as an \"Other\" transaction."
               : "Enter the unpaid bill amount. It's recorded as a negative balance."
-            : "Optional (counts as Rp0)."
+            : initialValue
+              ? "Current balance (transactions included). If you change it, the difference is recorded as an \"Other\" transaction."
+              : "Optional (counts as Rp0)."
         }
         // Yang ditampilkan: angka bertitik. Yang disimpan di state: integer.
         value={amount}

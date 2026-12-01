@@ -47,5 +47,10 @@ export default function AddTransaction() {
     note: params.note || undefined,
   };
 
-  return <TransactionForm prefill={prefill} onSubmit={addTransaction} />;
+  return (
+    <TransactionForm
+      prefill={prefill}
+      onSubmit={(input, fee) => addTransaction(input, { fee })}
+    />
+  );
 }
