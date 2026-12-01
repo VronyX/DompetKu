@@ -8,6 +8,8 @@ import { useRecurringBills } from "@/context/RecurringBillsContext";
 import { useWallets } from "@/context/WalletsContext";
 import * as debtsDb from "@/db/debts";
 import type { DebtInput } from "@/db/debts";
+import * as walletsDb from "@/db/wallets";
+import type { WalletInput } from "@/db/wallets";
 import * as transactionsDb from "@/db/transactions";
 import type { BillLink, TransactionInput } from "@/db/transactions";
 import {
@@ -18,6 +20,7 @@ import {
   repaymentType,
   splitPayment,
 } from "@/lib/debts";
+import { toDbDateTime } from "@/lib/dates";
 import type { Debt } from "@/types/debt";
 import type { Transaction } from "@/types/transaction";
 
@@ -65,6 +68,9 @@ type TransactionsContextValue = {
   addDebtPayment: (debt: Debt, move: DebtMoveInput, overpay?: OverpayChoice) => Promise<void>;
   addSplitBill: (split: SplitBillInput) => Promise<void>;
   archiveDebt: (id: number) => Promise<void>;
+  // Ubah dompet + (kalau adjustment != 0) catat selisih saldo sebagai transaksi "Other".
+  // adjustment = perubahan saldo: + -> pemasukan, - -> pengeluaran.
+  updateWalletWithAdjustment: (id: number, input: WalletInput, adjustment: number) => Promise<void>;
 };
 
 const TransactionsContext = createContext<TransactionsContextValue | null>(null);
@@ -326,6 +332,34 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
     await reloadAll();
   }
 
+  // Penyesuaian saldo dari form Ubah Dompet. Saldo awal TIDAK diubah; selisihnya dicatat
+  // sebagai transaksi biasa, supaya riwayat menjelaskan kenapa saldo berubah.
+  // Contoh: saldo 600rb diubah jadi 800rb -> pemasukan "Other" 200rb.
+  //         saldo 600rb diubah jadi 500rb -> pengeluaran "Other" 100rb.
+  // Update dompet + insert transaksi = satu transaksi database (tidak tersimpan setengah).
+  async function updateWalletWithAdjustment(id: number, input: WalletInput, adjustment: number) {
+    await db.withTransactionAsync(async () => {
+      await walletsDb.updateWallet(db, id, input);
+      if (adjustment === 0) return;
+      const type = adjustment > 0 ? "income" : "expense";
+      const otherCategory = categories.find(
+        (category) => category.type === type && category.name === "Other" && !category.isArchived,
+      );
+      await transactionsDb.insertTransaction(db, {
+        walletId: id,
+        toWalletId: null,
+        type,
+        amount: Math.abs(adjustment),
+        note: "Balance adjustment",
+        categoryId: otherCategory?.id ?? null,
+        occurredAt: toDbDateTime(new Date()),
+        // Pakai setting exclude yang BARU dari form (mungkin baru saja diubah).
+        excludeFromReport: input.excludeFromTotal,
+      });
+    });
+    await reloadAll();
+  }
+
   async function archiveDebt(id: number) {
     // Dua UPDATE (hutang + transaksinya) -> satu transaksi database.
     await db.withTransactionAsync(() => debtsDb.archiveDebt(db, id));
@@ -344,6 +378,7 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
         addDebtPayment,
         addSplitBill,
         archiveDebt,
+        updateWalletWithAdjustment,
       }}
     >
       {children}
