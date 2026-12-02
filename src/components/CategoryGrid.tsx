@@ -30,6 +30,9 @@ export function CategoryGrid({ categories, value, onChange }: CategoryGridProps)
               pressed && styles.pressed,
             ]}
             onPress={() => onChange(selected ? null : category.id)}
+            accessibilityRole="button"
+            accessibilityState={{ selected }}
+            accessibilityLabel={category.name}
           >
             <CategoryIcon icon={category.icon} color={category.color} size="lg" />
             {/* adjustsFontSizeToFit: nama panjang ("Entertainment") mengecil sendiri
@@ -63,12 +66,10 @@ const useStyles = makeStyles(({ colors, spacing, radius }) => ({
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.xs,
     borderRadius: radius.md,
-    borderWidth: 2,
-    borderColor: "transparent",
   },
+  // UI2-2: kotak terpilih = latar hijau transparan (tanpa garis tebal), lebih kalem.
   tileSelected: {
-    borderColor: colors.primary,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.primaryTint,
   },
   pressed: {
     opacity: 0.6,
@@ -79,6 +80,6 @@ const useStyles = makeStyles(({ colors, spacing, radius }) => ({
   },
   labelSelected: {
     fontWeight: "700",
-    color: colors.text,
+    color: colors.primary,
   },
 }));

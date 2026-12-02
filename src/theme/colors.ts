@@ -11,6 +11,7 @@ export type ThemeColors = {
   background: string; // latar halaman
   surface: string; // latar kartu, input
   surfaceMuted: string; // latar abu-abu lembut (segment, jalur progress bar)
+  surfaceRaised: string; // permukaan "di atas" kartu (input di dalam kartu, menu FAB)
   border: string; // garis kartu & pemisah
   borderStrong: string; // garis input & chip
   divider: string; // garis pemisah halus di dalam kartu
@@ -26,6 +27,7 @@ export type ThemeColors = {
   primary: string;
   primarySoft: string; // teks lembut di atas latar primary
   onPrimary: string; // teks/ikon di atas latar primary
+  primaryTint: string; // latar transparan bernuansa primary (chip terpilih, highlight)
 
   // --- Status ---
   danger: string;
@@ -53,101 +55,121 @@ export type ThemeColors = {
   category: Record<CategoryColor, string>;
 };
 
+// UI2-1: tema baru "gelap minimalis". Kartu dibedakan dari TINGKAT TERANG latarnya, bukan
+// dari garis border. Satu warna aksen: hijau sage (identik dengan uang, kalem di mata).
+// Semua warna sengaja dibuat TIDAK terlalu jenuh (desaturated) supaya tidak "ngejreng".
 export const lightColors: ThemeColors = {
-  background: "#F3F4F6",
+  background: "#F4F5F6",
   surface: "#FFFFFF",
-  surfaceMuted: "#E5E7EB",
-  border: "#E5E7EB",
-  borderStrong: "#D1D5DB",
-  divider: "#F3F4F6",
-  overlay: "rgba(17, 24, 39, 0.45)",
+  surfaceMuted: "#EBEDEF",
+  surfaceRaised: "#F4F5F6",
+  border: "#E4E6E9",
+  borderStrong: "#D0D4D9",
+  divider: "#EFF0F2",
+  overlay: "rgba(16, 18, 21, 0.45)",
 
-  text: "#111827",
-  textSecondary: "#374151",
-  textMuted: "#6B7280",
-  textSubtle: "#9CA3AF",
+  text: "#16181C",
+  textSecondary: "#3D424A",
+  textMuted: "#666C76",
+  textSubtle: "#9A9FA8",
 
-  primary: "#208AEF",
-  primarySoft: "#DBEAFE",
+  // Hijau sage tua: di latar putih tetap terbaca sebagai teks (kontras > 4.5:1).
+  primary: "#2F7D5E",
+  primarySoft: "#D3E8DE",
   onPrimary: "#FFFFFF",
+  primaryTint: "rgba(47, 125, 94, 0.10)",
 
-  danger: "#DC2626",
-  success: "#059669",
-  successSoft: "#ECFDF5",
-  successBorder: "#A7F3D0",
-  successStrong: "#065F46",
-  warning: "#D97706",
+  danger: "#C25450",
+  success: "#2F7D5E",
+  successSoft: "#EDF5F1",
+  successBorder: "#C4DED2",
+  successStrong: "#1F5641",
+  warning: "#A67A28",
 
-  expense: "#DC2626",
-  income: "#16A34A",
-  transfer: "#208AEF",
+  expense: "#C25450",
+  income: "#2F7D5E",
+  transfer: "#3F6FA8",
 
-  chart: ["#257DE0", "#F47230", "#00B894", "#F2A600", "#EE7FAC"],
-  chartOther: "#9CA3AF",
+  chart: ["#4F7FBF", "#C9774A", "#3E9A88", "#B8902E", "#C26A8E"],
+  chartOther: "#9A9FA8",
 
   category: {
-    blue: "#257DE0",
-    orange: "#F47230",
-    teal: "#00B894",
-    yellow: "#F2A600",
-    pink: "#EE7FAC",
-    purple: "#8B5CF6",
-    red: "#E5484D",
-    green: "#16A34A",
-    gray: "#9CA3AF",
-    indigo: "#6366F1",
-    cyan: "#0891B2",
-    lime: "#65A30D",
-    brown: "#A0663A",
+    blue: "#4F7FBF",
+    orange: "#C9774A",
+    teal: "#3E9A88",
+    yellow: "#B8902E",
+    pink: "#C26A8E",
+    purple: "#8370C2",
+    red: "#C25450",
+    green: "#4E9A55",
+    gray: "#8A909B",
+    indigo: "#6A72C2",
+    cyan: "#3D8FA6",
+    lime: "#7A9A3A",
+    brown: "#9A6E4A",
   },
 };
 
 // Versi gelap. Dipakai otomatis saat HP dalam mode gelap (lihat useTheme, UI-5).
+// Latar hampir hitam (bukan hitam pekat #000), teks putih agak redup (bukan #FFF):
+// kontrasnya tetap cukup, tapi mata tidak cepat lelah.
 export const darkColors: ThemeColors = {
-  background: "#0B0F17",
-  surface: "#161B26",
-  surfaceMuted: "#232A38",
-  border: "#232A38",
-  borderStrong: "#323B4C",
-  divider: "#1E2430",
-  overlay: "rgba(0, 0, 0, 0.6)",
+  background: "#0F1012",
+  surface: "#17181B",
+  surfaceMuted: "#212328",
+  surfaceRaised: "#1E2024",
+  border: "#222429",
+  borderStrong: "#2E3137",
+  divider: "#1D1F23",
+  overlay: "rgba(0, 0, 0, 0.65)",
 
-  text: "#F3F4F6",
-  textSecondary: "#D1D5DB",
-  textMuted: "#9CA3AF",
-  textSubtle: "#6B7280",
+  text: "#E4E5E8",
+  textSecondary: "#B6BAC2",
+  textMuted: "#8D929C",
+  textSubtle: "#62666F",
 
-  primary: "#3B9BF5",
-  primarySoft: "#BFDBFE",
-  onPrimary: "#FFFFFF",
+  // Sage kalem. Teks di atas tombol sage dibuat gelap (putih kurang kontras di warna terang).
+  primary: "#7DB89C",
+  primarySoft: "#1C3329",
+  onPrimary: "#0E1A15",
+  primaryTint: "rgba(125, 184, 156, 0.12)",
 
-  danger: "#F87171",
-  success: "#34D399",
-  successSoft: "#0F2A22",
-  successBorder: "#1F5140",
-  successStrong: "#A7F3D0",
-  warning: "#FBBF24",
+  danger: "#D98080",
+  success: "#7DB89C",
+  successSoft: "#16211C",
+  successBorder: "#27392F",
+  successStrong: "#B7D9C8",
+  warning: "#CFAE6E",
 
-  expense: "#F87171",
-  income: "#4ADE80",
-  transfer: "#3B9BF5",
+  expense: "#D98080",
+  income: "#7DB89C",
+  transfer: "#86A6CF",
 
-  chart: ["#338CED", "#E76624", "#00A888", "#D28E05", "#E24D8B"],
-  chartOther: "#6B7280",
+  chart: ["#7F9FCB", "#C98F6B", "#68AE9F", "#C4A96A", "#C48BA4"],
+  chartOther: "#62666F",
 
   category: {
-    blue: "#338CED",
-    orange: "#E76624",
-    teal: "#00A888",
-    yellow: "#D28E05",
-    pink: "#E24D8B",
-    purple: "#A78BFA",
-    red: "#F87171",
-    green: "#4ADE80",
-    gray: "#6B7280",
-    indigo: "#818CF8",
-    cyan: "#22B8CF",
-    lime: "#7CB518",
-    brown: "#B9814F",
+    blue: "#7F9FCB",
+    orange: "#C98F6B",
+    teal: "#68AE9F",
+    yellow: "#C4A96A",
+    pink: "#C48BA4",
+    purple: "#9E93C9",
+    red: "#D98080",
+    green: "#83B583",
+    gray: "#80858F",
+    indigo: "#8D93C9",
+    cyan: "#6EA9B9",
+    lime: "#A0B86E",
+    brown: "#AD8B6C",
   },
 };
+
+// Membuat warna hex jadi transparan, mis. withAlpha("#FF8A4C", 0.16) -> "#FF8A4C29".
+// Dipakai untuk latar lembut ikon kategori (ikon berwarna di atas lingkaran tipis warnanya).
+export function withAlpha(hex: string, alpha: number): string {
+  const value = Math.round(Math.min(1, Math.max(0, alpha)) * 255)
+    .toString(16)
+    .padStart(2, "0");
+  return `${hex.slice(0, 7)}${value}`;
+}

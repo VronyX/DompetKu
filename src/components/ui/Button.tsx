@@ -1,11 +1,12 @@
 import { Pressable, Text, type StyleProp, type ViewStyle } from "react-native";
 
-import { makeStyles } from "@/theme";
+import { makeStyles, useTheme, withAlpha } from "@/theme";
 
-// primary  = tombol biru penuh (Save)
+// primary   = tombol hijau penuh (Save). Hanya SATU per layar, supaya jelas mana aksi utama.
 // secondary = teks abu-abu tanpa kotak (Cancel)
-// outline  = garis biru (aksi kedua, mis. "Bayar tagihan")
-// danger   = garis merah (Hapus / Arsipkan)
+// outline   = latar hijau transparan (aksi kedua, mis. "Pay bill"). Namanya tetap "outline"
+//             supaya halaman lama tidak perlu diubah, tapi bentuknya sekarang "tonal".
+// danger    = latar merah transparan (Delete / Archive)
 type ButtonVariant = "primary" | "secondary" | "outline" | "danger";
 
 type ButtonProps = {
@@ -20,16 +21,22 @@ type ButtonProps = {
 
 export function Button({ title, onPress, variant = "primary", disabled, style }: ButtonProps) {
   const styles = useStyles();
+  const { colors } = useTheme();
+
   return (
     <Pressable
+      android_ripple={{ color: variant === "primary" ? withAlpha(colors.onPrimary, 0.15) : colors.primaryTint }}
       style={({ pressed }) => [
         styles.base,
         styles[variant],
         style,
-        (pressed || disabled) && styles.pressed,
+        pressed && styles.pressed,
+        disabled && styles.disabled,
       ]}
       onPress={onPress}
       disabled={disabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
     >
       {/* styles[`${variant}Text`] = pilih style teks sesuai varian, mis. "dangerText". */}
       <Text style={styles[`${variant}Text`]}>{title}</Text>
@@ -37,27 +44,24 @@ export function Button({ title, onPress, variant = "primary", disabled, style }:
   );
 }
 
-const useStyles = makeStyles(({ colors, radius, fontSize }) => ({
+const useStyles = makeStyles(({ colors, radius, fontSize, touch, spacing }) => ({
   base: {
-    paddingVertical: 14,
+    minHeight: touch, // minimal 48: mudah kena jempol
+    paddingHorizontal: spacing.lg,
     borderRadius: radius.md,
     alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden", // ripple tidak keluar dari sudut bulat
   },
   primary: {
     backgroundColor: colors.primary,
   },
-  secondary: {
-    paddingVertical: 12,
-  },
+  secondary: {},
   outline: {
-    paddingVertical: 12,
-    borderWidth: 1,
-    borderColor: colors.primary,
+    backgroundColor: colors.primaryTint,
   },
   danger: {
-    paddingVertical: 12,
-    borderWidth: 1,
-    borderColor: colors.danger,
+    backgroundColor: withAlpha(colors.danger, 0.12),
   },
   primaryText: {
     fontSize: fontSize.lg,
@@ -79,6 +83,9 @@ const useStyles = makeStyles(({ colors, radius, fontSize }) => ({
     color: colors.danger,
   },
   pressed: {
-    opacity: 0.7,
+    opacity: 0.85,
+  },
+  disabled: {
+    opacity: 0.45,
   },
 }));

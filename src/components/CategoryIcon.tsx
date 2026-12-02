@@ -2,7 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import type { ComponentProps } from "react";
 import { View } from "react-native";
 
-import { useTheme } from "@/theme";
+import { useTheme, withAlpha } from "@/theme";
 import type { CategoryColor } from "@/types/category";
 
 // Tipe nama ikon yang valid, diambil dari props komponen Ionicons itu sendiri.
@@ -29,10 +29,10 @@ type IconCircleProps = {
   size?: IconSize;
 };
 
-// Lingkaran berwarna dengan ikon putih di tengahnya. Versi umum: dipakai untuk kategori
+// UI2-1: lingkaran berwarna TIPIS (transparan) dengan ikon berwarna penuh di tengahnya.
+// Lebih kalem daripada lingkaran warna penuh + ikon putih, tapi warnanya tetap mudah dikenali. Versi umum: dipakai untuk kategori
 // (lewat CategoryIcon di bawah) dan untuk transfer/hutang di daftar transaksi.
 export function IconCircle({ icon, color, size = "md" }: IconCircleProps) {
-  const { colors } = useTheme();
   const { box, icon: iconSize } = sizes[size];
   return (
     <View
@@ -40,12 +40,12 @@ export function IconCircle({ icon, color, size = "md" }: IconCircleProps) {
         width: box,
         height: box,
         borderRadius: box / 2,
-        backgroundColor: color,
+        backgroundColor: withAlpha(color, 0.16),
         alignItems: "center",
         justifyContent: "center",
       }}
     >
-      <Ionicons name={toIconName(icon)} size={iconSize} color={colors.onPrimary} />
+      <Ionicons name={toIconName(icon)} size={iconSize} color={color} />
     </View>
   );
 }
