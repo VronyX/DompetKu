@@ -1,16 +1,18 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
-import { Pressable, Text } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { useCategories } from "@/context/CategoriesContext";
 import { useRecurringBills } from "@/context/RecurringBillsContext";
 import { formatRupiah } from "@/lib/formatRupiah";
 import { shouldPromptSalary } from "@/lib/salary";
-import { makeStyles } from "@/theme";
+import { makeStyles, useTheme } from "@/theme";
 
 // Kartu "Gaji masuk?" di beranda. Muncul di awal siklus gajian selama gaji belum dicatat
 // (aturannya di shouldPromptSalary). Ditekan -> form pemasukan yang sudah terisi.
 export function SalaryCard() {
   const styles = useStyles();
+  const { colors } = useTheme();
   const { payday, salary, lastSalaryAt, paydayOverride } = useRecurringBills();
   const { categories } = useCategories();
 
@@ -34,40 +36,62 @@ export function SalaryCard() {
   }
 
   return (
+    // UI2-4: ikon (bukan emoji) di kiri, teks di kanan; latar hijau lembut tanpa garis.
     <Pressable
+      android_ripple={{ color: colors.primaryTint }}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
       onPress={openIncomeForm}
+      accessibilityRole="button"
     >
-      <Text style={styles.title}>💰 Payday?</Text>
-      <Text style={styles.info}>
-        {salary !== null
-          ? `Tap to record your ${formatRupiah(salary)} salary.`
-          : "Tap to record your salary. Set your salary on the Payday & Bills page to fill in the amount automatically."}
-      </Text>
+      <View style={styles.icon}>
+        <Ionicons name="cash-outline" size={20} color={colors.success} />
+      </View>
+      <View style={styles.text}>
+        <Text style={styles.title}>Payday?</Text>
+        <Text style={styles.info}>
+          {salary !== null
+            ? `Tap to record your ${formatRupiah(salary)} salary.`
+            : "Tap to record your salary. Set your salary on the Payday & Bills page to fill in the amount automatically."}
+        </Text>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={colors.successStrong} />
     </Pressable>
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors, spacing, radius, fontSize }) => ({
   card: {
-    gap: 4,
-    marginBottom: 16,
-    padding: 16,
-    borderRadius: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    marginBottom: spacing.md,
+    padding: spacing.lg,
+    borderRadius: radius.md,
     backgroundColor: colors.successSoft,
-    borderWidth: 1,
-    borderColor: colors.successBorder,
+    overflow: "hidden",
   },
   pressed: {
-    opacity: 0.7,
+    opacity: 0.9,
+  },
+  icon: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.pill,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.primaryTint,
+  },
+  text: {
+    flex: 1,
+    gap: 2,
   },
   title: {
-    fontSize: 15,
+    fontSize: fontSize.md,
     fontWeight: "700",
     color: colors.successStrong,
   },
   info: {
-    fontSize: 14,
+    fontSize: fontSize.xs,
     color: colors.successStrong,
   },
 }));

@@ -243,6 +243,7 @@ Key yang dipakai:
 | `stock_sell_fee_percent` | `0.25` | Fee jual saham dalam persen, termasuk pajak, untuk kalkulator average down (Tahap 10c) |
 | `auto_backup` | `weekly` | Frekuensi backup otomatis ke Google Drive: `off` / `daily` / `weekly` / `monthly`. Kosong = `weekly`. Dicek setiap aplikasi dibuka (`src/components/AutoBackup.tsx`) |
 | `last_backup_at` | `2026-12-01T03:15:00.000Z` | Waktu backup terakhir yang berhasil (ISO, UTC), manual maupun otomatis. Ikut kembali ke nilai lama setelah restore |
+| `hide_balances` | `1` | Saldo di Dashboard disembunyikan (tombol mata di samping "Total balance", UI2-4). `1` = sembunyi; kosong / `0` = tampil |
 
 ## Tabel `recurring_bills`
 
