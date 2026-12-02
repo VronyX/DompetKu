@@ -1,14 +1,16 @@
 import { router } from "expo-router";
-import { Pressable, Text } from "react-native";
+import { Text, type StyleProp, type ViewStyle } from "react-native";
 
 import { budgetStatusColor, ProgressBar } from "@/components/ProgressBar";
+import { Card } from "@/components/ui";
 import { useBudgets } from "@/context/BudgetsContext";
 import { budgetStatus, formatBudgetPeriod, usedPercent } from "@/lib/budget";
 import { formatRupiah } from "@/lib/formatRupiah";
-import { makeStyles, useTheme } from "@/theme";
+import { makeStyles, numeric, useTheme } from "@/theme";
 
 // Kartu ringkas di beranda: total budget periode ini. Ditekan -> halaman Budget.
-export function BudgetCard() {
+// UI2-4: dibuat ringkas supaya muat setengah lebar layar, berdampingan dengan kartu Health.
+export function BudgetCard({ style }: { style?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme();
   const styles = useStyles();
   const { budgets, period } = useBudgets();
@@ -20,65 +22,62 @@ export function BudgetCard() {
   ).length;
 
   return (
-    <Pressable
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
-      onPress={() => router.push("/budgets")}
-    >
-      <Text style={styles.title}>Budget · {formatBudgetPeriod(period)}</Text>
+    <Card style={[styles.card, style]} onPress={() => router.push("/budgets")}>
+      <Text style={styles.title} numberOfLines={1}>
+        Budget · {formatBudgetPeriod(period)}
+      </Text>
       {budgets.length === 0 ? (
         <Text style={styles.empty}>No budgets yet. Tap to set one up.</Text>
       ) : (
         <>
-          <Text style={styles.amount}>
-            {formatRupiah(totalSpent)}{" "}
-            <Text style={styles.of}>of {formatRupiah(totalAmount)}</Text>
+          {/* adjustsFontSizeToFit: nominal panjang mengecil sendiri, tidak terpotong. */}
+          <Text style={styles.amount} numberOfLines={1} adjustsFontSizeToFit>
+            {formatRupiah(totalSpent)}
+          </Text>
+          <Text style={styles.of} numberOfLines={1}>
+            of {formatRupiah(totalAmount)}
           </Text>
           <ProgressBar
             percent={usedPercent(totalSpent, totalAmount)}
             color={budgetStatusColor(budgetStatus(totalSpent, totalAmount), colors)}
           />
           {overCount > 0 && (
-            <Text style={styles.over}>{overCount} categories over budget</Text>
+            <Text style={styles.over} numberOfLines={1}>
+              {overCount} over budget
+            </Text>
           )}
         </>
       )}
-    </Pressable>
+    </Card>
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors, spacing, fontSize }) => ({
   card: {
-    gap: 8,
-    marginBottom: 16,
-    padding: 16,
-    borderRadius: 12,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  pressed: {
-    opacity: 0.7,
+    gap: spacing.xs,
   },
   title: {
-    fontSize: 14,
+    fontSize: fontSize.sm,
     color: colors.textMuted,
   },
   empty: {
-    fontSize: 15,
+    fontSize: fontSize.xs,
     color: colors.primary,
   },
   amount: {
-    fontSize: 17,
+    ...numeric,
+    fontSize: fontSize.xl,
     fontWeight: "700",
     color: colors.text,
   },
   of: {
-    fontSize: 13,
-    fontWeight: "400",
+    ...numeric,
+    marginBottom: spacing.xs,
+    fontSize: fontSize.xs,
     color: colors.textMuted,
   },
   over: {
-    fontSize: 13,
+    fontSize: fontSize.xs,
     fontWeight: "600",
     color: colors.danger,
   },

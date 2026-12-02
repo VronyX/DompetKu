@@ -15,9 +15,11 @@ export function toNavigationTheme({ dark, colors }: Theme): NavigationTheme {
       ...base.colors,
       primary: colors.primary, // tombol kembali, tab aktif
       background: colors.background, // latar setiap halaman
-      card: colors.surface, // latar header & tab bar
+      // UI2-3: header & tab bar SEWARNA dengan latar halaman -> tidak ada "pita" warna lain
+      // di atas & bawah layar, jadi isi halaman terasa lebih lapang.
+      card: colors.background, // latar header & tab bar
       text: colors.text, // judul header
-      border: colors.border, // garis bawah header, garis atas tab bar
+      border: colors.divider, // garis atas tab bar (sangat halus)
       notification: colors.danger, // badge (belum dipakai)
     },
   };

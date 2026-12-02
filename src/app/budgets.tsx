@@ -142,7 +142,7 @@ function BudgetItem({ budget, category, daysLeft }: BudgetItemProps) {
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors, radius }) => ({
   screen: {
     flex: 1,
     backgroundColor: colors.background,
@@ -154,10 +154,8 @@ const useStyles = makeStyles(({ colors }) => ({
   summary: {
     gap: 8,
     padding: 16,
-    borderRadius: 12,
+    borderRadius: radius.md,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
   periodText: {
     fontSize: 14,
@@ -206,10 +204,8 @@ const useStyles = makeStyles(({ colors }) => ({
   card: {
     gap: 6,
     padding: 16,
-    borderRadius: 12,
+    borderRadius: radius.md,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
   pressed: {
     opacity: 0.7,

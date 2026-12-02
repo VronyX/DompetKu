@@ -60,6 +60,12 @@ Stack: Expo + TypeScript + Expo Router + expo-sqlite. All UI text in English (la
   - [x] UI-3. Dashboard redesign + charts drawn with `react-native-svg` (spending donut per category, income vs expense bars for 6 months) ✅
   - [x] UI-4. Visuals + UX: category icons/colors (migration 11, `CategoryIcon`), transaction colors per type + per-day cards in Transactions, faster add-transaction form (`CategoryGrid`, last-used wallet), all UI text in English ✅
   - [x] UI-5. Dark mode follows the phone setting (`useColorScheme` in `useTheme`), navigation `ThemeProvider` via `src/theme/navigation.ts`, `StatusBar style="auto"`; final check ✅
+- [x] UI2. Redesign: dark minimal, calm colors (not flashy, not pale); still follows the phone light/dark setting ✅
+  - [x] UI2-1. New palette: dusty blue accent (dark `#75A3EC` with dark text, light `#2F6FCC`; first tried mint, then sage), calm but not pale category/chart colors, income stays green, tokens `surfaceRaised`, `primaryTint`, `touch` (48), `numeric` (tabular-nums), `fontSize.hero`, `withAlpha()`; tinted category icons ✅
+  - [x] UI2-2. Base components: borderless `Card` + `android_ripple`, `Button` min 48dp (outline/danger = tonal), tinted selected Chip/Segment/CategoryGrid, filled inputs with focus border. No haptics (tried and removed) ✅
+  - [x] UI2-3. Header + tab bar same color as the background, no shadows; "+ Wallet" pill; neutral FAB with pill menu items ✅
+  - [x] UI2-4. Dashboard: hero balance without a colored box + hide-balances eye toggle (`settings.hide_balances`), wallet type icons, collapsible safe-to-spend details, Health + Budget side by side, expense amounts in neutral text color ✅
+  - [x] UI2-5. Sweep: no card borders on the remaining screens, tonal small buttons (Bills, Goals) ✅
 - [ ] 11. Development build + reading m-banking notifications
   - [x] 11a. Development build: `expo-dev-client`, `android.package = com.vronyx.dompetku`, local build (`npx expo run:android`); Windows needs ninja ≥ 1.12 in `Sdk\cmake\3.22.1\bin` (260-char path limit) ✅
   - [ ] 11b. Notification listener + permission; debug screen showing raw notifications from BCA mobile, blu, BRImo, D-Bank PRO, GoPay, OVO

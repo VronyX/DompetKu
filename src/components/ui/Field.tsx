@@ -30,10 +30,10 @@ export function Field({ label, error, hint, style, children }: FieldProps & { ch
 const useStyles = makeStyles(({ colors, spacing, fontSize }) => ({
   label: {
     marginTop: spacing.lg,
-    marginBottom: 6,
+    marginBottom: spacing.sm,
     fontSize: fontSize.sm,
-    fontWeight: "600",
-    color: colors.textSecondary,
+    fontWeight: "500",
+    color: colors.textMuted,
   },
   error: {
     marginTop: spacing.xs,

@@ -120,7 +120,7 @@ function GoalItem({ goal, wallet, today }: GoalItemProps) {
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors, radius }) => ({
   screen: {
     flex: 1,
     backgroundColor: colors.background,
@@ -156,10 +156,8 @@ const useStyles = makeStyles(({ colors }) => ({
   card: {
     gap: 6,
     padding: 16,
-    borderRadius: 12,
+    borderRadius: radius.md,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
   pressed: {
     opacity: 0.7,
@@ -202,12 +200,13 @@ const useStyles = makeStyles(({ colors }) => ({
     alignSelf: "flex-start",
     paddingVertical: 8,
     paddingHorizontal: 14,
-    borderRadius: 10,
-    backgroundColor: colors.primary,
+    borderRadius: radius.sm,
+    // UI2-5: tonal, karena muncul di setiap kartu target (banyak tombol sekaligus).
+    backgroundColor: colors.primaryTint,
   },
   smallButtonText: {
     fontSize: 14,
     fontWeight: "600",
-    color: colors.onPrimary,
+    color: colors.primary,
   },
 }));

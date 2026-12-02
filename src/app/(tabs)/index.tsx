@@ -1,6 +1,8 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 
+import { BrandGradient } from "@/components/BrandGradient";
 import { BudgetCard } from "@/components/BudgetCard";
 import { FabMenu } from "@/components/FabMenu";
 import { HealthCard } from "@/components/HealthCard";
@@ -19,10 +21,11 @@ import { useRecurringBills } from "@/context/RecurringBillsContext";
 import { useSavingsGoals } from "@/context/SavingsGoalsContext";
 import { useTransactions } from "@/context/TransactionsContext";
 import { useWallets } from "@/context/WalletsContext";
+import { HIDDEN_AMOUNT, useHideBalances } from "@/hooks/useHideBalances";
 import { useReports } from "@/hooks/useReports";
 import { useTransactionLabels } from "@/hooks/useTransactionLabels";
 import { formatRupiah } from "@/lib/formatRupiah";
-import { makeStyles, useTheme } from "@/theme";
+import { makeStyles, numeric, useTheme } from "@/theme";
 
 // Berapa transaksi terbaru yang tampil di Dashboard. Sisanya ada di tab Transactions.
 const RECENT_COUNT = 5;
@@ -42,6 +45,8 @@ export default function Dashboard() {
   const { isLoading: isLoadingGoals } = useSavingsGoals();
   const { expenseByCategory, monthly, isLoading: isLoadingReports } = useReports();
   const { getWalletName, getCategory } = useTransactionLabels();
+  // UI2-4: tombol mata untuk menyembunyikan saldo (diingat di settings).
+  const { hidden, toggle: toggleHidden } = useHideBalances();
 
   // Dompet yang diarsipkan (dihapus) tidak ditampilkan.
   const wallets = allWallets.filter((wallet) => !wallet.isArchived);
@@ -78,9 +83,29 @@ export default function Dashboard() {
       {/* Dulu FlatList (karena berisi 50 transaksi). Sekarang hanya 5, jadi ScrollView biasa
           (lewat komponen Screen) sudah cukup dan lebih sederhana. */}
       <Screen contentStyle={styles.content}>
+        {/* UI2-4: saldo total tanpa kotak berwarna. Angka besar di atas latar polos sudah
+            cukup menonjol; kotak berwarna penuh terasa "ramai" di tema gelap. */}
         <View style={styles.summary}>
-          <Text style={styles.summaryLabel}>Total balance</Text>
-          <Text style={styles.summaryAmount}>{formatRupiah(totalBalance)}</Text>
+          <View style={styles.summaryLabelRow}>
+            <Text style={styles.summaryLabel}>Total balance</Text>
+            <Pressable
+              onPress={toggleHidden}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel={hidden ? "Show balances" : "Hide balances"}
+            >
+              <Ionicons
+                name={hidden ? "eye-off-outline" : "eye-outline"}
+                size={18}
+                color={colors.textMuted}
+              />
+            </Pressable>
+          </View>
+          <Text style={styles.summaryAmount} numberOfLines={1} adjustsFontSizeToFit>
+            {hidden ? HIDDEN_AMOUNT : formatRupiah(totalBalance)}
+          </Text>
+          {/* Garis pendek bergradasi warna logo: aksen identitas yang kecil, bukan kotak. */}
+          <BrandGradient style={styles.summaryAccent} />
           {excludedCount > 0 && (
             <Text style={styles.summaryNote}>
               {excludedCount} excluded wallet{excludedCount > 1 ? "s" : ""} not counted
@@ -95,7 +120,7 @@ export default function Dashboard() {
         ) : (
           <>
             <SalaryCard />
-            <SafeToSpendCard />
+            <SafeToSpendCard hideAmounts={hidden} />
             <QuickInput />
 
             <View style={styles.walletHeader}>
@@ -120,6 +145,7 @@ export default function Dashboard() {
                 <WalletCard
                   key={wallet.id}
                   wallet={wallet}
+                  hideBalance={hidden}
                   style={styles.walletCard}
                   onPress={() =>
                     router.push({ pathname: "/wallet/[id]", params: { id: wallet.id } })
@@ -128,8 +154,11 @@ export default function Dashboard() {
               ))}
             </ScrollView>
 
-            <HealthCard />
-            <BudgetCard />
+            {/* UI2-4: dua kartu ringkas berdampingan -> Dashboard lebih pendek & lebih variatif. */}
+            <View style={styles.pairRow}>
+              <HealthCard style={styles.pairCard} />
+              <BudgetCard style={styles.pairCard} />
+            </View>
             <SpendingCard expenseByCategory={expenseByCategory} />
             <MonthlyCard monthly={monthly} />
 
@@ -198,53 +227,73 @@ const useStyles = makeStyles(({ colors, spacing, radius, fontSize }) => ({
     color: colors.textMuted,
   },
   summary: {
-    marginBottom: spacing.lg,
-    padding: spacing.xl - 4,
-    borderRadius: radius.lg,
-    backgroundColor: colors.primary,
+    marginTop: spacing.sm,
+    marginBottom: spacing.xl,
+  },
+  summaryLabelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
   },
   summaryLabel: {
     fontSize: fontSize.sm,
-    color: colors.primarySoft,
+    color: colors.textMuted,
+  },
+  summaryAccent: {
+    width: 64,
+    height: 3,
+    marginTop: spacing.sm,
+    borderRadius: 2,
   },
   summaryNote: {
-    marginTop: spacing.xs,
+    marginTop: spacing.sm,
     fontSize: fontSize.xs,
-    color: colors.primarySoft,
+    color: colors.textMuted,
   },
   summaryAmount: {
+    ...numeric,
     marginTop: spacing.xs,
-    fontSize: fontSize.display,
+    fontSize: fontSize.hero,
     fontWeight: "700",
-    color: colors.onPrimary,
+    letterSpacing: -0.5,
+    color: colors.text,
   },
   walletHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: spacing.sm,
-  },
-  walletScroll: {
-    marginHorizontal: -spacing.lg,
-    marginBottom: spacing.lg,
-  },
-  walletRow: {
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-  },
-  walletCard: {
-    width: 260,
-  },
-  sectionHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     marginTop: spacing.sm,
     marginBottom: spacing.sm,
   },
+  walletScroll: {
+    marginHorizontal: -spacing.lg,
+    marginBottom: spacing.xl,
+  },
+  walletRow: {
+    gap: spacing.sm + 2,
+    paddingHorizontal: spacing.lg,
+  },
+  walletCard: {
+    width: 200,
+  },
+  pairRow: {
+    flexDirection: "row",
+    gap: spacing.md,
+    marginBottom: spacing.md,
+  },
+  pairCard: {
+    flex: 1, // dua kartu berbagi lebar sama rata
+  },
+  sectionHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: spacing.md,
+    marginBottom: spacing.sm,
+  },
   sectionTitleInline: {
-    fontSize: fontSize.lg,
-    fontWeight: "700",
+    fontSize: fontSize.md,
+    fontWeight: "600",
     color: colors.text,
   },
   seeAll: {
@@ -255,11 +304,13 @@ const useStyles = makeStyles(({ colors, spacing, radius, fontSize }) => ({
   recentList: {
     borderRadius: radius.md,
     overflow: "hidden", // sudut membulat ikut memotong baris transaksi di dalamnya
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
+  // Garis pemisah dimulai SETELAH ikon (16 padding + 36 ikon + 12 jarak), seperti daftar
+  // di aplikasi Android/iOS bawaan: lebih rapi daripada garis dari tepi ke tepi.
   rowSeparator: {
     height: 1,
-    backgroundColor: colors.surfaceMuted,
+    marginLeft: spacing.lg + 36 + spacing.md,
+    backgroundColor: colors.divider,
   },
 }));

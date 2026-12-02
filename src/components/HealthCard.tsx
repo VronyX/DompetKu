@@ -1,9 +1,10 @@
 import { router } from "expo-router";
-import { Pressable, Text, View } from "react-native";
+import { Text, View, type StyleProp, type ViewStyle } from "react-native";
 
+import { Card } from "@/components/ui";
 import { useHealthScore } from "@/hooks/useHealthScore";
 import type { HealthGrade } from "@/lib/healthScore";
-import { makeStyles, useTheme } from "@/theme";
+import { makeStyles, numeric, useTheme } from "@/theme";
 import type { ThemeColors } from "@/theme/colors";
 
 // Warna per predikat. Di-export untuk halaman Skor Kesehatan.
@@ -18,61 +19,58 @@ export function gradeColor(grade: HealthGrade, colors: ThemeColors): string {
 }
 
 // Kartu ringkas di beranda: skor kesehatan keuangan. Ditekan -> halaman rincian.
-export function HealthCard() {
+// UI2-4: dibuat ringkas (skor besar + predikat di bawahnya) supaya muat setengah lebar layar,
+// berdampingan dengan kartu Budget.
+export function HealthCard({ style }: { style?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme();
   const styles = useStyles();
   const { health, isLoading } = useHealthScore();
 
   return (
-    <Pressable
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
-      onPress={() => router.push("/health")}
-    >
-      <Text style={styles.title}>Financial health</Text>
+    <Card style={[styles.card, style]} onPress={() => router.push("/health")}>
+      <Text style={styles.title}>Health</Text>
       {isLoading ? null : health.score === null || health.grade === null ? (
-        <Text style={styles.info}>Record some income and expenses to see your score.</Text>
+        <Text style={styles.info}>Record income & expenses to see your score.</Text>
       ) : (
-        <View style={styles.row}>
-          <Text style={[styles.score, { color: gradeColor(health.grade, colors) }]}>{health.score}</Text>
-          <Text style={[styles.grade, { color: gradeColor(health.grade, colors) }]}>{health.grade}</Text>
+        <View>
+          <Text style={[styles.score, { color: gradeColor(health.grade, colors) }]}>
+            {health.score}
+            <Text style={styles.outOf}> / 100</Text>
+          </Text>
+          <Text style={styles.grade} numberOfLines={1}>
+            {health.grade}
+          </Text>
         </View>
       )}
-    </Pressable>
+    </Card>
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors, spacing, fontSize }) => ({
   card: {
-    gap: 4,
-    marginBottom: 16,
-    padding: 16,
-    borderRadius: 12,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  pressed: {
-    opacity: 0.7,
+    gap: spacing.xs,
   },
   title: {
-    fontSize: 14,
+    fontSize: fontSize.sm,
     color: colors.textMuted,
   },
   info: {
-    fontSize: 14,
+    fontSize: fontSize.xs,
     color: colors.textSecondary,
   },
-  row: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    gap: 8,
-  },
   score: {
-    fontSize: 28,
+    ...numeric,
+    fontSize: fontSize.display,
     fontWeight: "700",
   },
+  outOf: {
+    fontSize: fontSize.sm,
+    fontWeight: "400",
+    color: colors.textMuted,
+  },
   grade: {
-    fontSize: 16,
+    fontSize: fontSize.sm,
     fontWeight: "600",
+    color: colors.textSecondary,
   },
 }));

@@ -16,10 +16,10 @@ export const useFormStyles = makeStyles(({ colors, spacing, fontSize }) => ({
   },
   label: {
     marginTop: spacing.lg,
-    marginBottom: 6,
+    marginBottom: spacing.sm,
     fontSize: fontSize.sm,
-    fontWeight: "600",
-    color: colors.textSecondary,
+    fontWeight: "500",
+    color: colors.textMuted,
   },
   errorText: {
     marginTop: spacing.xs,

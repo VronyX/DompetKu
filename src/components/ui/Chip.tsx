@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 
-import { makeStyles } from "@/theme";
+import { makeStyles, useTheme } from "@/theme";
 
 type ChipProps = {
   label: string;
@@ -11,13 +11,26 @@ type ChipProps = {
   onPress: () => void;
 };
 
-// Tombol kecil berbentuk pil. Yang terpilih berwarna biru penuh.
+// Tombol kecil berbentuk pil.
+// UI2-2: yang terpilih = latar aksen TRANSPARAN + teks aksen (bukan warna penuh), supaya
+// deretan chip tetap kalem tapi pilihannya jelas terlihat.
 export function Chip({ label, selected = false, icon, onPress }: ChipProps) {
   const styles = useStyles();
+  const { colors } = useTheme();
+
   return (
     <Pressable
-      style={[styles.chip, icon !== undefined && styles.chipWithIcon, selected && styles.chipSelected]}
+      android_ripple={{ color: colors.primaryTint }}
+      // hitSlop: area sentuh diperluas 4 titik ke segala arah tanpa memperbesar tampilannya.
+      hitSlop={4}
+      style={[
+        styles.chip,
+        icon !== undefined && styles.chipWithIcon,
+        selected && styles.chipSelected,
+      ]}
       onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
     >
       {icon}
       <Text style={[styles.text, selected && styles.textSelected]}>{label}</Text>
@@ -38,12 +51,15 @@ const useStyles = makeStyles(({ colors, spacing, radius, fontSize }) => ({
     gap: spacing.sm,
   },
   chip: {
-    paddingVertical: spacing.sm,
+    minHeight: 40,
+    justifyContent: "center",
     paddingHorizontal: 14,
     borderRadius: radius.pill,
+    // Border transparan tetap ada supaya ukuran chip tidak "lompat" saat terpilih.
     borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.surface,
+    borderColor: "transparent",
+    backgroundColor: colors.surfaceMuted,
+    overflow: "hidden",
   },
   // Chip berikon: ikon & teks berjajar, dan padding kiri dikecilkan supaya lingkaran ikonnya
   // terlihat menempel rapi di ujung pil.
@@ -51,19 +67,18 @@ const useStyles = makeStyles(({ colors, spacing, radius, fontSize }) => ({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    paddingVertical: 6,
-    paddingLeft: 6,
+    paddingLeft: 8,
   },
   chipSelected: {
     borderColor: colors.primary,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.primaryTint,
   },
   text: {
     fontSize: fontSize.sm,
     color: colors.textSecondary,
   },
   textSelected: {
-    color: colors.onPrimary,
+    color: colors.primary,
     fontWeight: "600",
   },
 }));

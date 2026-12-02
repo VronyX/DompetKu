@@ -17,8 +17,14 @@ type ToggleFieldProps = {
 export function ToggleField({ label, hint, value, onChange }: ToggleFieldProps) {
   const { colors } = useTheme();
   const styles = useStyles();
+
   return (
-    <Pressable style={styles.row} onPress={() => onChange(!value)}>
+    <Pressable
+      style={styles.row}
+      onPress={() => onChange(!value)}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: value }}
+    >
       <View style={styles.text}>
         <Text style={styles.label}>{label}</Text>
         {hint !== undefined && <Text style={styles.hint}>{hint}</Text>}
@@ -26,18 +32,20 @@ export function ToggleField({ label, hint, value, onChange }: ToggleFieldProps) 
       <Switch
         value={value}
         onValueChange={onChange}
-        trackColor={{ false: colors.borderStrong, true: colors.primary }}
-        thumbColor={colors.surface}
+        trackColor={{ false: colors.surfaceMuted, true: colors.primary }}
+        // Bulatan sakelar: abu saat mati, gelap/putih (warna teks di atas aksen) saat menyala.
+        thumbColor={value ? colors.onPrimary : colors.textMuted}
       />
     </Pressable>
   );
 }
 
-const useStyles = makeStyles(({ colors, spacing, fontSize }) => ({
+const useStyles = makeStyles(({ colors, spacing, fontSize, touch }) => ({
   row: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
+    minHeight: touch,
     marginTop: spacing.lg,
   },
   text: {

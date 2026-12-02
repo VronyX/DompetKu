@@ -16,7 +16,9 @@ export type SettingKey =
   // Frekuensi backup otomatis: "off" | "daily" | "weekly" | "monthly". Kosong = "weekly".
   | "auto_backup"
   // Waktu backup terakhir yang berhasil (ISO, mis. "2026-12-01T03:15:00.000Z").
-  | "last_backup_at";
+  | "last_backup_at"
+  // "1" = saldo di Dashboard disembunyikan (tombol mata, UI2-4). Kosong / "0" = tampil.
+  | "hide_balances";
 
 // Nilai setting, atau null kalau belum pernah diisi.
 export async function getSetting(db: SQLiteDatabase, key: SettingKey): Promise<string | null> {

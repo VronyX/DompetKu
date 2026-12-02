@@ -22,6 +22,8 @@ export function QuickInput() {
   const [text, setText] = useState("");
   const [previewCategoryId, setPreviewCategoryId] = useState<number | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  // UI2-4: garis aksen saat sedang mengetik (sama seperti TextField).
+  const [isFocused, setIsFocused] = useState(false);
 
   const activeWallets = wallets.filter((wallet) => !wallet.isArchived);
 
@@ -101,7 +103,11 @@ export function QuickInput() {
     <View style={styles.container}>
       <View style={styles.row}>
         <TextInput
-          style={styles.input}
+          style={[styles.input, isFocused && styles.inputFocused]}
+          onFocus={() => setIsFocused(true)}
+          onBlur={() => setIsFocused(false)}
+          cursorColor={colors.primary}
+          selectionColor={colors.primaryTint}
           value={text}
           onChangeText={setText}
           placeholder="kopi 25rb bca  ·  +gaji 8jt bca"
@@ -115,9 +121,11 @@ export function QuickInput() {
           editable={!isSaving}
         />
         <Pressable
+          android_ripple={{ color: colors.primaryTint }}
           style={({ pressed }) => [styles.button, (pressed || isSaving) && styles.pressed]}
           onPress={handleSubmit}
           disabled={isSaving}
+          accessibilityRole="button"
         >
           <Text style={styles.buttonText}>{isComplete || text === "" ? "Add" : "Details"}</Text>
         </Pressable>
@@ -134,42 +142,49 @@ export function QuickInput() {
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+// UI2-4: input bergaya "filled" (tanpa garis) + tombol tonal (latar aksen transparan).
+// Tombol berwarna penuh disimpan untuk "+" di tab bar, jadi di sini cukup yang kalem.
+const useStyles = makeStyles(({ colors, spacing, radius, fontSize, touch }) => ({
   container: {
-    marginBottom: 16,
+    marginBottom: spacing.xl,
   },
   row: {
     flexDirection: "row",
-    gap: 8,
+    gap: spacing.sm,
   },
   input: {
     flex: 1,
-    paddingVertical: 10,
+    minHeight: touch,
     paddingHorizontal: 14,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
+    borderRadius: radius.sm,
+    borderWidth: 1.5,
+    borderColor: "transparent",
     backgroundColor: colors.surface,
-    fontSize: 16,
+    fontSize: fontSize.md,
     color: colors.text,
   },
+  inputFocused: {
+    borderColor: colors.primary,
+  },
   button: {
+    minHeight: touch,
     justifyContent: "center",
-    paddingHorizontal: 16,
-    borderRadius: 10,
-    backgroundColor: colors.primary,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.sm,
+    backgroundColor: colors.primaryTint,
+    overflow: "hidden",
   },
   pressed: {
-    opacity: 0.7,
+    opacity: 0.8,
   },
   buttonText: {
-    fontSize: 15,
+    fontSize: fontSize.md,
     fontWeight: "600",
-    color: colors.onPrimary,
+    color: colors.primary,
   },
   preview: {
-    marginTop: 6,
-    fontSize: 13,
+    marginTop: spacing.sm,
+    fontSize: fontSize.xs,
     color: colors.textSecondary,
   },
 }));

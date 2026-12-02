@@ -1,11 +1,11 @@
 import { Pressable, Text, View } from "react-native";
 
-import { makeStyles, useTheme } from "@/theme";
+import { makeStyles, useTheme, withAlpha } from "@/theme";
 
 export type SegmentOption<T> = {
   value: T;
   label: string;
-  // Warna saat terpilih. Kosong = warna utama (biru).
+  // Warna saat terpilih. Kosong = warna aksen (primary).
   color?: string;
 };
 
@@ -18,23 +18,24 @@ type SegmentProps<T> = {
 // Tombol-tombol berdampingan, hanya satu yang bisa terpilih (segmented control).
 // <T> = komponen generic, seperti List<T> di C#: nilai bisa berupa TransactionType,
 // DebtDirection, dll., dan TypeScript memastikan onChange menerima tipe yang sama.
+// UI2-2: yang terpilih diberi latar transparan + teks berwarna (bukan warna penuh).
 export function Segment<T extends string | boolean>({ options, value, onChange }: SegmentProps<T>) {
   const styles = useStyles();
   const { colors } = useTheme();
   return (
-    <View style={styles.segment}>
+    <View style={styles.segment} accessibilityRole="radiogroup">
       {options.map((option) => {
         const selected = option.value === value;
+        const color = option.color ?? colors.primary;
         return (
           <Pressable
             key={String(option.value)}
-            style={[
-              styles.item,
-              selected && { backgroundColor: option.color ?? colors.primary },
-            ]}
+            style={[styles.item, selected && { backgroundColor: withAlpha(color, 0.16) }]}
             onPress={() => onChange(option.value)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected }}
           >
-            <Text style={[styles.text, selected && styles.textSelected]}>{option.label}</Text>
+            <Text style={[styles.text, selected && { color }]}>{option.label}</Text>
           </Pressable>
         );
       })}
@@ -51,16 +52,14 @@ const useStyles = makeStyles(({ colors, spacing, radius, fontSize }) => ({
   },
   item: {
     flex: 1, // semua tombol berbagi lebar sama rata
-    paddingVertical: 10,
+    minHeight: 40,
+    justifyContent: "center",
     borderRadius: radius.sm,
     alignItems: "center",
   },
   text: {
     fontSize: fontSize.md,
     fontWeight: "600",
-    color: colors.textSecondary,
-  },
-  textSelected: {
-    color: colors.onPrimary,
+    color: colors.textMuted,
   },
 }));

@@ -4,7 +4,7 @@ import { Pressable, Text, View } from "react-native";
 import { IconCircle } from "@/components/CategoryIcon";
 import { formatDateLabel, fromDbDateTime } from "@/lib/dates";
 import { formatRupiah } from "@/lib/formatRupiah";
-import { makeStyles, useTheme, type Theme } from "@/theme";
+import { makeStyles, numeric, useTheme, type Theme } from "@/theme";
 import type { Category } from "@/types/category";
 import type { Transaction, TransactionType } from "@/types/transaction";
 
@@ -138,7 +138,7 @@ const useStyles = makeStyles(({ colors }) => ({
     backgroundColor: colors.surface,
   },
   pressed: {
-    opacity: 0.6,
+    backgroundColor: colors.surfaceMuted,
   },
   left: {
     flex: 1,
@@ -158,6 +158,7 @@ const useStyles = makeStyles(({ colors }) => ({
     gap: 2,
   },
   amount: {
+    ...numeric, // digit sama lebar: nominal di tiap baris rata kanan dengan rapi
     fontSize: 15,
     fontWeight: "700",
   },
@@ -167,8 +168,11 @@ const useStyles = makeStyles(({ colors }) => ({
   incoming: {
     color: colors.income,
   },
+  // UI2-4: pengeluaran memakai warna teks biasa (dengan tanda "-"), bukan merah.
+  // Pengeluaran adalah transaksi paling sering; kalau semuanya merah, daftar terasa "ramai"
+  // dan seolah-olah ada masalah. Pemasukan tetap hijau supaya menonjol.
   outgoing: {
-    color: colors.expense,
+    color: colors.text,
   },
   // Transfer tidak menambah/mengurangi total uang, jadi warnanya netral (bukan merah/hijau).
   transfer: {

@@ -1,8 +1,9 @@
+import { useState } from "react";
 import { Text, TextInput, View } from "react-native";
 
 import { Field, type FieldProps } from "@/components/ui/Field";
 import { formatRupiahInput, parseRupiahInput } from "@/lib/rupiahInput";
-import { makeStyles, useTheme } from "@/theme";
+import { makeStyles, numeric, useTheme } from "@/theme";
 
 type AmountFieldProps = FieldProps & {
   // Nilai selalu integer rupiah (atau null = belum diisi). Format titik ribuan diurus di sini,
@@ -26,10 +27,18 @@ export function AmountField({
   const styles = useStyles();
   const { colors } = useTheme();
   const large = size === "lg";
+  // Sama seperti TextField: garis aksen saat sedang diketik.
+  const [isFocused, setIsFocused] = useState(false);
 
   return (
     <Field {...fieldProps}>
-      <View style={[styles.row, fieldProps.error ? styles.rowError : null]}>
+      <View
+        style={[
+          styles.row,
+          isFocused && styles.rowFocused,
+          fieldProps.error ? styles.rowError : null,
+        ]}
+      >
         <Text style={[styles.prefix, large && styles.prefixLarge]}>Rp</Text>
         <TextInput
           style={[styles.input, large && styles.inputLarge]}
@@ -39,21 +48,30 @@ export function AmountField({
           placeholderTextColor={colors.textSubtle}
           keyboardType="number-pad"
           autoFocus={autoFocus}
+          cursorColor={colors.primary}
+          selectionColor={colors.primaryTint}
+          onFocus={() => setIsFocused(true)}
+          onBlur={() => setIsFocused(false)}
         />
       </View>
     </Field>
   );
 }
 
-const useStyles = makeStyles(({ colors, radius, fontSize }) => ({
+// UI2-2: gaya "filled", sama dengan TextField (garis hanya saat fokus / error).
+const useStyles = makeStyles(({ colors, radius, fontSize, touch }) => ({
   row: {
     flexDirection: "row",
     alignItems: "center",
+    minHeight: touch,
     paddingHorizontal: 14,
     borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
+    borderWidth: 1.5,
+    borderColor: "transparent",
     backgroundColor: colors.surface,
+  },
+  rowFocused: {
+    borderColor: colors.primary,
   },
   rowError: {
     borderColor: colors.danger,
@@ -68,6 +86,7 @@ const useStyles = makeStyles(({ colors, radius, fontSize }) => ({
     fontSize: 20,
   },
   input: {
+    ...numeric, // digit sama lebar: angka tidak "goyang" saat diketik
     flex: 1,
     paddingVertical: 12,
     fontSize: fontSize.xl,

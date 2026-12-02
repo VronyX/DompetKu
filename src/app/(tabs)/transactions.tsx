@@ -224,9 +224,8 @@ const useStyles = makeStyles(({ colors, spacing, radius, fontSize }) => ({
     justifyContent: "space-between",
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.lg,
-    backgroundColor: colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    // UI2-5: sewarna latar (menyatu dengan header), tanpa garis bawah.
+    backgroundColor: colors.background,
   },
   monthTitle: {
     fontSize: fontSize.lg,
@@ -243,8 +242,6 @@ const useStyles = makeStyles(({ colors, spacing, radius, fontSize }) => ({
     padding: spacing.lg,
     borderRadius: radius.md,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
   summaryCell: {
     flex: 1,
@@ -269,8 +266,6 @@ const useStyles = makeStyles(({ colors, spacing, radius, fontSize }) => ({
     marginTop: spacing.md,
     borderRadius: radius.md,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
     // overflow hidden: baris transaksi (berlatar putih) ikut terpotong mengikuti sudut kartu.
     overflow: "hidden",
   },
