@@ -2,6 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 
+import { BrandGradient } from "@/components/BrandGradient";
 import { BudgetCard } from "@/components/BudgetCard";
 import { FabMenu } from "@/components/FabMenu";
 import { HealthCard } from "@/components/HealthCard";
@@ -103,6 +104,8 @@ export default function Dashboard() {
           <Text style={styles.summaryAmount} numberOfLines={1} adjustsFontSizeToFit>
             {hidden ? HIDDEN_AMOUNT : formatRupiah(totalBalance)}
           </Text>
+          {/* Garis pendek bergradasi warna logo: aksen identitas yang kecil, bukan kotak. */}
+          <BrandGradient style={styles.summaryAccent} />
           {excludedCount > 0 && (
             <Text style={styles.summaryNote}>
               {excludedCount} excluded wallet{excludedCount > 1 ? "s" : ""} not counted
@@ -236,8 +239,14 @@ const useStyles = makeStyles(({ colors, spacing, radius, fontSize }) => ({
     fontSize: fontSize.sm,
     color: colors.textMuted,
   },
+  summaryAccent: {
+    width: 64,
+    height: 3,
+    marginTop: spacing.sm,
+    borderRadius: 2,
+  },
   summaryNote: {
-    marginTop: spacing.xs,
+    marginTop: spacing.sm,
     fontSize: fontSize.xs,
     color: colors.textMuted,
   },

@@ -2,6 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, Tabs } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 
+import { BrandGradient } from "@/components/BrandGradient";
 import { LogoMark } from "@/components/LogoMark";
 import { makeStyles, useTheme } from "@/theme";
 
@@ -80,12 +81,16 @@ export default function TabsLayout() {
           tabBarButton: (props) => (
             <View style={[props.style, styles.addSlot]}>
               <Pressable
-                style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}
+                style={({ pressed }) => pressed && styles.pressed}
                 onPress={() => router.push("/add-transaction")}
                 accessibilityRole="button"
                 accessibilityLabel="Add transaction"
               >
-                <Ionicons name="add" size={30} color={colors.onPrimary} />
+                {/* Latar tombol = gradasi diagonal warna logo (seperti badan dompet di logo).
+                    BrandGradient adalah View, jadi ikon cukup diletakkan sebagai children. */}
+                <BrandGradient direction="diagonal" style={styles.addButton}>
+                  <Ionicons name="add" size={30} color={colors.onPrimary} />
+                </BrandGradient>
               </Pressable>
             </View>
           ),
@@ -157,6 +162,7 @@ const useStyles = makeStyles(({ colors, spacing, radius, fontSize }) => ({
   },
   // Tombol "+" sedikit naik di atas tab bar. UI2-3: kotak bersudut bulat (bukan lingkaran)
   // dan tanpa bayangan -> lebih kalem, tapi tetap satu-satunya benda berwarna penuh di bawah.
+  // Warnanya dari BrandGradient (gradasi logo), bukan backgroundColor.
   addButton: {
     width: ADD_SIZE,
     height: ADD_SIZE,
@@ -164,7 +170,6 @@ const useStyles = makeStyles(({ colors, spacing, radius, fontSize }) => ({
     borderRadius: radius.lg - 2,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.primary,
   },
   pressed: {
     opacity: 0.8,
