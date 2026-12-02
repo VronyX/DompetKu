@@ -136,7 +136,7 @@ const useStyles = makeStyles(({ colors, spacing, radius, fontSize, touch }) => (
     fontWeight: "500",
     color: colors.text,
   },
-  // UI2-3: FAB berwarna netral (bukan hijau), supaya tombol "+" di tengah tetap jadi
+  // UI2-3: FAB berwarna netral (bukan warna aksen), supaya tombol "+" di tengah tetap jadi
   // satu-satunya aksi utama yang menonjol. FAB = "menu lainnya", jadi cukup kalem.
   fab: {
     position: "absolute",

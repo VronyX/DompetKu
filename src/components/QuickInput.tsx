@@ -22,7 +22,7 @@ export function QuickInput() {
   const [text, setText] = useState("");
   const [previewCategoryId, setPreviewCategoryId] = useState<number | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  // UI2-4: garis sage saat sedang mengetik (sama seperti TextField).
+  // UI2-4: garis aksen saat sedang mengetik (sama seperti TextField).
   const [isFocused, setIsFocused] = useState(false);
 
   const activeWallets = wallets.filter((wallet) => !wallet.isArchived);
@@ -142,8 +142,8 @@ export function QuickInput() {
   );
 }
 
-// UI2-4: input bergaya "filled" (tanpa garis) + tombol tonal (latar sage transparan).
-// Tombol hijau penuh disimpan untuk "+" di tab bar, jadi di sini cukup yang kalem.
+// UI2-4: input bergaya "filled" (tanpa garis) + tombol tonal (latar aksen transparan).
+// Tombol berwarna penuh disimpan untuk "+" di tab bar, jadi di sini cukup yang kalem.
 const useStyles = makeStyles(({ colors, spacing, radius, fontSize, touch }) => ({
   container: {
     marginBottom: spacing.xl,

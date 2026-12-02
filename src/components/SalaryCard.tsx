@@ -6,7 +6,7 @@ import { useCategories } from "@/context/CategoriesContext";
 import { useRecurringBills } from "@/context/RecurringBillsContext";
 import { formatRupiah } from "@/lib/formatRupiah";
 import { shouldPromptSalary } from "@/lib/salary";
-import { makeStyles, useTheme } from "@/theme";
+import { makeStyles, useTheme, withAlpha } from "@/theme";
 
 // Kartu "Gaji masuk?" di beranda. Muncul di awal siklus gajian selama gaji belum dicatat
 // (aturannya di shouldPromptSalary). Ditekan -> form pemasukan yang sudah terisi.
@@ -79,7 +79,7 @@ const useStyles = makeStyles(({ colors, spacing, radius, fontSize }) => ({
     borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.primaryTint,
+    backgroundColor: withAlpha(colors.success, 0.16),
   },
   text: {
     flex: 1,

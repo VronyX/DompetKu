@@ -19,7 +19,7 @@ export function TextField({
 }: TextFieldProps) {
   const styles = useInputStyles();
   const { colors } = useTheme();
-  // UI2-2: input yang sedang diketik diberi garis hijau, supaya jelas kursor ada di mana.
+  // UI2-2: input yang sedang diketik diberi garis warna aksen, supaya jelas kursor ada di mana.
   const [isFocused, setIsFocused] = useState(false);
 
   return (
@@ -58,7 +58,7 @@ export const useInputStyles = makeStyles(({ colors, radius, fontSize, touch }) =
     paddingVertical: 12,
     paddingHorizontal: 14,
     borderRadius: radius.sm,
-    // Garis transparan tetap ada supaya ukuran kotak tidak berubah saat garis hijau muncul.
+    // Garis transparan tetap ada supaya ukuran kotak tidak berubah saat garis berwarna muncul.
     borderWidth: 1.5,
     borderColor: "transparent",
     backgroundColor: colors.surface,

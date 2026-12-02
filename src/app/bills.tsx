@@ -366,8 +366,8 @@ const useStyles = makeStyles(({ colors, radius }) => ({
     color: colors.textMuted,
   },
   smallButton: {
-    // UI2-5: tombol kecil jadi "tonal" (sage transparan). Di halaman ini ada banyak tombol
-    // (Save, Change, Pay per tagihan); kalau semuanya hijau penuh, halaman terasa ramai.
+    // UI2-5: tombol kecil jadi "tonal" (aksen transparan). Di halaman ini ada banyak tombol
+    // (Save, Change, Pay per tagihan); kalau semuanya berwarna penuh, halaman terasa ramai.
     minHeight: 40,
     justifyContent: "center",
     paddingHorizontal: 16,

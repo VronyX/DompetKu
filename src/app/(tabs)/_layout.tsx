@@ -46,7 +46,7 @@ export default function TabsLayout() {
             />
           ),
           headerRight: () => (
-            // UI2-3: tombol kecil berbentuk pil (latar sage transparan), bukan sekadar teks,
+            // UI2-3: tombol kecil berbentuk pil (latar aksen transparan), bukan sekadar teks,
             // supaya jelas bisa ditekan.
             <Pressable
               onPress={() => router.push("/add-wallet")}

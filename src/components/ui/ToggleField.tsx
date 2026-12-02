@@ -33,7 +33,7 @@ export function ToggleField({ label, hint, value, onChange }: ToggleFieldProps) 
         value={value}
         onValueChange={onChange}
         trackColor={{ false: colors.surfaceMuted, true: colors.primary }}
-        // Bulatan sakelar: abu saat mati, gelap/putih (warna teks di atas hijau) saat menyala.
+        // Bulatan sakelar: abu saat mati, gelap/putih (warna teks di atas aksen) saat menyala.
         thumbColor={value ? colors.onPrimary : colors.textMuted}
       />
     </Pressable>

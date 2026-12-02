@@ -12,7 +12,7 @@ type ChipProps = {
 };
 
 // Tombol kecil berbentuk pil.
-// UI2-2: yang terpilih = latar hijau TRANSPARAN + teks hijau (bukan hijau penuh), supaya
+// UI2-2: yang terpilih = latar aksen TRANSPARAN + teks aksen (bukan warna penuh), supaya
 // deretan chip tetap kalem tapi pilihannya jelas terlihat.
 export function Chip({ label, selected = false, icon, onPress }: ChipProps) {
   const styles = useStyles();

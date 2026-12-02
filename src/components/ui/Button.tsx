@@ -2,9 +2,9 @@ import { Pressable, Text, type StyleProp, type ViewStyle } from "react-native";
 
 import { makeStyles, useTheme, withAlpha } from "@/theme";
 
-// primary   = tombol hijau penuh (Save). Hanya SATU per layar, supaya jelas mana aksi utama.
+// primary   = tombol warna aksen penuh (Save). Hanya SATU per layar, supaya jelas mana aksi utama.
 // secondary = teks abu-abu tanpa kotak (Cancel)
-// outline   = latar hijau transparan (aksi kedua, mis. "Pay bill"). Namanya tetap "outline"
+// outline   = latar aksen transparan (aksi kedua, mis. "Pay bill"). Namanya tetap "outline"
 //             supaya halaman lama tidak perlu diubah, tapi bentuknya sekarang "tonal".
 // danger    = latar merah transparan (Delete / Archive)
 type ButtonVariant = "primary" | "secondary" | "outline" | "danger";

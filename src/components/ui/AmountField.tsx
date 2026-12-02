@@ -27,7 +27,7 @@ export function AmountField({
   const styles = useStyles();
   const { colors } = useTheme();
   const large = size === "lg";
-  // Sama seperti TextField: garis hijau saat sedang diketik.
+  // Sama seperti TextField: garis aksen saat sedang diketik.
   const [isFocused, setIsFocused] = useState(false);
 
   return (

@@ -5,7 +5,7 @@ import { makeStyles, useTheme, withAlpha } from "@/theme";
 export type SegmentOption<T> = {
   value: T;
   label: string;
-  // Warna saat terpilih. Kosong = warna utama (hijau).
+  // Warna saat terpilih. Kosong = warna aksen (primary).
   color?: string;
 };
 

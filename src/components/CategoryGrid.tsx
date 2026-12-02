@@ -67,7 +67,7 @@ const useStyles = makeStyles(({ colors, spacing, radius }) => ({
     paddingHorizontal: spacing.xs,
     borderRadius: radius.md,
   },
-  // UI2-2: kotak terpilih = latar hijau transparan (tanpa garis tebal), lebih kalem.
+  // UI2-2: kotak terpilih = latar aksen transparan (tanpa garis tebal), lebih kalem.
   tileSelected: {
     backgroundColor: colors.primaryTint,
   },
