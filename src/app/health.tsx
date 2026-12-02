@@ -82,7 +82,7 @@ export default function Health() {
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors, radius }) => ({
   screen: {
     flex: 1,
     backgroundColor: colors.background,
@@ -94,10 +94,8 @@ const useStyles = makeStyles(({ colors }) => ({
   card: {
     gap: 6,
     padding: 16,
-    borderRadius: 12,
+    borderRadius: radius.md,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
   scoreRow: {
     flexDirection: "row",

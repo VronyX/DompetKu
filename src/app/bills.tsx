@@ -286,7 +286,7 @@ export default function Bills() {
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors, radius }) => ({
   screen: {
     flex: 1,
     backgroundColor: colors.background,
@@ -322,9 +322,10 @@ const useStyles = makeStyles(({ colors }) => ({
     width: 100,
     paddingVertical: 12,
     paddingHorizontal: 14,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
+    borderRadius: radius.sm,
+    // UI2-5: gaya "filled" seperti TextField (garis transparan, merah saat error).
+    borderWidth: 1.5,
+    borderColor: "transparent",
     backgroundColor: colors.surface,
     fontSize: 16,
     color: colors.text,
@@ -337,9 +338,9 @@ const useStyles = makeStyles(({ colors }) => ({
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 14,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
+    borderRadius: radius.sm,
+    borderWidth: 1.5,
+    borderColor: "transparent",
     backgroundColor: colors.surface,
   },
   prefix: {
@@ -365,15 +366,18 @@ const useStyles = makeStyles(({ colors }) => ({
     color: colors.textMuted,
   },
   smallButton: {
-    paddingVertical: 10,
+    // UI2-5: tombol kecil jadi "tonal" (sage transparan). Di halaman ini ada banyak tombol
+    // (Save, Change, Pay per tagihan); kalau semuanya hijau penuh, halaman terasa ramai.
+    minHeight: 40,
+    justifyContent: "center",
     paddingHorizontal: 16,
-    borderRadius: 10,
-    backgroundColor: colors.primary,
+    borderRadius: radius.sm,
+    backgroundColor: colors.primaryTint,
   },
   smallButtonText: {
     fontSize: 15,
     fontWeight: "600",
-    color: colors.onPrimary,
+    color: colors.primary,
   },
   pressed: {
     opacity: 0.7,
@@ -382,9 +386,8 @@ const useStyles = makeStyles(({ colors }) => ({
     alignSelf: "flex-start",
     paddingVertical: 10,
     paddingHorizontal: 16,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.primary,
+    borderRadius: radius.sm,
+    backgroundColor: colors.primaryTint,
   },
   outlineButtonText: {
     fontSize: 15,
@@ -407,10 +410,8 @@ const useStyles = makeStyles(({ colors }) => ({
   },
   card: {
     padding: 16,
-    borderRadius: 12,
+    borderRadius: radius.md,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
   cardRow: {
     flexDirection: "row",

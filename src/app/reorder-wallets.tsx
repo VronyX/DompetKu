@@ -116,13 +116,11 @@ const useStyles = makeStyles(({ colors, spacing, radius, fontSize }) => ({
   list: {
     borderRadius: radius.md,
     overflow: "hidden",
-    borderWidth: 1,
-    borderColor: colors.border,
     backgroundColor: colors.surface,
   },
   separator: {
     height: 1,
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: colors.divider,
   },
   row: {
     flexDirection: "row",
