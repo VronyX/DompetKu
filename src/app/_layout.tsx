@@ -49,7 +49,13 @@ export default function RootLayout() {
                 <DebtsProvider>
                   <BudgetsProvider>
                     <TransactionsProvider>
-                      <Stack>
+                      {/* UI2-3: semua header tanpa bayangan/garis bawah, judul sedikit tebal. */}
+                      <Stack
+                        screenOptions={{
+                          headerShadowVisible: false,
+                          headerTitleStyle: { fontWeight: "600" },
+                        }}
+                      >
                         {/* UI-2: halaman utama sekarang grup tab (Dashboard | + | Transactions).
                           Header-nya diatur oleh Tabs sendiri, jadi header Stack disembunyikan. */}
                         <Stack.Screen

@@ -1,7 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, type Href } from "expo-router";
 import { useState, type ComponentProps } from "react";
-import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Pressable, StyleSheet, Text } from "react-native";
 
 import { makeStyles, useTheme } from "@/theme";
 
@@ -74,15 +74,17 @@ export function FabMenu() {
           <Pressable style={[StyleSheet.absoluteFill, styles.backdrop]} onPress={close} />
           <Animated.View style={[styles.menu, { transform: [{ translateY: slideUp }] }]}>
             {items.map((item) => (
+              // UI2-3: label + ikon jadi SATU pil utuh, jadi bisa diketuk di bagian mana saja
+              // (dulu hanya teks & lingkaran ikon yang terpisah).
               <Pressable
                 key={item.label}
+                android_ripple={{ color: colors.primaryTint }}
                 style={({ pressed }) => [styles.item, pressed && styles.pressed]}
                 onPress={() => openItem(item.href)}
+                accessibilityRole="button"
               >
                 <Text style={styles.itemLabel}>{item.label}</Text>
-                <View style={styles.itemIcon}>
-                  <Ionicons name={item.icon} size={22} color={colors.primary} />
-                </View>
+                <Ionicons name={item.icon} size={20} color={colors.primary} />
               </Pressable>
             ))}
           </Animated.View>
@@ -90,20 +92,24 @@ export function FabMenu() {
       )}
 
       <Pressable
-        style={({ pressed }) => [styles.fab, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.fab, isOpen && styles.fabOpen, pressed && styles.pressed]}
         onPress={isOpen ? close : open}
         accessibilityRole="button"
         accessibilityLabel={isOpen ? "Close menu" : "Open menu"}
       >
-        <Ionicons name={isOpen ? "close" : "grid-outline"} size={26} color={colors.onPrimary} />
+        <Ionicons
+          name={isOpen ? "close" : "grid-outline"}
+          size={24}
+          color={isOpen ? colors.text : colors.textSecondary}
+        />
       </Pressable>
     </>
   );
 }
 
-const FAB_SIZE = 56;
+const FAB_SIZE = 52;
 
-const useStyles = makeStyles(({ colors, spacing, radius, fontSize }) => ({
+const useStyles = makeStyles(({ colors, spacing, radius, fontSize, touch }) => ({
   backdrop: {
     backgroundColor: colors.overlay,
   },
@@ -112,46 +118,43 @@ const useStyles = makeStyles(({ colors, spacing, radius, fontSize }) => ({
     right: spacing.lg,
     bottom: spacing.lg + FAB_SIZE + spacing.md, // tepat di atas tombol FAB
     alignItems: "flex-end",
-    gap: spacing.md,
+    gap: spacing.sm,
   },
   item: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
+    minHeight: touch,
+    paddingLeft: spacing.lg,
+    paddingRight: spacing.md + 2,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+    overflow: "hidden", // ripple tetap di dalam pil
   },
   itemLabel: {
-    paddingVertical: spacing.xs + 2,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.sm,
-    overflow: "hidden",
     fontSize: fontSize.md,
-    fontWeight: "600",
+    fontWeight: "500",
     color: colors.text,
-    backgroundColor: colors.surface,
   },
-  itemIcon: {
-    width: 44,
-    height: 44,
-    marginRight: (FAB_SIZE - 44) / 2, // sejajar tengah dengan FAB
-    borderRadius: radius.pill,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.surface,
-    elevation: 2,
-  },
+  // UI2-3: FAB berwarna netral (bukan hijau), supaya tombol "+" di tengah tetap jadi
+  // satu-satunya aksi utama yang menonjol. FAB = "menu lainnya", jadi cukup kalem.
   fab: {
     position: "absolute",
     right: spacing.lg,
     bottom: spacing.lg,
     width: FAB_SIZE,
     height: FAB_SIZE,
-    borderRadius: radius.pill,
+    borderRadius: radius.lg - 2,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.primary,
-    elevation: 4,
+    backgroundColor: colors.surfaceMuted,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+  },
+  fabOpen: {
+    backgroundColor: colors.surface,
   },
   pressed: {
-    opacity: 0.7,
+    opacity: 0.8,
   },
 }));
