@@ -56,110 +56,116 @@ export type ThemeColors = {
 };
 
 // UI2: tema "gelap minimalis". Kartu dibedakan dari TINGKAT TERANG latarnya, bukan dari garis
-// border. Satu warna aksen: biru dusty (tenang, terkesan "bank"). Pemasukan tetap hijau sendiri.
+// border. Palet mengikuti logo (assets/logo/logo.svg): aksen = biru logo, pemasukan = hijau
+// panah logo, teal logo untuk grafik/kategori, latar bernuansa navy.
 // Warna sengaja tidak terlalu jenuh (supaya tidak "ngejreng"), tapi juga tidak pucat.
 export const lightColors: ThemeColors = {
-  background: "#F4F5F7",
+  // Latar sedikit kebiruan (bukan abu netral) supaya serasi dengan navy di logo.
+  background: "#F3F5F8",
   surface: "#FFFFFF",
-  surfaceMuted: "#EBEDF0",
-  surfaceRaised: "#F4F5F7",
-  border: "#E3E6EA",
-  borderStrong: "#CFD4DA",
-  divider: "#EEF0F3",
-  overlay: "rgba(15, 17, 20, 0.45)",
+  surfaceMuted: "#EAEDF2",
+  surfaceRaised: "#F3F5F8",
+  border: "#E1E5EB",
+  borderStrong: "#CCD3DC",
+  divider: "#EDF0F4",
+  overlay: "rgba(14, 18, 25, 0.45)",
 
-  text: "#15181D",
-  textSecondary: "#3C424B",
-  textMuted: "#646B76",
-  textSubtle: "#9AA0A9",
+  text: "#141820",
+  textSecondary: "#3A414C",
+  textMuted: "#626A76",
+  textSubtle: "#98A0AA",
 
-  // Biru tua: di latar putih tetap terbaca sebagai teks (kontras > 4.5:1), teks di atasnya putih.
-  primary: "#2F6FCC",
-  primarySoft: "#D6E4F8",
+  // Biru dari logo (#1C63B0). Di latar putih kontrasnya > 4.5:1, teks di atasnya putih.
+  primary: "#1C63B0",
+  primarySoft: "#D5E3F4",
   onPrimary: "#FFFFFF",
-  primaryTint: "rgba(47, 111, 204, 0.10)",
+  primaryTint: "rgba(28, 99, 176, 0.10)",
 
+  // Hijau panah logo (#46C95A), digelapkan supaya angka tetap terbaca di latar putih.
   danger: "#CF4A46",
-  success: "#2E8A5E",
-  successSoft: "#EAF6EF",
-  successBorder: "#BFE2CF",
-  successStrong: "#1D5E3F",
+  success: "#26814A",
+  successSoft: "#E9F6EC",
+  successBorder: "#BEE3C6",
+  successStrong: "#1C5E32",
   warning: "#B07A1A",
 
   expense: "#CF4A46",
-  income: "#2E8A5E",
+  income: "#26814A",
   transfer: "#6A6FC0",
 
-  chart: ["#3F79CF", "#D4703C", "#2E9C85", "#C2921F", "#CC5F8F"],
-  chartOther: "#9AA0A9",
+  // Urutan slot tetap (biru, oranye, teal, kuning, pink); biru & teal diambil dari logo.
+  chart: ["#2F72C4", "#D4703C", "#14998F", "#C2921F", "#CC5F8F"],
+  chartOther: "#98A0AA",
 
   category: {
-    blue: "#3F79CF",
+    blue: "#2F72C4",
     orange: "#D4703C",
-    teal: "#2E9C85",
+    teal: "#14998F",
     yellow: "#C2921F",
     pink: "#CC5F8F",
     purple: "#7E62D0",
     red: "#CF4A46",
-    green: "#3E9C52",
+    green: "#2F9A4C",
     gray: "#8A909B",
-    indigo: "#5C66CF",
-    cyan: "#2B8DAA",
+    indigo: "#4F5CC4",
+    cyan: "#158DA6",
     lime: "#6E9B2A",
     brown: "#9C6A42",
   },
 };
 
 // Versi gelap. Dipakai otomatis saat HP dalam mode gelap (lihat useTheme, UI-5).
-// Latar hampir hitam dengan sedikit nuansa biru (serasi dengan aksen), bukan hitam pekat #000.
+// Bukan hitam pekat #000.
 // Teks putih agak redup (bukan #FFF): kontrasnya tetap cukup, tapi mata tidak cepat lelah.
 export const darkColors: ThemeColors = {
-  background: "#0F1114",
-  surface: "#171A1F",
-  surfaceMuted: "#22262D",
-  surfaceRaised: "#1E2228",
-  border: "#23272E",
-  borderStrong: "#30353D",
-  divider: "#1D2026",
+  // Latar hampir hitam dengan nuansa navy (dari logo), bukan abu netral.
+  background: "#0E1219",
+  surface: "#161B24",
+  surfaceMuted: "#212834",
+  surfaceRaised: "#1C222C",
+  border: "#222A35",
+  borderStrong: "#2F3846",
+  divider: "#1A2029",
   overlay: "rgba(0, 0, 0, 0.65)",
 
-  text: "#E8EAED",
-  textSecondary: "#B9BEC7",
-  textMuted: "#8E949F",
-  textSubtle: "#636975",
+  text: "#E7EAEF",
+  textSecondary: "#B7BEC9",
+  textMuted: "#8C94A1",
+  textSubtle: "#616977",
 
-  // Biru dusty. Teks di atas tombol biru dibuat gelap (putih kurang kontras di warna terang).
-  primary: "#75A3EC",
-  primarySoft: "#1B2A42",
-  onPrimary: "#0B1526",
-  primaryTint: "rgba(117, 163, 236, 0.14)",
+  // Biru logo yang diterangkan supaya terbaca di latar gelap. Teks di atas tombol dibuat navy gelap.
+  primary: "#6FA6E6",
+  primarySoft: "#172A44",
+  onPrimary: "#0A1628",
+  primaryTint: "rgba(111, 166, 230, 0.14)",
 
+  // Hijau panah logo, sedikit diredam.
   danger: "#E57373",
-  success: "#6CC79A",
-  successSoft: "#14241C",
-  successBorder: "#24402F",
-  successStrong: "#B5E3CB",
+  success: "#6CCB7E",
+  successSoft: "#13261A",
+  successBorder: "#23432C",
+  successStrong: "#B6E6C0",
   warning: "#DDB75C",
 
   expense: "#E57373",
-  income: "#6CC79A",
+  income: "#6CCB7E",
   transfer: "#A3A9E0",
 
-  chart: ["#6FA0EE", "#E0905F", "#4FC0A8", "#DDB75C", "#DE86AC"],
-  chartOther: "#636975",
+  chart: ["#6AA2E8", "#E0905F", "#45C2B2", "#DDB75C", "#DE86AC"],
+  chartOther: "#616977",
 
   category: {
-    blue: "#6FA0EE",
+    blue: "#6AA2E8",
     orange: "#E0905F",
-    teal: "#4FC0A8",
+    teal: "#45C2B2",
     yellow: "#DDB75C",
     pink: "#DE86AC",
     purple: "#A894E6",
     red: "#E57373",
-    green: "#78C48A",
+    green: "#6CCB7E",
     gray: "#858B96",
     indigo: "#8C95E6",
-    cyan: "#5BB8D0",
+    cyan: "#4FB6CF",
     lime: "#A5C766",
     brown: "#C2916A",
   },
