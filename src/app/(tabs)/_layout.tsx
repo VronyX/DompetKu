@@ -2,6 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, Tabs } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 
+import { LogoMark } from "@/components/LogoMark";
 import { makeStyles, useTheme } from "@/theme";
 
 // Tab bar bawah (UI-2): Dashboard | + | Transactions.
@@ -32,8 +33,14 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: "Dashboard",
-          headerTitle: "Dompetku",
-          headerTitleStyle: styles.brandTitle,
+          // Judul header = logo kecil + nama app. headerTitle bisa berupa teks biasa ATAU
+          // fungsi yang mengembalikan komponen; di sini dipakai bentuk fungsi.
+          headerTitle: () => (
+            <View style={styles.brand}>
+              <LogoMark size={26} />
+              <Text style={styles.brandTitle}>Dompetku</Text>
+            </View>
+          ),
           // tabBarIcon dipanggil ulang setiap kali tab aktif/tidak aktif berubah.
           // Warna dipilih sendiri dari tema (aktif = biru, tidak aktif = abu-abu), sama dengan
           // tabBarActiveTintColor di atas. (`color` bawaan Tabs bertipe ColorValue yang lebih luas
@@ -117,6 +124,11 @@ const useStyles = makeStyles(({ colors, spacing, radius, fontSize }) => ({
   },
   header: {
     backgroundColor: colors.background,
+  },
+  brand: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
   },
   brandTitle: {
     fontSize: fontSize.xl,

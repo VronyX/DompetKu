@@ -53,6 +53,11 @@ export type ThemeColors = {
   // kunci punya warna (kalau ada kunci baru di types/category.ts, TypeScript langsung protes).
   // 5 warna pertama sama dengan palet grafik, sisanya tambahan.
   category: Record<CategoryColor, string>;
+
+  // --- Identitas logo ---
+  // Tiga warna gradasi logo (navy -> teal -> hijau), dipakai BrandGradient untuk aksen kecil
+  // (garis di hero, tombol +). Tipe tuple [a, b, c] = harus tepat tiga warna.
+  brandGradient: [string, string, string];
 };
 
 // UI2: tema "gelap minimalis". Kartu dibedakan dari TINGKAT TERANG latarnya, bukan dari garis
@@ -112,6 +117,9 @@ export const lightColors: ThemeColors = {
     lime: "#6E9B2A",
     brown: "#9C6A42",
   },
+
+  // Warna asli logo (assets/logo/logo.svg).
+  brandGradient: ["#1D4E9E", "#1497B0", "#46C95A"],
 };
 
 // Versi gelap. Dipakai otomatis saat HP dalam mode gelap (lihat useTheme, UI-5).
@@ -169,6 +177,9 @@ export const darkColors: ThemeColors = {
     lime: "#A5C766",
     brown: "#C2916A",
   },
+
+  // Versi lebih terang: navy asli logo akan tenggelam di latar gelap.
+  brandGradient: ["#4F86D9", "#2BB5A8", "#5CCB6E"],
 };
 
 // Membuat warna hex jadi transparan, mis. withAlpha("#FF8A4C", 0.16) -> "#FF8A4C29".
