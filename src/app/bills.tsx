@@ -1,8 +1,9 @@
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, Text, TextInput, View } from "react-native";
 
+import { Screen } from "@/components/ui";
 import { useRecurringBills } from "@/context/RecurringBillsContext";
 import { useTransactions } from "@/context/TransactionsContext";
 import { useWallets } from "@/context/WalletsContext";
@@ -139,11 +140,8 @@ export default function Bills() {
   }
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
-    >
+    // Pakai Screen (bukan ScrollView sendiri) supaya ikut scroll otomatis saat keyboard muncul.
+    <Screen>
       {/* --- Tanggal gajian --- */}
       <Text style={styles.sectionTitle}>Payday</Text>
       <View style={styles.paydayRow}>
@@ -282,19 +280,11 @@ export default function Bills() {
           })}
         </View>
       )}
-    </ScrollView>
+    </Screen>
   );
 }
 
 const useStyles = makeStyles(({ colors, radius }) => ({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  content: {
-    padding: 16,
-    paddingBottom: 48,
-  },
   sectionTitle: {
     marginTop: 8,
     marginBottom: 8,

@@ -66,6 +66,7 @@ Stack: Expo + TypeScript + Expo Router + expo-sqlite. All UI text in English (la
   - [x] UI2-3. Header + tab bar same color as the background, no shadows; "+ Wallet" pill; neutral FAB with pill menu items ✅
   - [x] UI2-4. Dashboard: hero balance without a colored box + hide-balances eye toggle (`settings.hide_balances`), wallet type icons, collapsible safe-to-spend details, Health + Budget side by side, expense amounts in neutral text color ✅
   - [x] UI2-5. Sweep: no card borders on the remaining screens, tonal small buttons (Bills, Goals) ✅
+- [x] UX-1. Keyboard no longer covers inputs: `react-native-keyboard-controller` (`KeyboardProvider` in root layout, `KeyboardAwareScrollView` in `Screen`, `bottomOffset` 24); Bills moved onto `Screen`. Needed because Android edge-to-edge ignores `adjustResize` ✅
 - [ ] 11. Development build + reading m-banking notifications
   - [x] 11a. Development build: `expo-dev-client`, `android.package = com.vronyx.dompetku`, local build (`npx expo run:android`); Windows needs ninja ≥ 1.12 in `Sdk\cmake\3.22.1\bin` (260-char path limit) ✅
   - [ ] 11b. Notification listener + permission; debug screen showing raw notifications from BCA mobile, blu, BRImo, D-Bank PRO, GoPay, OVO
