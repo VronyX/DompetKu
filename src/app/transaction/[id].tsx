@@ -71,14 +71,7 @@ export default function EditTransaction() {
       }}
       initialFee={feeTransaction?.amount ?? null}
       onSubmit={(input, fee) => updateTransaction(transactionId, input, fee)}
-      footer={
-        <Button
-          title="Delete Transaction"
-          variant="danger"
-          onPress={confirmArchive}
-          style={styles.footerButton}
-        />
-      }
+      onDelete={confirmArchive}
     />
   );
 }

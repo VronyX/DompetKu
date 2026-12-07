@@ -2,7 +2,6 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Alert, Text, View } from "react-native";
 
 import { RecurringBillForm } from "@/components/RecurringBillForm";
-import { Button } from "@/components/ui";
 import { useRecurringBills } from "@/context/RecurringBillsContext";
 import { makeStyles } from "@/theme";
 
@@ -51,14 +50,7 @@ export default function EditBill() {
         categoryId: bill.categoryId,
       }}
       onSubmit={(input) => updateBill(billId, input)}
-      footer={
-        <Button
-          title="Delete Bill"
-          variant="danger"
-          onPress={confirmArchive}
-          style={styles.footerButton}
-        />
-      }
+      onDelete={confirmArchive}
     />
   );
 }
@@ -73,8 +65,5 @@ const useStyles = makeStyles(({ colors }) => ({
   notFoundText: {
     fontSize: 16,
     color: colors.textMuted,
-  },
-  footerButton: {
-    marginTop: 24,
   },
 }));

@@ -81,24 +81,17 @@ export default function EditWallet() {
       editingId={walletId}
       currentBalance={wallet.balance}
       onSubmit={(input, adjustment) => updateWalletWithAdjustment(walletId, input, adjustment)}
-      footer={
-        <>
-          {isCreditCard && (
-            <Button
-              title={bill > 0 ? `Pay Bill (${formatRupiah(bill)})` : "Pay Bill"}
-              variant="outline"
-              onPress={payBill}
-              style={styles.footerButton}
-            />
-          )}
+      extra={
+        isCreditCard && (
           <Button
-            title="Delete Wallet"
-            variant="danger"
-            onPress={confirmArchive}
+            title={bill > 0 ? `Pay Bill (${formatRupiah(bill)})` : "Pay Bill"}
+            variant="outline"
+            onPress={payBill}
             style={styles.footerButton}
           />
-        </>
+        )
       }
+      onDelete={confirmArchive}
     />
   );
 }

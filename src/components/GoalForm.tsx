@@ -38,11 +38,12 @@ type GoalFormProps = {
   // Kosong = mode "Tambah"; terisi = mode "Ubah".
   initialValue?: SavingsGoalInput;
   onSubmit: (input: SavingsGoalInput) => Promise<void>;
-  footer?: React.ReactNode;
+  // Hanya di halaman Ubah: menampilkan tombol Delete di baris tombol bawah.
+  onDelete?: () => void;
 };
 
 // Polanya sama dengan BudgetForm: satu useState per kolom, validate() mengembalikan error.
-export function GoalForm({ initialValue, onSubmit, footer }: GoalFormProps) {
+export function GoalForm({ initialValue, onSubmit, onDelete }: GoalFormProps) {
   const styles = useFormStyles();
   const db = useSQLiteContext();
   const { wallets } = useWallets();
@@ -136,7 +137,7 @@ export function GoalForm({ initialValue, onSubmit, footer }: GoalFormProps) {
   }
 
   return (
-    <Screen>
+    <Screen footer={<FormActions onSave={handleSave} isSaving={isSaving} onDelete={onDelete} />}>
       {/* --- Nama --- */}
       <TextField
         label="Goal name"
@@ -244,10 +245,6 @@ export function GoalForm({ initialValue, onSubmit, footer }: GoalFormProps) {
           />
         </ChipRow>
       </Field>
-
-      <FormActions onSave={handleSave} isSaving={isSaving} />
-
-      {footer}
     </Screen>
   );
 }

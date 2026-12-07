@@ -25,12 +25,12 @@ type RecurringBillFormProps = {
   // Kosong = mode "Tambah"; terisi = mode "Ubah".
   initialValue?: RecurringBillInput;
   onSubmit: (input: RecurringBillInput) => Promise<void>;
-  // Konten tambahan di bawah tombol (tombol "Hapus" di halaman Ubah).
-  footer?: React.ReactNode;
+  // Hanya di halaman Ubah: menampilkan tombol Delete di baris tombol bawah.
+  onDelete?: () => void;
 };
 
 // Polanya sama dengan WalletForm: satu useState per kolom, validate() mengembalikan daftar error.
-export function RecurringBillForm({ initialValue, onSubmit, footer }: RecurringBillFormProps) {
+export function RecurringBillForm({ initialValue, onSubmit, onDelete }: RecurringBillFormProps) {
   const styles = useStyles();
   const { wallets } = useWallets();
   const { categories } = useCategories();
@@ -101,7 +101,7 @@ export function RecurringBillForm({ initialValue, onSubmit, footer }: RecurringB
   }
 
   return (
-    <Screen>
+    <Screen footer={<FormActions onSave={handleSave} isSaving={isSaving} onDelete={onDelete} />}>
       {/* --- Nama --- */}
       <TextField
         label="Bill name"
@@ -176,10 +176,6 @@ export function RecurringBillForm({ initialValue, onSubmit, footer }: RecurringB
           })}
         </ChipRow>
       </Field>
-
-      <FormActions onSave={handleSave} isSaving={isSaving} />
-
-      {footer}
     </Screen>
   );
 }

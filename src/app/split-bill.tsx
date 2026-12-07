@@ -135,7 +135,7 @@ export default function SplitBill() {
   }
 
   return (
-    <Screen>
+    <Screen footer={<FormActions onSave={handleSave} isSaving={isSaving} />}>
       <Text style={formStyles.hint}>
         You paid the whole bill. Your share is recorded as an expense; everyone else&apos;s share is
         recorded as a receivable.
@@ -236,7 +236,6 @@ export default function SplitBill() {
 
       {error !== null && <Text style={formStyles.errorText}>{error}</Text>}
 
-      <FormActions onSave={handleSave} isSaving={isSaving} />
     </Screen>
   );
 }

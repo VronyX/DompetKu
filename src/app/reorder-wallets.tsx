@@ -51,7 +51,7 @@ export default function ReorderWallets() {
   }
 
   return (
-    <Screen>
+    <Screen footer={<FormActions onSave={handleSave} isSaving={isSaving} />}>
       <Text style={styles.hint}>Use the arrows to move a wallet up or down.</Text>
 
       <View style={styles.list}>
@@ -102,7 +102,6 @@ export default function ReorderWallets() {
         })}
       </View>
 
-      <FormActions onSave={handleSave} isSaving={isSaving} />
     </Screen>
   );
 }

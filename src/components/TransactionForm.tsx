@@ -54,7 +54,8 @@ type TransactionFormProps = {
   initialFee?: number | null;
   // fee: biaya transfer, null = tanpa fee (selalu null untuk jenis selain transfer).
   onSubmit: (input: TransactionInput, fee: number | null) => Promise<void>;
-  footer?: React.ReactNode;
+  // Hanya di halaman Ubah: menampilkan tombol Delete di baris tombol bawah.
+  onDelete?: () => void;
 };
 
 export function TransactionForm({
@@ -62,7 +63,7 @@ export function TransactionForm({
   prefill,
   initialFee,
   onSubmit,
-  footer,
+  onDelete,
 }: TransactionFormProps) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -228,7 +229,7 @@ export function TransactionForm({
   }
 
   return (
-    <Screen>
+    <Screen footer={<FormActions onSave={handleSave} isSaving={isSaving} onDelete={onDelete} />}>
       {/* --- Jenis: tombol berdampingan (segmented control). Transaksi hutang: dikunci. --- */}
       {isDebt ? (
         <Text style={styles.hint}>
@@ -348,10 +349,6 @@ export function TransactionForm({
       <Field label="Date">
         <DateField value={occurredAt} onChange={setOccurredAt} />
       </Field>
-
-      <FormActions onSave={handleSave} isSaving={isSaving} />
-
-      {footer}
     </Screen>
   );
 }
