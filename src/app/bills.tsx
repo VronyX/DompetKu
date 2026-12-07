@@ -1,9 +1,8 @@
-import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Alert, Pressable, Text, TextInput, View } from "react-native";
 
-import { Screen } from "@/components/ui";
+import { DatePickerSheet, Screen } from "@/components/ui";
 import { useRecurringBills } from "@/context/RecurringBillsContext";
 import { useTransactions } from "@/context/TransactionsContext";
 import { useWallets } from "@/context/WalletsContext";
@@ -33,6 +32,7 @@ export default function Bills() {
   const [paydayError, setPaydayError] = useState<string | null>(null);
   const [salaryInput, setSalaryInput] = useState<number | null>(salary);
   const [salaryError, setSalaryError] = useState<string | null>(null);
+  const [isPaydayPickerOpen, setIsPaydayPickerOpen] = useState(false);
 
   const activeBills = bills.filter((bill) => !bill.isArchived);
   const today = new Date();
@@ -50,21 +50,20 @@ export default function Bills() {
     Alert.alert("Saved", `Payday: day ${day} of every month.`);
   }
 
-  // Kalender Android untuk memilih gajian yang diundur. Minimal besok: tanggal hari ini atau
+  // Kalender untuk memilih gajian yang diundur. Minimal besok: tanggal hari ini atau
   // sebelumnya tidak ada artinya (override langsung dianggap lewat).
+  const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+  // Mulai dari override yang ada, atau dari gajian biasa berikutnya (biasanya tinggal +1 bulan).
+  const paydayPickerStart = isOverrideActive ? paydayOverride : nextPayday(payday ?? 1, today);
+
   function pickPaydayOverride() {
-    const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
-    // Mulai dari override yang ada, atau dari gajian biasa berikutnya (biasanya tinggal +1 bulan).
-    const start = isOverrideActive ? paydayOverride : nextPayday(payday ?? 1, today);
-    DateTimePickerAndroid.open({
-      value: start,
-      mode: "date",
-      minimumDate: tomorrow,
-      onValueChange: async (_event, date) => {
-        await setPaydayOverride(date);
-        Alert.alert("Saved", `Next payday moved to ${formatDate(date)}.`);
-      },
-    });
+    setIsPaydayPickerOpen(true);
+  }
+
+  async function savePaydayOverride(date: Date) {
+    setIsPaydayPickerOpen(false);
+    await setPaydayOverride(date);
+    Alert.alert("Saved", `Next payday moved to ${formatDate(date)}.`);
   }
 
   async function clearPaydayOverride() {
@@ -279,6 +278,15 @@ export default function Bills() {
             );
           })}
         </View>
+      )}
+
+      {isPaydayPickerOpen && (
+        <DatePickerSheet
+          value={paydayPickerStart}
+          minimumDate={tomorrow}
+          onConfirm={savePaydayOverride}
+          onCancel={() => setIsPaydayPickerOpen(false)}
+        />
       )}
     </Screen>
   );

@@ -151,10 +151,16 @@ export function BarChart({ months }: BarChartProps) {
           <Text style={styles.detailTitle}>{formatMonthYear(selected.month)}</Text>
           <View style={styles.detailRow}>
             <Text style={styles.detailText}>
-              Income <Text style={styles.detailAmount}>{formatRupiah(selected.income)}</Text>
+              Income{" "}
+              <Text style={[styles.detailAmount, styles.incomeAmount]}>
+                {formatRupiah(selected.income)}
+              </Text>
             </Text>
             <Text style={styles.detailText}>
-              Expense <Text style={styles.detailAmount}>{formatRupiah(selected.expense)}</Text>
+              Expense{" "}
+              <Text style={[styles.detailAmount, styles.expenseAmount]}>
+                {formatRupiah(selected.expense)}
+              </Text>
             </Text>
           </View>
         </View>
@@ -237,5 +243,12 @@ const useStyles = makeStyles(({ colors, spacing, fontSize }) => ({
   detailAmount: {
     fontWeight: "700",
     color: colors.text,
+  },
+  // Nominal diberi warna sama dengan daftar transaksi: pemasukan hijau, pengeluaran merah.
+  incomeAmount: {
+    color: colors.income,
+  },
+  expenseAmount: {
+    color: colors.expense,
   },
 }));

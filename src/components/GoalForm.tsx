@@ -1,4 +1,3 @@
-import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { router } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useEffect, useState } from "react";
@@ -9,6 +8,7 @@ import {
   AmountField,
   Chip,
   ChipRow,
+  DatePickerSheet,
   Field,
   FormActions,
   Screen,
@@ -77,6 +77,7 @@ export function GoalForm({ initialValue, onSubmit, onDelete }: GoalFormProps) {
   const [isEmergencyFund, setIsEmergencyFund] = useState(initialValue?.isEmergencyFund ?? false);
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSaving, setIsSaving] = useState(false);
+  const [isPickerOpen, setIsPickerOpen] = useState(false);
 
   // Saran nominal dana darurat, ditampilkan DUA-DUANYA supaya user memilih sendiri:
   // - 6 × pengeluaran 30 hari: patokan yang umum, tapi baru akurat kalau sebulan penuh tercatat.
@@ -96,17 +97,8 @@ export function GoalForm({ initialValue, onSubmit, onDelete }: GoalFormProps) {
       amount: suggestion.base * TARGET_EMERGENCY_MONTHS,
     }));
 
-  function openDatePicker() {
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    DateTimePickerAndroid.open({
-      value: targetDate !== null ? fromDateOnly(targetDate) : tomorrow,
-      mode: "date",
-      // Tenggat harus di masa depan. (Beda dengan DateField yang melarang tanggal masa depan.)
-      minimumDate: tomorrow,
-      onValueChange: (_event, date) => setTargetDate(toDateOnly(date)),
-    });
-  }
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
 
   function validate(): FormErrors {
     const result: FormErrors = {};
@@ -241,10 +233,22 @@ export function GoalForm({ initialValue, onSubmit, onDelete }: GoalFormProps) {
           <Chip
             label={targetDate !== null ? formatDate(fromDateOnly(targetDate)) : "Pick a date"}
             selected={targetDate !== null}
-            onPress={openDatePicker}
+            onPress={() => setIsPickerOpen(true)}
           />
         </ChipRow>
       </Field>
+      {isPickerOpen && (
+        <DatePickerSheet
+          value={targetDate !== null ? fromDateOnly(targetDate) : tomorrow}
+          // Tenggat harus di masa depan. (Beda dengan DateField yang melarang tanggal masa depan.)
+          minimumDate={tomorrow}
+          onConfirm={(date) => {
+            setTargetDate(toDateOnly(date));
+            setIsPickerOpen(false);
+          }}
+          onCancel={() => setIsPickerOpen(false)}
+        />
+      )}
     </Screen>
   );
 }

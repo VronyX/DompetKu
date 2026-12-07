@@ -4,6 +4,7 @@ export { AmountField } from "@/components/ui/AmountField";
 export { Button } from "@/components/ui/Button";
 export { Card } from "@/components/ui/Card";
 export { Chip, ChipRow } from "@/components/ui/Chip";
+export { DatePickerSheet } from "@/components/ui/DatePickerSheet";
 export { Field } from "@/components/ui/Field";
 export { FormActions } from "@/components/ui/FormActions";
 export { Screen } from "@/components/ui/Screen";
