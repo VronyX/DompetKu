@@ -18,12 +18,12 @@ type BudgetFormProps = {
   // Kosong = mode "Tambah"; terisi = mode "Ubah".
   initialValue?: BudgetInput;
   onSubmit: (input: BudgetInput) => Promise<void>;
-  // Konten tambahan di bawah tombol (tombol "Hapus" di halaman Ubah).
-  footer?: React.ReactNode;
+  // Hanya di halaman Ubah: menampilkan tombol Delete di baris tombol bawah.
+  onDelete?: () => void;
 };
 
 // Polanya sama dengan RecurringBillForm: satu useState per kolom, validate() mengembalikan error.
-export function BudgetForm({ initialValue, onSubmit, footer }: BudgetFormProps) {
+export function BudgetForm({ initialValue, onSubmit, onDelete }: BudgetFormProps) {
   const styles = useFormStyles();
   const { categories } = useCategories();
   const { budgets } = useBudgets();
@@ -75,7 +75,7 @@ export function BudgetForm({ initialValue, onSubmit, footer }: BudgetFormProps) 
   }
 
   return (
-    <Screen>
+    <Screen footer={<FormActions onSave={handleSave} isSaving={isSaving} onDelete={onDelete} />}>
       {/* --- Kategori --- */}
       <Field label="Expense category" error={errors.categoryId}>
         {categoryOptions.length === 0 ? (
@@ -109,10 +109,6 @@ export function BudgetForm({ initialValue, onSubmit, footer }: BudgetFormProps) 
           clearError("amount");
         }}
       />
-
-      <FormActions onSave={handleSave} isSaving={isSaving} />
-
-      {footer}
     </Screen>
   );
 }

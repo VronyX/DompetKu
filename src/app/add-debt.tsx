@@ -82,7 +82,7 @@ export default function AddDebt() {
   }
 
   return (
-    <Screen>
+    <Screen footer={<FormActions onSave={handleSave} isSaving={isSaving} />}>
       {/* --- Arah --- */}
       <Segment options={directionOptions} value={direction} onChange={setDirection} />
       <Text style={styles.hint}>{selectedOption?.hint}</Text>
@@ -142,7 +142,6 @@ export default function AddDebt() {
         maxLength={MAX_NOTE_LENGTH}
       />
 
-      <FormActions onSave={handleSave} isSaving={isSaving} />
     </Screen>
   );
 }

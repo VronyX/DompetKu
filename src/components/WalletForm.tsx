@@ -63,8 +63,10 @@ type WalletFormProps = {
   // balanceAdjustment: perubahan saldo yang harus dicatat sebagai transaksi "Other"
   // (+ pemasukan, - pengeluaran, 0 = tidak ada). Selalu 0 untuk dompet baru.
   onSubmit: (input: WalletInput, balanceAdjustment: number) => Promise<void>;
-  // Konten tambahan di bawah tombol (dipakai halaman Ubah untuk tombol "Arsipkan").
-  footer?: React.ReactNode;
+  // Konten tambahan di akhir area scroll (halaman Ubah: tombol "Pay Bill" kartu kredit).
+  extra?: React.ReactNode;
+  // Hanya di halaman Ubah: menampilkan tombol Delete di baris tombol bawah.
+  onDelete?: () => void;
 };
 
 export function WalletForm({
@@ -72,7 +74,8 @@ export function WalletForm({
   editingId,
   currentBalance,
   onSubmit,
-  footer,
+  extra,
+  onDelete,
 }: WalletFormProps) {
   const styles = useStyles();
   const { wallets } = useWallets();
@@ -206,7 +209,7 @@ export function WalletForm({
   }
 
   return (
-    <Screen>
+    <Screen footer={<FormActions onSave={handleSave} isSaving={isSaving} onDelete={onDelete} />}>
       {/* --- Nama --- */}
       <TextField
         label="Wallet name"
@@ -305,9 +308,7 @@ export function WalletForm({
         onChange={setExcludeFromTotal}
       />
 
-      <FormActions onSave={handleSave} isSaving={isSaving} />
-
-      {footer}
+      {extra}
     </Screen>
   );
 }

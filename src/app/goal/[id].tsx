@@ -3,7 +3,6 @@ import { Alert, Text, View } from "react-native";
 
 import { useFormStyles } from "@/components/formStyles";
 import { GoalForm } from "@/components/GoalForm";
-import { Button } from "@/components/ui";
 import { useSavingsGoals } from "@/context/SavingsGoalsContext";
 
 // Halaman "Ubah Target", mis. /goal/2. Polanya sama dengan budget/[id].tsx.
@@ -51,14 +50,7 @@ export default function EditGoal() {
         walletId: goal.walletId,
       }}
       onSubmit={(input) => updateGoal(goalId, input)}
-      footer={
-        <Button
-          title="Delete Goal"
-          variant="danger"
-          onPress={confirmArchive}
-          style={{ marginTop: 24 }}
-        />
-      }
+      onDelete={confirmArchive}
     />
   );
 }

@@ -2,7 +2,6 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Alert, Text, View } from "react-native";
 
 import { BudgetForm } from "@/components/BudgetForm";
-import { Button } from "@/components/ui";
 import { useFormStyles } from "@/components/formStyles";
 import { useBudgets } from "@/context/BudgetsContext";
 import { useCategories } from "@/context/CategoriesContext";
@@ -50,14 +49,7 @@ export default function EditBudget() {
     <BudgetForm
       initialValue={{ categoryId: budget.categoryId, amount: budget.amount }}
       onSubmit={(input) => updateBudget(budgetId, input)}
-      footer={
-        <Button
-          title="Delete Budget"
-          variant="danger"
-          onPress={confirmArchive}
-          style={{ marginTop: 24 }}
-        />
-      }
+      onDelete={confirmArchive}
     />
   );
 }
