@@ -6,6 +6,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 
 import { AppLock } from "@/components/AppLock";
 import { AutoBackup } from "@/components/AutoBackup";
+import { BillReminders } from "@/components/BillReminders";
 import { BudgetsProvider } from "@/context/BudgetsContext";
 import { CategoriesProvider } from "@/context/CategoriesContext";
 import { DebtsProvider } from "@/context/DebtsContext";
@@ -58,6 +59,9 @@ export default function RootLayout() {
                         {/* S-1: layar kunci (sidik jari / PIN HP) ditumpuk di atas semua halaman
                         kalau "App lock" dinyalakan di Settings. */}
                         <AppLock>
+                          {/* S-2: jadwalkan ulang pengingat tagihan saat data berubah + buka
+                          halaman Bills saat notifikasi diketuk. Tidak menampilkan apa-apa. */}
+                          <BillReminders />
                           {/* UI2-3: semua header tanpa bayangan/garis bawah, judul sedikit tebal. */}
                           <Stack
                             screenOptions={{

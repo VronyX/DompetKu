@@ -40,6 +40,13 @@
       ],
       "expo-sqlite",
       "expo-sharing",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/android-icon-monochrome.png",
+          "color": "#1C63B0"
+        }
+      ],
       "./plugins/withReleaseSigning",
       "./plugins/withDevVariant"
     ],
