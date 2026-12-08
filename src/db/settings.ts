@@ -18,7 +18,13 @@ export type SettingKey =
   // Waktu backup terakhir yang berhasil (ISO, mis. "2026-12-01T03:15:00.000Z").
   | "last_backup_at"
   // "1" = saldo di Dashboard disembunyikan (tombol mata, UI2-4). Kosong / "0" = tampil.
-  | "hide_balances";
+  | "hide_balances"
+  // "1" = kunci aplikasi dengan sidik jari / kunci layar HP (S-1). Kosong / "0" = mati.
+  | "app_lock"
+  // "1" = pengingat tagihan lewat notifikasi lokal (S-2). Kosong / "0" = mati.
+  | "bill_reminders"
+  // Pengingat berapa hari sebelum jatuh tempo: "0" | "1" | "3". Kosong = "1".
+  | "reminder_days_before";
 
 // Nilai setting, atau null kalau belum pernah diisi.
 export async function getSetting(db: SQLiteDatabase, key: SettingKey): Promise<string | null> {

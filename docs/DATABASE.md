@@ -244,6 +244,9 @@ Key yang dipakai:
 | `auto_backup` | `weekly` | Frekuensi backup otomatis ke Google Drive: `off` / `daily` / `weekly` / `monthly`. Kosong = `weekly`. Dicek setiap aplikasi dibuka (`src/components/AutoBackup.tsx`) |
 | `last_backup_at` | `2026-12-01T03:15:00.000Z` | Waktu backup terakhir yang berhasil (ISO, UTC), manual maupun otomatis. Ikut kembali ke nilai lama setelah restore |
 | `hide_balances` | `1` | Saldo di Dashboard disembunyikan (tombol mata di samping "Total balance", UI2-4). `1` = sembunyi; kosong / `0` = tampil |
+| `app_lock` | `1` | Kunci aplikasi dengan sidik jari / kunci layar HP (S-1, halaman Settings). `1` = aktif; kosong / `0` = mati |
+| `bill_reminders` | `1` | Pengingat tagihan rutin & kartu kredit lewat notifikasi lokal jam 08:00 (S-2). `1` = aktif; kosong / `0` = mati |
+| `reminder_days_before` | `1` | Pengingat dikirim berapa hari sebelum jatuh tempo: `0` (hari H), `1`, atau `3`. Kosong = `1` |
 
 ## Tabel `recurring_bills`
 
