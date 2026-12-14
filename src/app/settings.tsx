@@ -1,7 +1,9 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import * as LocalAuthentication from "expo-local-authentication";
+import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Alert, Pressable, Text, View } from "react-native";
 
 import { Button, Card, Screen, Segment, ToggleField, type SegmentOption } from "@/components/ui";
 import { useRecurringBills } from "@/context/RecurringBillsContext";
@@ -19,7 +21,7 @@ import {
   type ScheduledReminder,
 } from "@/lib/notifications";
 import { REMINDER_HORIZON_DAYS, type ReminderDaysBefore } from "@/lib/reminders";
-import { makeStyles } from "@/theme";
+import { makeStyles, useTheme } from "@/theme";
 
 // Segment hanya menerima string/boolean, jadi jumlah hari ditulis sebagai teks lalu diubah ke angka.
 type DaysOption = "0" | "1" | "3";
@@ -39,9 +41,21 @@ function formatFireAt(date: Date): string {
 // Halaman "Settings": pengaturan aplikasi yang disimpan di tabel settings.
 // - S-1: kunci aplikasi
 // - S-2: pengingat tagihan
+// - Backup: pintu masuk ke halaman Backup (dulu ada di menu FAB)
 export default function Settings() {
   const db = useSQLiteContext();
   const styles = useStyles();
+  const { colors } = useTheme();
+  // undefined = belum dimuat, null = belum pernah backup.
+  const [lastBackupAt, setLastBackupAt] = useState<string | null | undefined>(undefined);
+
+  // useFocusEffect (bukan useEffect): dijalankan ulang setiap kali halaman ini terlihat lagi,
+  // jadi setelah backup lalu kembali ke Settings, waktunya langsung terbarui.
+  useFocusEffect(
+    useCallback(() => {
+      getSetting(db, "last_backup_at").then(setLastBackupAt);
+    }, [db]),
+  );
   const { bills } = useRecurringBills();
   const { wallets } = useWallets();
   // null = setting belum dimuat dari database (bagiannya belum ditampilkan).
@@ -192,11 +206,34 @@ export default function Settings() {
           </>
         )}
       </Card>
+
+      <Card style={styles.section}>
+        <Text style={styles.title}>Backup</Text>
+        <Pressable
+          android_ripple={{ color: colors.primaryTint }}
+          style={({ pressed }) => [styles.linkRow, pressed && styles.pressed]}
+          onPress={() => router.push("/backup")}
+          accessibilityRole="button"
+        >
+          <Ionicons name="cloud-upload-outline" size={22} color={colors.primary} />
+          <View style={styles.linkText}>
+            <Text style={styles.rowText}>Google Drive backup</Text>
+            <Text style={styles.rowDetail}>
+              {lastBackupAt === undefined
+                ? " "
+                : lastBackupAt === null
+                  ? "No backup yet"
+                  : `Last backup: ${formatFireAt(new Date(lastBackupAt))}`}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
+        </Pressable>
+      </Card>
     </Screen>
   );
 }
 
-const useStyles = makeStyles(({ colors, spacing, fontSize }) => ({
+const useStyles = makeStyles(({ colors, spacing, fontSize, touch }) => ({
   section: {
     marginTop: spacing.md,
   },
@@ -235,5 +272,18 @@ const useStyles = makeStyles(({ colors, spacing, fontSize }) => ({
   },
   button: {
     marginTop: spacing.lg,
+  },
+  linkRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    minHeight: touch,
+    marginTop: spacing.sm,
+  },
+  linkText: {
+    flex: 1,
+  },
+  pressed: {
+    opacity: 0.8,
   },
 }));
