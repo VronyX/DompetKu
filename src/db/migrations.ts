@@ -337,6 +337,38 @@ const migrations: string[] = [
   INSERT INTO categories (name, type, icon, color, sort_order) VALUES
     ('Fees', 'expense', 'card', 'gray', 170);
   `,
+
+  // 16: valas yang dipantau + cache kurs (Tahap 14)
+  `
+  -- Valas yang SAYA PEGANG, cukup dipantau nilainya (bukan dompet: tidak ada transaksi valas).
+  -- Jumlahnya langsung diubah lewat form. Jadi tidak ikut Safe to spend, budget, atau laporan.
+  -- amount = SATUAN TERKECIL (sen), INTEGER: SGD 250,50 disimpan 25050. Sama seperti rupiah,
+  -- uang tidak pernah disimpan sebagai float. Semua mata uang dikali 100, termasuk JPY.
+  -- Mata uang yang sama boleh lebih dari satu baris (mis. "SGD tunai" dan "SGD di Wise").
+  CREATE TABLE foreign_holdings (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    -- Kode ISO 4217 huruf besar, mis. 'SGD'.
+    currency    TEXT    NOT NULL CHECK (currency GLOB '[A-Z][A-Z][A-Z]'),
+    amount      INTEGER NOT NULL CHECK (amount >= 0),
+    note        TEXT,
+    is_archived INTEGER NOT NULL DEFAULT 0 CHECK (is_archived IN (0, 1)),
+    created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
+    updated_at  TEXT    NOT NULL DEFAULT (datetime('now'))
+  );
+
+  -- Cache kurs terakhir dari internet, supaya nilai valas tetap tampil saat offline.
+  -- Satu baris per mata uang; setiap refresh menimpa barisnya.
+  -- idr_per_unit = harga 1 unit dalam rupiah (mis. 1 SGD = 12345.67). REAL boleh di sini karena
+  -- ini KURS, bukan nominal uang; hasil konversinya dibulatkan ke rupiah INTEGER oleh kode.
+  CREATE TABLE exchange_rates (
+    currency     TEXT PRIMARY KEY CHECK (currency GLOB '[A-Z][A-Z][A-Z]'),
+    idr_per_unit REAL NOT NULL CHECK (idr_per_unit > 0),
+    -- Tanggal kurs menurut sumbernya ("YYYY-MM-DD").
+    rate_date    TEXT NOT NULL,
+    -- Kapan kita mengambilnya (ISO). Dipakai untuk menentukan perlu refresh atau belum.
+    fetched_at   TEXT NOT NULL
+  );
+  `,
 ];
 
 // Versi skema terbaru = jumlah migrasi. Dipakai restore backup (Tahap 12c) untuk menolak backup

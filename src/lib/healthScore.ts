@@ -272,11 +272,14 @@ export function computeHealthScore(input: HealthInput): HealthScore {
 }
 
 // Kekayaan bersih = semua yang dimiliki − semua hutang.
-//   saldo dompet (kartu kredit sudah minus = tagihan, RDN ikut di sini) + piutang − hutang
+//   saldo dompet (kartu kredit sudah minus = tagihan, RDN ikut di sini) + valas (dalam rupiah,
+//   Tahap 14) + piutang − hutang
 export function netWorth(parts: {
   walletBalances: number;
+  // Opsional supaya pemanggil lama tetap jalan; tidak diisi = 0.
+  foreignCurrency?: number;
   receivable: number;
   payable: number;
 }): number {
-  return parts.walletBalances + parts.receivable - parts.payable;
+  return parts.walletBalances + (parts.foreignCurrency ?? 0) + parts.receivable - parts.payable;
 }

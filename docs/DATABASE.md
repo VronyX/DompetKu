@@ -37,6 +37,7 @@ yang nomornya > `user_version` dijalankan berurutan, masing-masing dalam satu tr
 | 13 | Kolom `wallets.exclude_from_total`, `transactions.exclude_from_report` |
 | 14 | Kolom `wallets.sort_order` (dompet lama diisi `sort_order = id`) |
 | 15 | Kolom `transactions.fee_for_id` + index; kategori pengeluaran "Fees" (lihat "Fee transfer") |
+| 16 | Tabel `foreign_holdings` (valas yang dipantau) + `exchange_rates` (cache kurs), Tahap 14 |
 
 Setiap kali koneksi dibuka juga dijalankan: `PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;`
 
@@ -399,6 +400,45 @@ Dihitung di `goalProgress()` (tidak disimpan):
 Saldo dompet target **tidak dihitung** sebagai uang siap pakai di "aman dibelanjakan"
 (`reservedWalletIds` di `computeSafeToSpend()`), tapi tetap ikut Total Saldo di beranda.
 
+## Tabel `foreign_holdings`
+
+Valas yang dipegang, **cukup dipantau nilainya** (Tahap 14, migrasi 16). Query di `src/db/foreignHoldings.ts`,
+helper murni di `src/lib/fxRates.ts` + `src/lib/currencies.ts`, state di `ForeignHoldingsContext`.
+
+| Kolom | Tipe | Aturan | Keterangan |
+| ----- | ---- | ------ | ---------- |
+| `id` | INTEGER | PK, AUTOINCREMENT | |
+| `currency` | TEXT | NOT NULL, CHECK `GLOB '[A-Z][A-Z][A-Z]'` | Kode ISO 4217, mis. `SGD` |
+| `amount` | INTEGER | NOT NULL, CHECK `>= 0` | **Satuan terkecil (sen)**: SGD 250,50 = `25050`. Semua mata uang ×100, termasuk JPY (tampil tanpa desimal) |
+| `note` | TEXT | boleh NULL | Keterangan, mis. "Cash" / "Wise". Maks 30 karakter (form) |
+| `is_archived` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | 1 = dihapus |
+| `created_at` | TEXT | NOT NULL, default `datetime('now')` | |
+| `updated_at` | TEXT | NOT NULL, default `datetime('now')` | |
+
+- **Bukan dompet, tidak ada transaksi.** Jumlahnya langsung diubah lewat form. Mata uang yang sama
+  boleh lebih dari satu baris.
+- Nilai rupiah **tidak disimpan**: `toIdr(amount, idr_per_unit) = round(amount × kurs ÷ 100)`.
+- Ikut **net worth** saja. **Tidak** ikut Total balance (punya kartu sendiri di Dashboard), Safe to spend,
+  uang tunai di skor kesehatan, budget, maupun laporan.
+
+## Tabel `exchange_rates`
+
+Cache kurs terakhir (migrasi 16), supaya nilai valas tetap tampil saat offline. Query di `src/db/exchangeRates.ts`.
+
+| Kolom | Tipe | Aturan | Keterangan |
+| ----- | ---- | ------ | ---------- |
+| `currency` | TEXT | PK, CHECK `GLOB '[A-Z][A-Z][A-Z]'` | Kode ISO 4217 |
+| `idr_per_unit` | REAL | NOT NULL, CHECK `> 0` | Harga 1 unit dalam rupiah. REAL boleh: ini kurs, bukan nominal uang |
+| `rate_date` | TEXT | NOT NULL | Tanggal kurs menurut sumbernya (`YYYY-MM-DD`) |
+| `fetched_at` | TEXT | NOT NULL | Kapan diambil (ISO) |
+
+- Sumber (gratis, tanpa API key, `src/lib/fxApi.ts`), dicoba berurutan: fawazahmed0 currency-api
+  (jsDelivr, lalu cermin `currency-api.pages.dev`), lalu open.er-api.com. Basis **USD**, lalu
+  `kurs IDR = (IDR per USD) ÷ (X per USD)`, karena basis IDR dibulatkan terlalu kasar oleh salah satu sumber.
+- Kurs sumber diperbarui **harian**. Diambil ulang saat aplikasi dibuka kalau sudah > 12 jam
+  (`isRateStale`) **dan** punya valas, atau lewat tarik-untuk-refresh. Tidak punya valas → tidak ada request.
+- Setiap refresh menimpa baris lewat `INSERT OR REPLACE` dalam satu transaksi. Kripto dibuang.
+
 ## Saham (tanpa tabel)
 
 Tahap 10c sengaja **tidak** mencatat portofolio saham (butuh harga terkini, repot diisi manual).
@@ -430,6 +470,7 @@ bobotnya dibagi ke komponen lain.
 - Predikat: ≥ 80 Sehat, ≥ 60 Cukup, ≥ 40 Perlu perhatian, sisanya Kurang sehat.
 
 **Kekayaan bersih** (`netWorth()`) = saldo semua dompet aktif (kartu kredit sudah minus, RDN ikut)
++ valas dalam rupiah (`foreign_holdings`, kurs tersimpan; baris tanpa kurs tidak dihitung)
 + piutang − hutang. Nilai saham tidak dihitung (tidak dicatat).
 
 ## Kartu "Payday?" (dulu "Gaji masuk")

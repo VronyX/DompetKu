@@ -185,6 +185,17 @@ describe("netWorth", () => {
       }),
     ).toBe(4_300_000);
   });
+
+  test("valas (sudah dalam rupiah) ikut dijumlahkan", () => {
+    expect(
+      netWorth({
+        walletBalances: 5_000_000,
+        foreignCurrency: 3_000_000,
+        receivable: 0,
+        payable: 1_000_000,
+      }),
+    ).toBe(7_000_000);
+  });
 });
 
 describe("savings rate saat gaji diundur", () => {

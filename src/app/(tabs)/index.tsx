@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-nati
 import { BrandGradient } from "@/components/BrandGradient";
 import { BudgetCard } from "@/components/BudgetCard";
 import { FabMenu } from "@/components/FabMenu";
+import { ForeignCurrencyCard } from "@/components/ForeignCurrencyCard";
 import { HealthCard } from "@/components/HealthCard";
 import { MonthlyCard } from "@/components/MonthlyCard";
 import { QuickInput } from "@/components/QuickInput";
@@ -153,6 +154,9 @@ export default function Dashboard() {
                 />
               ))}
             </ScrollView>
+
+            {/* Tahap 14: valas (hanya tampil kalau ada). Terpisah dari Total balance. */}
+            <ForeignCurrencyCard hideAmounts={hidden} />
 
             {/* UI2-4: dua kartu ringkas berdampingan -> Dashboard lebih pendek & lebih variatif. */}
             <View style={styles.pairRow}>
