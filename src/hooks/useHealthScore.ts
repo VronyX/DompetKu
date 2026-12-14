@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 
 import { useBudgets } from "@/context/BudgetsContext";
 import { useDebts } from "@/context/DebtsContext";
+import { useForeignHoldings } from "@/context/ForeignHoldingsContext";
 import { useRecurringBills } from "@/context/RecurringBillsContext";
 import { useSavingsGoals } from "@/context/SavingsGoalsContext";
 import { useTransactions } from "@/context/TransactionsContext";
@@ -36,6 +37,7 @@ export function useHealthScore(): HealthData {
   const { budgets } = useBudgets();
   const { bills, payday, salary, paydayOverride } = useRecurringBills();
   const { goals } = useSavingsGoals();
+  const { totalIdr: foreignTotalIdr } = useForeignHoldings();
 
   const [incomeExpense, setIncomeExpense] = useState<IncomeExpense>({ income: 0, expense: 0 });
   const [isLoading, setIsLoading] = useState(true);
@@ -109,6 +111,9 @@ export function useHealthScore(): HealthData {
     incomeExpense,
     netWorth: netWorth({
       walletBalances: countedWallets.reduce((sum, wallet) => sum + wallet.balance, 0),
+      // Tahap 14: valas ikut net worth, tapi TIDAK ikut uang tunai (liquidCash) di atas,
+      // karena tidak bisa langsung dibelanjakan dalam rupiah.
+      foreignCurrency: foreignTotalIdr,
       receivable,
       payable,
     }),

@@ -10,6 +10,7 @@ import { BillReminders } from "@/components/BillReminders";
 import { BudgetsProvider } from "@/context/BudgetsContext";
 import { CategoriesProvider } from "@/context/CategoriesContext";
 import { DebtsProvider } from "@/context/DebtsContext";
+import { ForeignHoldingsProvider } from "@/context/ForeignHoldingsContext";
 import { RecurringBillsProvider } from "@/context/RecurringBillsContext";
 import { SavingsGoalsProvider } from "@/context/SavingsGoalsContext";
 import { TransactionsProvider } from "@/context/TransactionsContext";
@@ -50,6 +51,8 @@ export default function RootLayout() {
           CategoriesProvider & SavingsGoalsProvider hanya butuh database, jadi boleh di luar
           semuanya (uang terkumpul target tabungan = saldo dompet, dibaca dari WalletsContext). */}
           <CategoriesProvider>
+            {/* Tahap 14: valas + kurs. Hanya butuh database; dipakai Dashboard & net worth. */}
+            <ForeignHoldingsProvider>
             <SavingsGoalsProvider>
               <WalletsProvider>
                 <RecurringBillsProvider>
@@ -188,6 +191,24 @@ export default function RootLayout() {
                               }}
                             />
                             <Stack.Screen
+                              name="foreign-currency"
+                              options={{ title: "Foreign Currency" }}
+                            />
+                            <Stack.Screen
+                              name="add-holding"
+                              options={{
+                                title: "Add Foreign Currency",
+                                presentation: "modal",
+                              }}
+                            />
+                            <Stack.Screen
+                              name="holding/[id]"
+                              options={{
+                                title: "Edit Foreign Currency",
+                                presentation: "modal",
+                              }}
+                            />
+                            <Stack.Screen
                               name="average-down"
                               options={{ title: "Average Down Calculator" }}
                             />
@@ -211,6 +232,7 @@ export default function RootLayout() {
                 </RecurringBillsProvider>
               </WalletsProvider>
             </SavingsGoalsProvider>
+            </ForeignHoldingsProvider>
           </CategoriesProvider>
         </SQLiteProvider>
       </ThemeProvider>

@@ -19,6 +19,7 @@ const items: MenuItem[] = [
   { label: "Settings", icon: "settings-outline", href: "/settings" },
   { label: "Backup", icon: "cloud-upload-outline", href: "/backup" },
   { label: "Average down", icon: "calculator-outline", href: "/average-down" },
+  { label: "Foreign currency", icon: "globe-outline", href: "/foreign-currency" },
   { label: "Health score", icon: "pulse-outline", href: "/health" },
   { label: "Savings goals", icon: "flag-outline", href: "/goals" },
   { label: "Debts", icon: "people-outline", href: "/debts" },

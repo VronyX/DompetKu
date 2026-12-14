@@ -50,7 +50,8 @@ export default function Health() {
           {formatRupiah(netWorth)}
         </Text>
         <Text style={styles.detail}>
-          All wallet balances (including RDN; credit card bills already subtracted) + receivables − debts.
+          All wallet balances (including RDN; credit card bills already subtracted) + foreign currency
+          (in rupiah, latest rates) + receivables − debts.
         </Text>
       </View>
 
