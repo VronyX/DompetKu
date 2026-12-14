@@ -35,7 +35,7 @@ function toFormType(value: string | undefined): TransactionType {
 
 // Halaman "Tambah Transaksi": form kosong (atau terisi sebagian), saat disimpan -> INSERT.
 export default function AddTransaction() {
-  const { addTransaction } = useTransactions();
+  const { addTransaction, addPaidForSomeone } = useTransactions();
   const params = useLocalSearchParams<AddTransactionParams>();
 
   const prefill: Partial<TransactionInput> = {
@@ -51,6 +51,7 @@ export default function AddTransaction() {
     <TransactionForm
       prefill={prefill}
       onSubmit={(input, fee) => addTransaction(input, { fee })}
+      onSubmitForSomeone={addPaidForSomeone}
     />
   );
 }
