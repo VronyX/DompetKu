@@ -1,171 +1,171 @@
-# Desain Database Dompetku
+# Dompetku Database Design
 
-- Engine: SQLite (`expo-sqlite`), file `dompetku.db` di HP.
-- Dibuka oleh `<SQLiteProvider>` di `src/app/_layout.tsx`; migrasi dijalankan lewat `onInit`.
-- Kode migrasi: `src/db/migrations.ts`. Query per tabel: `src/db/<tabel>.ts`.
+- Engine: SQLite (`expo-sqlite`), file `dompetku.db` on the phone.
+- Opened by `<SQLiteProvider>` in `src/app/_layout.tsx`; migrations run through `onInit`.
+- Migration code: `src/db/migrations.ts`. Queries per table: `src/db/<table>.ts`.
 
-## Aturan umum
+## General rules
 
-- Nominal uang = `INTEGER` rupiah, tidak pernah desimal/float.
-- Saldo **tidak disimpan**; dihitung dari `initial_balance` + transaksi.
-- Hapus = arsip (`is_archived = 1`), baris tidak benar-benar dihapus.
-- Boolean disimpan sebagai `INTEGER` 0/1 (SQLite tidak punya tipe boolean).
-- Waktu disimpan sebagai `TEXT` UTC format `YYYY-MM-DD HH:MM:SS` (`datetime('now')`).
-- Nama kolom `snake_case` di database, diubah ke `camelCase` di TypeScript (lihat `toWallet()`).
+- Money amounts = `INTEGER` rupiah, never decimal/float.
+- Balances are **not stored**; they are computed from `initial_balance` + transactions.
+- Delete = archive (`is_archived = 1`); rows are never really deleted.
+- Booleans are stored as `INTEGER` 0/1 (SQLite has no boolean type).
+- Timestamps are stored as `TEXT` in UTC, format `YYYY-MM-DD HH:MM:SS` (`datetime('now')`).
+- Column names are `snake_case` in the database and converted to `camelCase` in TypeScript (see `toWallet()`).
 
-## Migrasi
+## Migrations
 
-Versi skema disimpan di `PRAGMA user_version`. Saat aplikasi dibuka, setiap migrasi
-yang nomornya > `user_version` dijalankan berurutan, masing-masing dalam satu transaksi.
+The schema version is stored in `PRAGMA user_version`. When the app opens, every migration
+whose number is > `user_version` runs in order, each inside its own transaction.
 
-**Jangan pernah mengubah migrasi lama.** Perubahan skema = tambahkan entri baru di akhir array.
+**Never edit an old migration.** A schema change = a new entry appended to the end of the array.
 
-| Versi | Isi |
-| ----- | --- |
-| 1 | Tabel `wallets` + unique index nama dompet aktif |
-| 2 | Tabel `transactions` + index `wallet_id`, `to_wallet_id`, `occurred_at` |
-| 3 | Tabel `categories` + seed kategori bawaan; kolom `transactions.category_id` + index |
-| 4 | Kolom kartu kredit di `wallets`: `credit_limit`, `statement_day`, `due_day` |
-| 5 | Tabel `settings` + tabel `recurring_bills`; kolom `transactions.recurring_bill_id`, `transactions.bill_period` + index |
-| 6 | Tabel `debts`; kolom `transactions.debt_id` + index |
-| 7 | Kolom `debts.forgiven_amount` |
-| 8 | Tabel `budgets` + unique index kategori budget aktif |
-| 9 | Tabel `savings_goals` + unique index dompet target aktif |
-| 10 | Kolom `savings_goals.is_emergency_fund` + unique index (maks. satu dana darurat aktif) |
-| 11 | Kolom `categories.icon`, `categories.color`; nama kategori bawaan diganti ke bahasa Inggris + diberi ikon/warna |
-| 12 | Kolom `categories.sort_order`; 13 kategori bawaan baru (9 pengeluaran, 4 pemasukan) |
-| 13 | Kolom `wallets.exclude_from_total`, `transactions.exclude_from_report` |
-| 14 | Kolom `wallets.sort_order` (dompet lama diisi `sort_order = id`) |
-| 15 | Kolom `transactions.fee_for_id` + index; kategori pengeluaran "Fees" (lihat "Fee transfer") |
-| 16 | Tabel `foreign_holdings` (valas yang dipantau) + `exchange_rates` (cache kurs), Tahap 14 |
-| 17 | Kolom `transactions.bill_month`, `transactions.installment_months` (belanja kartu kredit / paylater: bulan tagihan + cicilan) |
+| Version | Contents |
+| ------- | -------- |
+| 1 | `wallets` table + unique index on active wallet names |
+| 2 | `transactions` table + indexes on `wallet_id`, `to_wallet_id`, `occurred_at` |
+| 3 | `categories` table + seeded default categories; `transactions.category_id` column + index |
+| 4 | Credit card columns on `wallets`: `credit_limit`, `statement_day`, `due_day` |
+| 5 | `settings` table + `recurring_bills` table; `transactions.recurring_bill_id`, `transactions.bill_period` columns + index |
+| 6 | `debts` table; `transactions.debt_id` column + index |
+| 7 | `debts.forgiven_amount` column |
+| 8 | `budgets` table + unique index on active budget categories |
+| 9 | `savings_goals` table + unique index on active goal wallets |
+| 10 | `savings_goals.is_emergency_fund` column + unique index (at most one active emergency fund) |
+| 11 | `categories.icon`, `categories.color` columns; default categories renamed to English and given icons/colors |
+| 12 | `categories.sort_order` column; 13 new default categories (9 expense, 4 income) |
+| 13 | `wallets.exclude_from_total`, `transactions.exclude_from_report` columns |
+| 14 | `wallets.sort_order` column (existing wallets get `sort_order = id`) |
+| 15 | `transactions.fee_for_id` column + index; "Fees" expense category (see "Transfer fees") |
+| 16 | `foreign_holdings` table (tracked foreign currency) + `exchange_rates` table (rate cache) |
+| 17 | `transactions.bill_month`, `transactions.installment_months` columns (credit card / PayLater purchases: billing month + installments) |
 
-Setiap kali koneksi dibuka juga dijalankan: `PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;`
+Every time the connection opens it also runs: `PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;`
 
-## Tabel `wallets`
+## Table `wallets`
 
-Dompet / rekening: bank, e-wallet, tunai, kartu kredit.
+Wallets / accounts: bank, e-wallet, cash, credit card (also used for PayLater).
 
-| Kolom | Tipe | Aturan | Keterangan |
-| ----- | ---- | ------ | ---------- |
+| Column | Type | Rules | Notes |
+| ------ | ---- | ----- | ----- |
 | `id` | INTEGER | PK, AUTOINCREMENT | |
-| `name` | TEXT | NOT NULL | Maks 30 karakter (divalidasi di form) |
+| `name` | TEXT | NOT NULL | Max 30 characters (validated in the form) |
 | `type` | TEXT | NOT NULL, CHECK in (`bank`, `ewallet`, `cash`, `credit_card`) | |
-| `initial_balance` | INTEGER | NOT NULL, default 0 | Rupiah. Kartu kredit: negatif (tagihan/utang) |
-| `is_archived` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | 1 = dihapus (disembunyikan) |
+| `initial_balance` | INTEGER | NOT NULL, default 0 | Rupiah. Credit card: negative (bill/debt) |
+| `is_archived` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | 1 = deleted (hidden) |
 | `created_at` | TEXT | NOT NULL, default `datetime('now')` | |
-| `updated_at` | TEXT | NOT NULL, default `datetime('now')` | Di-update manual oleh query UPDATE |
-| `credit_limit` | INTEGER | boleh NULL, CHECK NULL atau `> 0` | Migrasi 4. Limit kartu kredit (rupiah) |
-| `statement_day` | INTEGER | boleh NULL, CHECK NULL atau 1–31 | Migrasi 4. Tanggal cetak tagihan tiap bulan |
-| `due_day` | INTEGER | boleh NULL, CHECK NULL atau 1–31 | Migrasi 4. Tanggal jatuh tempo tiap bulan |
-| `exclude_from_total` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | Migrasi 13. 1 = saldo tidak dijumlahkan ke Total balance, Safe to spend, net worth, dan skor kesehatan (uang tunai & tagihan kartu kredit). Saldonya sendiri tetap dihitung & tampil |
-| `sort_order` | INTEGER | NOT NULL, default 0 | Migrasi 14. Urutan tampil (kecil = di atas), diatur di halaman Reorder Wallets (`reorderWallets()` menulis ulang 1, 2, 3, ... dalam satu transaksi). Dompet baru = `MAX(sort_order) + 1` (paling akhir). Query membaca `ORDER BY sort_order, id` |
+| `updated_at` | TEXT | NOT NULL, default `datetime('now')` | Updated manually by UPDATE queries |
+| `credit_limit` | INTEGER | nullable, CHECK NULL or `> 0` | Migration 4. Credit limit (rupiah) |
+| `statement_day` | INTEGER | nullable, CHECK NULL or 1–31 | Migration 4. Monthly statement day |
+| `due_day` | INTEGER | nullable, CHECK NULL or 1–31 | Migration 4. Monthly due day |
+| `exclude_from_total` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | Migration 13. 1 = balance is not added to Total balance, Safe to spend, net worth, or the health score (cash & credit card bills). The wallet's own balance is still computed and shown |
+| `sort_order` | INTEGER | NOT NULL, default 0 | Migration 14. Display order (lower = higher up), set on the Reorder Wallets screen (`reorderWallets()` rewrites 1, 2, 3, ... in one transaction). New wallet = `MAX(sort_order) + 1` (last). Queries read `ORDER BY sort_order, id` |
 
-Kolom `credit_limit`, `statement_day`, `due_day` **hanya** diisi untuk `type = 'credit_card'`;
-dompet lain selalu NULL (diatur oleh form, `WalletForm.tsx`). Untuk kartu kredit pun boleh NULL
-(belum diisi). Kalau tanggalnya tidak ada di bulan itu (mis. 31 di Februari), dipakai hari
-terakhir bulan itu (lihat `nextDayOfMonth()` di `src/lib/creditCard.ts`).
+`credit_limit`, `statement_day` and `due_day` are filled **only** for `type = 'credit_card'`;
+other wallets are always NULL (enforced by the form, `WalletForm.tsx`). Even for credit cards they may be NULL
+(not filled in yet). If the day doesn't exist in a month (e.g. 31 in February), the last day of
+that month is used (see `nextDayOfMonth()` in `src/lib/creditCard.ts`).
 
-Index:
+Indexes:
 
-- `idx_wallets_active_name`: UNIQUE pada `name COLLATE NOCASE` **WHERE `is_archived = 0`**.
-  Nama dompet aktif tidak boleh kembar (huruf besar/kecil dianggap sama);
-  dompet yang diarsipkan tidak ikut dicek.
+- `idx_wallets_active_name`: UNIQUE on `name COLLATE NOCASE` **WHERE `is_archived = 0`**.
+  Active wallet names must be unique (case-insensitive); archived wallets are not checked.
 
-## Tabel `transactions`
+## Table `transactions`
 
-Setiap uang masuk/keluar/pindah. Form transaksi memakai `expense`, `income`, dan `transfer` (Tahap 7).
-`debt_out`/`debt_in` hanya dibuat lewat halaman Hutang & Piutang / Split Bill (Tahap 9) atau sakelar "Paid for someone else" di form Tambah Transaksi, selalu dengan `debt_id`.
+Every money in / out / move. The transaction form uses `expense`, `income` and `transfer`.
+`debt_out`/`debt_in` are only created through the Debts screen / Split Bill, or the
+"Paid for / by someone else" toggles in the Add Transaction form, always with a `debt_id`.
 
-| Kolom | Tipe | Aturan | Keterangan |
-| ----- | ---- | ------ | ---------- |
+| Column | Type | Rules | Notes |
+| ------ | ---- | ----- | ----- |
 | `id` | INTEGER | PK, AUTOINCREMENT | |
-| `wallet_id` | INTEGER | NOT NULL, FK `wallets(id)` ON DELETE RESTRICT | Dompet asal |
-| `to_wallet_id` | INTEGER | FK `wallets(id)` ON DELETE RESTRICT, boleh NULL | Dompet tujuan, **hanya** untuk `transfer` |
+| `wallet_id` | INTEGER | NOT NULL, FK `wallets(id)` ON DELETE RESTRICT | Source wallet |
+| `to_wallet_id` | INTEGER | FK `wallets(id)` ON DELETE RESTRICT, nullable | Destination wallet, **only** for `transfer` |
 | `type` | TEXT | NOT NULL, CHECK in (`expense`, `income`, `transfer`, `debt_out`, `debt_in`) | |
-| `amount` | INTEGER | NOT NULL, CHECK `> 0` | Rupiah, selalu positif. Arah uang ditentukan `type` |
-| `note` | TEXT | boleh NULL | Catatan. Kosong disimpan NULL |
-| `category_id` | INTEGER | FK `categories(id)` ON DELETE RESTRICT, boleh NULL | Ditambahkan di migrasi 3. NULL = tanpa kategori (transaksi lama, atau transfer/hutang) |
-| `occurred_at` | TEXT | NOT NULL | Kapan transaksi terjadi (UTC, `YYYY-MM-DD HH:MM:SS`), dipilih user |
-| `status` | TEXT | NOT NULL, default `confirmed`, CHECK in (`confirmed`, `draft`) | `draft` = dari notifikasi, belum dihitung |
-| `is_archived` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | 1 = dihapus |
-| `created_at` | TEXT | NOT NULL, default `datetime('now')` | Kapan dicatat |
-| `updated_at` | TEXT | NOT NULL, default `datetime('now')` | Di-update manual oleh query UPDATE |
-| `recurring_bill_id` | INTEGER | FK `recurring_bills(id)` ON DELETE RESTRICT, boleh NULL | Migrasi 5. Tagihan rutin yang dibayar oleh transaksi ini |
-| `bill_period` | TEXT | boleh NULL, CHECK NULL atau `GLOB 'YYYY-MM'` | Migrasi 5. Bulan tagihan yang dibayar, mis. `2026-12` |
-| `debt_id` | INTEGER | FK `debts(id)` ON DELETE RESTRICT, boleh NULL | Migrasi 6. Hutang/piutang milik transaksi ini. Diisi untuk `debt_out`/`debt_in`, dan untuk `expense` dari "Paid by someone else" (pasangan `debt_in`-nya, lihat tabel `debts`). Diatur kode, bukan CHECK |
-| `exclude_from_report` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | Migrasi 13. 1 = tidak ikut laporan pemasukan/pengeluaran (lihat "Exclude" di bawah). Saldo dompet **tetap** berubah. Hanya bisa 1 untuk `expense`/`income` (dijaga `excludeValue()` di `src/db/transactions.ts`) |
-| `fee_for_id` | INTEGER | FK `transactions(id)` ON DELETE RESTRICT, boleh NULL | Migrasi 15. Baris ini = fee milik transfer dengan id ini. Hanya diisi untuk `expense` fee (diatur kode). Lihat "Fee transfer" di bawah |
-| `bill_month` | TEXT | boleh NULL, CHECK format `YYYY-MM` | Migrasi 17. Bulan **jatuh tempo** tagihan pertama yang memuat belanja ini (mis. `2027-01` = tagihan yang jatuh tempo Januari 2027). Hanya untuk `expense` dari dompet `credit_card` (form transaksi). NULL = ikut tagihan terdekat (transaksi lama, input cepat). Beda dengan `bill_period` (tagihan rutin). Lihat "Kartu kredit" di bawah |
-| `installment_months` | INTEGER | NOT NULL, default 1, CHECK 1–36 | Migrasi 17. Dicicil berapa bulan; 1 = tidak dicicil. Untuk jenis lain / tanpa `bill_month` selalu 1 (dijaga `billingValues()` di `src/db/transactions.ts`) |
+| `amount` | INTEGER | NOT NULL, CHECK `> 0` | Rupiah, always positive. The direction comes from `type` |
+| `note` | TEXT | nullable | Empty is stored as NULL |
+| `category_id` | INTEGER | FK `categories(id)` ON DELETE RESTRICT, nullable | Migration 3. NULL = no category (old transactions, or transfers/debts) |
+| `occurred_at` | TEXT | NOT NULL | When the transaction happened (UTC, `YYYY-MM-DD HH:MM:SS`), chosen by the user |
+| `status` | TEXT | NOT NULL, default `confirmed`, CHECK in (`confirmed`, `draft`) | `draft` = reserved, not counted (currently unused) |
+| `is_archived` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | 1 = deleted |
+| `created_at` | TEXT | NOT NULL, default `datetime('now')` | When it was recorded |
+| `updated_at` | TEXT | NOT NULL, default `datetime('now')` | Updated manually by UPDATE queries |
+| `recurring_bill_id` | INTEGER | FK `recurring_bills(id)` ON DELETE RESTRICT, nullable | Migration 5. The recurring bill this transaction pays |
+| `bill_period` | TEXT | nullable, CHECK NULL or `GLOB 'YYYY-MM'` | Migration 5. The bill month being paid, e.g. `2026-12` |
+| `debt_id` | INTEGER | FK `debts(id)` ON DELETE RESTRICT, nullable | Migration 6. The debt/receivable this transaction belongs to. Set for `debt_out`/`debt_in`, and for the `expense` of a "Paid by someone else" pair (see the `debts` table). Enforced in code, not by a CHECK |
+| `exclude_from_report` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | Migration 13. 1 = left out of income/expense reports (see "Exclude" below). The wallet balance **still** changes. Can only be 1 for `expense`/`income` (guarded by `excludeValue()` in `src/db/transactions.ts`) |
+| `fee_for_id` | INTEGER | FK `transactions(id)` ON DELETE RESTRICT, nullable | Migration 15. This row is the fee of the transfer with this id. Only set for fee `expense` rows (in code). See "Transfer fees" below |
+| `bill_month` | TEXT | nullable, CHECK format `YYYY-MM` | Migration 17. The **due month** of the first bill that contains this purchase (e.g. `2027-01` = the bill due in January 2027). Only for `expense` from a `credit_card` wallet (transaction form). NULL = nearest bill (old transactions, quick input). Different from `bill_period` (recurring bills). See "Credit cards" below |
+| `installment_months` | INTEGER | NOT NULL, default 1, CHECK 1–36 | Migration 17. Number of monthly installments; 1 = paid in full. Always 1 for other types / without `bill_month` (guarded by `billingValues()` in `src/db/transactions.ts`) |
 
-`recurring_bill_id` dan `bill_period` diisi **bersamaan** (atau NULL bersamaan), hanya lewat tombol
-"Bayar" di halaman Gajian & Tagihan (`insertTransaction(..., billLink)`). Form Ubah Transaksi tidak
-mengubah keduanya. Bulan disimpan terpisah dari `occurred_at` supaya bayar lebih awal / terlambat
-tetap tercatat untuk bulan yang benar.
+`recurring_bill_id` and `bill_period` are set **together** (or both NULL), only through the
+"Pay" button on the Bills screen (`insertTransaction(..., billLink)`). The Edit Transaction form doesn't
+change them. The month is stored separately from `occurred_at` so paying early / late is still
+recorded for the right month.
 
-Constraint tabel:
+Table constraints:
 
-- `CHECK ((type = 'transfer') = (to_wallet_id IS NOT NULL))`: transfer wajib punya tujuan, jenis lain tidak boleh.
-- `CHECK (to_wallet_id IS NULL OR to_wallet_id <> wallet_id)`: tidak bisa transfer ke dompet yang sama.
+- `CHECK ((type = 'transfer') = (to_wallet_id IS NOT NULL))`: a transfer must have a destination, other types must not.
+- `CHECK (to_wallet_id IS NULL OR to_wallet_id <> wallet_id)`: no transfers to the same wallet.
 
-Index: `idx_transactions_wallet` (`wallet_id`), `idx_transactions_to_wallet` (`to_wallet_id`),
+Indexes: `idx_transactions_wallet` (`wallet_id`), `idx_transactions_to_wallet` (`to_wallet_id`),
 `idx_transactions_occurred_at` (`occurred_at`), `idx_transactions_category` (`category_id`),
 `idx_transactions_recurring_bill` (`recurring_bill_id`), `idx_transactions_debt` (`debt_id`),
 `idx_transactions_fee_for` (`fee_for_id`).
 
-Form Ubah Transaksi tidak mengubah `debt_id`, dan untuk transaksi hutang jenis serta kategorinya dikunci.
+The Edit Transaction form doesn't change `debt_id`, and for debt transactions the type and category are locked.
 
-### Fee transfer (migrasi 15)
+### Transfer fees (migration 15)
 
-Transfer bisa kena biaya (mis. BI-FAST Rp2.500). Fee **bukan** kolom di baris transfer, tapi baris
-`expense` terpisah dengan `fee_for_id` = id transfer:
+A transfer can have a fee (e.g. BI-FAST Rp2,500). The fee is **not** a column on the transfer row, but a
+separate `expense` row with `fee_for_id` = the transfer's id:
 
-| Kolom fee | Isi |
-| --------- | --- |
-| `wallet_id` | = `wallet_id` transfer (fee selalu dipotong dari dompet asal) |
-| `amount` | nominal fee (> 0) |
-| `category_id` | kategori "Fees" |
-| `note` | `Transfer fee` atau `Transfer fee (<catatan transfer>)` |
-| `occurred_at`, `exclude_from_report` | ikut transfer / dompet asal |
+| Fee column | Value |
+| ---------- | ----- |
+| `wallet_id` | = the transfer's `wallet_id` (the fee always comes out of the source wallet) |
+| `amount` | fee amount (> 0) |
+| `category_id` | the "Fees" category |
+| `note` | `Transfer fee` or `Transfer fee (<transfer note>)` |
+| `occurred_at`, `exclude_from_report` | follow the transfer / source wallet |
 
-Alasannya: rumus saldo tidak perlu diubah, dan fee otomatis masuk laporan pengeluaran, budget, dan donut
-(transfer sendiri tetap tidak masuk laporan).
+Why: the balance formula doesn't need to change, and the fee automatically shows up in expense reports,
+budgets and the donut chart (the transfer itself stays out of reports).
 
-Aturan (semuanya di `TransactionsContext`, `syncTransferFee()`, dalam satu `withTransactionAsync` dengan transfernya):
+Rules (all in `TransactionsContext`, `syncTransferFee()`, inside the same `withTransactionAsync` as the transfer):
 
-- Maksimal satu fee aktif per transfer.
-- Tambah/ubah transfer: fee diisi → INSERT atau UPDATE baris fee (disamakan lagi dengan transfernya);
-  fee dikosongkan / 0, atau jenisnya diganti dari transfer → baris fee diarsipkan.
-- Hapus transfer → fee ikut diarsipkan.
-- Baris fee tidak bisa diubah/dihapus sendiri; halaman ubahnya mengarahkan ke transfernya.
+- At most one active fee per transfer.
+- Add/edit a transfer: fee filled in → INSERT or UPDATE the fee row (synced with the transfer again);
+  fee cleared / 0, or the type changed away from transfer → the fee row is archived.
+- Deleting a transfer archives its fee too.
+- A fee row can't be edited/deleted on its own; its edit screen points to the transfer.
 
-## Tabel `categories`
+## Table `categories`
 
-Kategori pengeluaran & pemasukan (Tahap 6). Transfer dan hutang tidak berkategori.
+Expense & income categories. Transfers and debts have no category.
 
-| Kolom | Tipe | Aturan | Keterangan |
-| ----- | ---- | ------ | ---------- |
+| Column | Type | Rules | Notes |
+| ------ | ---- | ----- | ----- |
 | `id` | INTEGER | PK, AUTOINCREMENT | |
 | `name` | TEXT | NOT NULL | |
 | `type` | TEXT | NOT NULL, CHECK in (`expense`, `income`) | |
-| `icon` | TEXT | NOT NULL, default `'pricetag'` | Migrasi 11. Nama ikon Ionicons; nama tak dikenal → ikon `pricetag` |
-| `color` | TEXT | NOT NULL, default `'gray'` | Migrasi 11. **Kunci** warna (`blue`, `orange`, `teal`, `yellow`, `pink`, `purple`, `red`, `green`, `gray`); hex-nya di `src/theme/colors.ts` (`colors.category`). Tanpa CHECK; kunci tak dikenal dibaca `gray`. Migrasi 12 menambah `indigo`, `cyan`, `lime`, `brown` |
-| `sort_order` | INTEGER | NOT NULL, default 500 | Migrasi 12. Urutan tampil (`ORDER BY sort_order, id`); kelipatan 10, `999` = "Other" (selalu terakhir) |
-| `is_archived` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | 1 = dihapus |
+| `icon` | TEXT | NOT NULL, default `'pricetag'` | Migration 11. Ionicons name; unknown names → `pricetag` icon |
+| `color` | TEXT | NOT NULL, default `'gray'` | Migration 11. Color **key** (`blue`, `orange`, `teal`, `yellow`, `pink`, `purple`, `red`, `green`, `gray`); the hex values live in `src/theme/colors.ts` (`colors.category`). No CHECK; unknown keys are read as `gray`. Migration 12 adds `indigo`, `cyan`, `lime`, `brown` |
+| `sort_order` | INTEGER | NOT NULL, default 500 | Migration 12. Display order (`ORDER BY sort_order, id`); multiples of 10, `999` = "Other" (always last) |
+| `is_archived` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | 1 = deleted |
 | `created_at` | TEXT | NOT NULL, default `datetime('now')` | |
 | `updated_at` | TEXT | NOT NULL, default `datetime('now')` | |
 
-Index:
+Indexes:
 
-- `idx_categories_active_name`: UNIQUE pada (`type`, `name COLLATE NOCASE`) **WHERE `is_archived = 0`**.
-  "Other" boleh ada di pengeluaran dan pemasukan sekaligus.
+- `idx_categories_active_name`: UNIQUE on (`type`, `name COLLATE NOCASE`) **WHERE `is_archived = 0`**.
+  "Other" can exist for both expense and income.
 
-Kategori bawaan (seed migrasi 3, diganti nama + diberi ikon/warna di migrasi 11 lewat `UPDATE`,
-jadi `id` tetap sama):
+Default categories (seeded in migration 3, renamed and given icons/colors in migration 11 via `UPDATE`,
+so the `id` stays the same):
 
-| Jenis | Nama (migrasi 3 → 11) | Ikon | Warna |
-| ----- | --------------------- | ---- | ----- |
+| Type | Name (migration 3 → 11) | Icon | Color |
+| ---- | ----------------------- | ---- | ----- |
 | expense | Makan & Minum → Food & Drink | `fast-food` | orange |
 | expense | Transportasi → Transport | `car` | blue |
 | expense | Belanja → Shopping | `bag-handle` | pink |
@@ -178,10 +178,10 @@ jadi `id` tetap sama):
 | income | Bonus | `gift` | teal |
 | income | Lainnya → Other | `ellipsis-horizontal` | gray |
 
-Kategori tambahan (migrasi 12, `INSERT`), beserta `sort_order` semua kategori:
+Extra categories (migration 12, `INSERT`), with the `sort_order` of every category:
 
-| Jenis | Urutan | Nama | Ikon | Warna |
-| ----- | ------ | ---- | ---- | ----- |
+| Type | Order | Name | Icon | Color |
+| ---- | ----- | ---- | ---- | ----- |
 | expense | 10 | Food & Drink | `fast-food` | orange |
 | expense | 20 | **Groceries** | `cart` | lime |
 | expense | 30 | Transport | `car` | blue |
@@ -198,7 +198,7 @@ Kategori tambahan (migrasi 12, `INSERT`), beserta `sort_order` semua kategori:
 | expense | 140 | **Gifts & Donations** | `heart` | red |
 | expense | 150 | **Travel** | `airplane` | cyan |
 | expense | 160 | **Sports** | `barbell` | lime |
-| expense | 170 | Fees (migrasi 15) | `card` | gray |
+| expense | 170 | Fees (migration 15) | `card` | gray |
 | expense | 999 | Other | `ellipsis-horizontal` | gray |
 | income | 10 | Salary | `cash` | green |
 | income | 20 | Bonus | `gift` | teal |
@@ -208,385 +208,387 @@ Kategori tambahan (migrasi 12, `INSERT`), beserta `sort_order` semua kategori:
 | income | 60 | **Refund** | `return-down-back` | cyan |
 | income | 999 | Other | `ellipsis-horizontal` | gray |
 
-(Tebal = baru di migrasi 12.)
+(Bold = new in migration 12.)
 
-Kamus kata kunci di `src/lib/categorize.ts` merujuk ke **nama** kategori ini (kata kuncinya tetap
-bahasa Indonesia). Kode lain yang merujuk nama: "Salary" (`SalaryCard`, `reports.ts`),
-"Other" (`TransactionsContext`, lebih bayar), "Bills" (default `RecurringBillForm`),
-"Fees" (`TransactionsContext`, fee transfer).
-Kalau nanti ada fitur ganti nama kategori, kamus itu perlu dipindah ke database.
+The keyword dictionary in `src/lib/categorize.ts` refers to these category **names** (the keywords
+themselves stay in Indonesian). Other code that refers to names: "Salary" (`SalaryCard`, `reports.ts`),
+"Other" (`TransactionsContext`, overpayment), "Bills" (default in `RecurringBillForm`),
+"Fees" (`TransactionsContext`, transfer fees).
+If renaming categories is ever added, that dictionary needs to move into the database.
 
-### Tebak kategori otomatis
+### Automatic category guess
 
-Urutan (`suggestCategory` di `src/context/CategoriesContext.tsx`):
+Order (`suggestCategory` in `src/context/CategoriesContext.tsx`):
 
-1. **Riwayat**: `category_id` transaksi terbaru (belum diarsipkan, kategorinya masih aktif)
-   dengan `type` sama dan `note` sama persis (`COLLATE NOCASE`). Lihat `findCategoryIdFromHistory()`.
-2. **Kata kunci**: kata di catatan dicocokkan dengan kamus (`guessCategoryByKeyword()`).
-3. **"Other"** sesuai jenis. Catatan kosong → NULL.
+1. **History**: the `category_id` of the latest transaction (not archived, category still active)
+   with the same `type` and exactly the same `note` (`COLLATE NOCASE`). See `findCategoryIdFromHistory()`.
+2. **Keywords**: words in the note are matched against the dictionary (`guessCategoryByKeyword()`).
+3. **"Other"** for that type. Empty note → NULL.
 
-## Tabel `settings`
+## Table `settings`
 
-Pengaturan aplikasi sebagai pasangan key → value (Tahap 8). Disimpan di database (bukan
-AsyncStorage) supaya ikut ter-backup. Query di `src/db/settings.ts` (`getSetting` / `setSetting` = UPSERT).
+App settings as key → value pairs. Stored in the database (not AsyncStorage) so they are
+included in backups. Queries in `src/db/settings.ts` (`getSetting` / `setSetting` = UPSERT).
 
-| Kolom | Tipe | Aturan | Keterangan |
-| ----- | ---- | ------ | ---------- |
-| `key` | TEXT | PK | Nama pengaturan (lihat `SettingKey`) |
-| `value` | TEXT | NOT NULL | Selalu teks; diubah ke angka oleh kode yang membaca |
+| Column | Type | Rules | Notes |
+| ------ | ---- | ----- | ----- |
+| `key` | TEXT | PK | Setting name (see `SettingKey`) |
+| `value` | TEXT | NOT NULL | Always text; converted to numbers by the code that reads it |
 | `updated_at` | TEXT | NOT NULL, default `datetime('now')` | |
 
-Key yang dipakai:
+Keys in use:
 
-| Key | Contoh | Arti |
-| --- | ------ | ---- |
-| `payday` | `25` | Tanggal gajian tiap bulan (1–31) |
-| `salary` | `8000000` | Gaji bersih per bulan (rupiah). Patokan skor kesehatan & kartu "Payday?" |
-| `next_payday_override` | `2027-01-25` | Gajian berikutnya diundur sekali (gaji dirapel), tanggal lokal `YYYY-MM-DD`. Berlaku selama tanggalnya > hari ini; setelah itu diabaikan. Dihapus lewat tombol Clear |
-| `stock_buy_fee_percent` | `0.15` | Fee beli saham dalam persen, untuk kalkulator average down (Tahap 10c) |
-| `stock_sell_fee_percent` | `0.25` | Fee jual saham dalam persen, termasuk pajak, untuk kalkulator average down (Tahap 10c) |
-| `auto_backup` | `weekly` | Frekuensi backup otomatis ke Google Drive: `off` / `daily` / `weekly` / `monthly`. Kosong = `weekly`. Dicek setiap aplikasi dibuka (`src/components/AutoBackup.tsx`) |
-| `last_backup_at` | `2026-12-01T03:15:00.000Z` | Waktu backup terakhir yang berhasil (ISO, UTC), manual maupun otomatis. Ikut kembali ke nilai lama setelah restore |
-| `hide_balances` | `1` | Saldo di Dashboard disembunyikan (tombol mata di samping "Total balance", UI2-4). `1` = sembunyi; kosong / `0` = tampil |
-| `app_lock` | `1` | Kunci aplikasi dengan sidik jari / kunci layar HP (S-1, halaman Settings). `1` = aktif; kosong / `0` = mati |
-| `bill_reminders` | `1` | Pengingat tagihan rutin & kartu kredit lewat notifikasi lokal jam 08:00 (S-2). `1` = aktif; kosong / `0` = mati |
-| `reminder_days_before` | `1` | Pengingat dikirim berapa hari sebelum jatuh tempo: `0` (hari H), `1`, atau `3`. Kosong = `1` |
-| `ai_model` | `qwen/qwen3.8-27b` | Nama model Groq untuk scan struk dengan AI (Tahap 13D, halaman Settings). Kosong = default di `src/lib/aiReceipt.ts`. **API key Groq sengaja TIDAK disimpan di tabel ini** (tabel ini ikut ter-backup ke Drive), tapi di SecureStore (`src/lib/aiSettings.ts`) |
+| Key | Example | Meaning |
+| --- | ------- | ------- |
+| `payday` | `25` | Monthly payday (1–31) |
+| `salary` | `8000000` | Monthly net salary (rupiah). Baseline for the health score & the "Payday?" card |
+| `next_payday_override` | `2027-01-25` | The next payday is delayed once, local date `YYYY-MM-DD`. Applies while the date is > today; ignored afterwards. Removed with the Clear button |
+| `stock_buy_fee_percent` | `0.15` | Stock buy fee in percent, for the average-down calculator |
+| `stock_sell_fee_percent` | `0.25` | Stock sell fee in percent, including tax, for the average-down calculator |
+| `auto_backup` | `weekly` | Automatic Google Drive backup frequency: `off` / `daily` / `weekly` / `monthly`. Empty = `weekly`. Checked every time the app opens (`src/components/AutoBackup.tsx`) |
+| `last_backup_at` | `2026-12-01T03:15:00.000Z` | Time of the last successful backup (ISO, UTC), manual or automatic. Goes back to the old value after a restore |
+| `hide_balances` | `1` | Balances on the Dashboard are hidden (eye button next to "Total balance"). `1` = hidden; empty / `0` = shown |
+| `app_lock` | `1` | App lock with fingerprint / the phone's screen lock (Settings screen). `1` = on; empty / `0` = off |
+| `bill_reminders` | `1` | Reminders for recurring bills & credit cards via local notifications at 08:00. `1` = on; empty / `0` = off |
+| `reminder_days_before` | `1` | How many days before the due date the reminder is sent: `0` (same day), `1`, or `3`. Empty = `1` |
+| `ai_model` | `qwen/qwen3.8-27b` | Groq model name for AI receipt scanning (Settings screen). Empty = the default in `src/lib/aiReceipt.ts`. **The Groq API key is deliberately NOT stored in this table** (this table is backed up to Drive), but in SecureStore (`src/lib/aiSettings.ts`) |
 
-## Tabel `recurring_bills`
+## Table `recurring_bills`
 
-Tagihan bulanan: kos, listrik, langganan, cicilan (Tahap 8).
+Monthly bills: rent, electricity, subscriptions, installments.
 
-| Kolom | Tipe | Aturan | Keterangan |
-| ----- | ---- | ------ | ---------- |
+| Column | Type | Rules | Notes |
+| ------ | ---- | ----- | ----- |
 | `id` | INTEGER | PK, AUTOINCREMENT | |
-| `name` | TEXT | NOT NULL | Maks 30 karakter (divalidasi di form) |
-| `amount` | INTEGER | NOT NULL, CHECK `> 0` | Perkiraan nominal per bulan (rupiah) |
-| `due_day` | INTEGER | NOT NULL, CHECK 1–31 | Tanggal jatuh tempo tiap bulan |
-| `wallet_id` | INTEGER | NOT NULL, FK `wallets(id)` ON DELETE RESTRICT | Dompet yang biasa dipakai membayar |
-| `category_id` | INTEGER | FK `categories(id)` ON DELETE RESTRICT, boleh NULL | Default "Bills" |
-| `is_archived` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | 1 = dihapus |
-| `created_at` | TEXT | NOT NULL, default `datetime('now')` | Bulan sebelum tagihan dibuat tidak ditagih |
+| `name` | TEXT | NOT NULL | Max 30 characters (validated in the form) |
+| `amount` | INTEGER | NOT NULL, CHECK `> 0` | Estimated amount per month (rupiah) |
+| `due_day` | INTEGER | NOT NULL, CHECK 1–31 | Monthly due day |
+| `wallet_id` | INTEGER | NOT NULL, FK `wallets(id)` ON DELETE RESTRICT | The wallet usually used to pay |
+| `category_id` | INTEGER | FK `categories(id)` ON DELETE RESTRICT, nullable | Default "Bills" |
+| `is_archived` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | 1 = deleted |
+| `created_at` | TEXT | NOT NULL, default `datetime('now')` | Months before the bill was created are not billed |
 | `updated_at` | TEXT | NOT NULL, default `datetime('now')` | |
 
-### Status "sudah dibayar" (tidak disimpan)
+### "Paid" status (not stored)
 
-Sama seperti saldo, status bayar **dihitung**: satu bulan dianggap lunas kalau ada transaksi
-`confirmed`, belum diarsipkan, dengan `recurring_bill_id` = tagihan itu dan `bill_period` = bulan itu
-(`getAllRecurringBills()` → `paidPeriods`). Hapus transaksinya → bulan itu kembali belum dibayar.
+Like balances, the paid status is **computed**: a month counts as paid when there is a `confirmed`,
+non-archived transaction with `recurring_bill_id` = that bill and `bill_period` = that month
+(`getAllRecurringBills()` → `paidPeriods`). Deleting the transaction makes that month unpaid again.
 
-Tagihan yang sedang berjalan (`currentBillOccurrence()` di `src/lib/safeToSpend.ts`) = bulan paling
-awal yang belum dibayar, mulai dari bulan ini. Bulan yang jatuh temponya sebelum `created_at` dilewati.
-Bulan-bulan sebelum bulan ini tidak dicek lagi.
+The current bill (`currentBillOccurrence()` in `src/lib/safeToSpend.ts`) = the earliest unpaid month,
+starting from this month. Months whose due date is before `created_at` are skipped.
+Months before this month are not checked anymore.
 
-Bayar tagihan = `expense` dari `wallet_id` tagihan, nominal `amount`, catatan = nama tagihan.
+Paying a bill = an `expense` from the bill's `wallet_id`, for `amount`, with the bill name as the note.
 
-## Tabel `debts`
+## Table `debts`
 
-Hutang & piutang (Tahap 9). Satu baris = satu catatan dengan satu orang.
-Query di `src/db/debts.ts`, helper murni di `src/lib/debts.ts`.
+Debts & receivables. One row = one record with one person.
+Queries in `src/db/debts.ts`, pure helpers in `src/lib/debts.ts`.
 
-| Kolom | Tipe | Aturan | Keterangan |
-| ----- | ---- | ------ | ---------- |
+| Column | Type | Rules | Notes |
+| ------ | ---- | ----- | ----- |
 | `id` | INTEGER | PK, AUTOINCREMENT | |
-| `person_name` | TEXT | NOT NULL | Maks 30 karakter (divalidasi di form) |
-| `direction` | TEXT | NOT NULL, CHECK in (`receivable`, `payable`) | `receivable` = piutang (orang berhutang ke saya), `payable` = hutang (saya berhutang) |
-| `note` | TEXT | boleh NULL | Mis. "makan di Solaria" |
-| `is_archived` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | 1 = dihapus |
+| `person_name` | TEXT | NOT NULL | Max 30 characters (validated in the form) |
+| `direction` | TEXT | NOT NULL, CHECK in (`receivable`, `payable`) | `receivable` = someone owes me, `payable` = I owe someone |
+| `note` | TEXT | nullable | E.g. "dinner at Solaria" |
+| `is_archived` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | 1 = deleted |
 | `created_at` | TEXT | NOT NULL, default `datetime('now')` | |
 | `updated_at` | TEXT | NOT NULL, default `datetime('now')` | |
-| `forgiven_amount` | INTEGER | NOT NULL, default 0, CHECK `>= 0` | Migrasi 7. Sisa yang diikhlaskan (piutang) / dibebaskan (hutang). Bukan transaksi, karena tidak ada uang berpindah |
+| `forgiven_amount` | INTEGER | NOT NULL, default 0, CHECK `>= 0` | Migration 7. Remainder that was forgiven (receivable) / waived (payable). Not a transaction, because no money moves |
 
-**Tidak ada kolom nominal pokok/pelunasan.** Sama seperti saldo, nominalnya dihitung dari transaksi yang terhubung
-(`transactions.debt_id`, hanya `confirmed` dan belum diarsipkan), di `getAllDebts()` dengan `LEFT JOIN` + `GROUP BY`:
+**There are no principal/repayment columns.** Like balances, the amounts are computed from the linked transactions
+(`transactions.debt_id`, only `confirmed` and not archived), in `getAllDebts()` with `LEFT JOIN` + `GROUP BY`:
 
-| Arah | Pokok (`principal`) | Pelunasan (`paid`) |
-| ---- | ------------------- | ------------------ |
-| `receivable` (piutang) | jumlah `debt_out` (saya meminjamkan) | jumlah `debt_in` (dia mengembalikan) |
-| `payable` (hutang) | jumlah `debt_in` (saya meminjam) | jumlah `debt_out` (saya mengembalikan) |
+| Direction | Principal (`principal`) | Repaid (`paid`) |
+| --------- | ----------------------- | --------------- |
+| `receivable` | sum of `debt_out` (I lent) | sum of `debt_in` (they paid back) |
+| `payable` | sum of `debt_in` (I borrowed) | sum of `debt_out` (I paid back) |
 
-`sisa = principal − paid − forgiven_amount`; sisa ≤ 0 berarti **lunas** (tidak disimpan).
-Pelunasan bisa dicicil (beberapa transaksi).
+`remaining = principal − paid − forgiven_amount`; remaining ≤ 0 means **settled** (not stored).
+Repayments can be made in installments (several transactions).
 
-Operasi (semuanya di `TransactionsContext`):
+Operations (all in `TransactionsContext`):
 
-- **Catat hutang/piutang**: 1 baris `debts` + 1 transaksi pertama, dalam satu `withTransactionAsync`.
-- **Pelunasan**: 1 transaksi berlawanan arah dengan `debt_id` yang sama, sebesar maksimal sisa.
-- **Lebih bayar** (nominal > sisa, `splitPayment()`): pelunasan sebesar sisa, lalu kelebihannya
-  (dalam `withTransactionAsync` yang sama) dicatat sesuai pilihan user:
-  - *tidak dikembalikan* → `income` (piutang) / `expense` (hutang), kategori "Other", tanpa `debt_id`;
-  - *akan dikembalikan* → baris `debts` **baru** dengan arah sebaliknya + transaksi pembukanya
-    (piutang dibayar lebih → saya berhutang kelebihannya, `debt_in`).
-- **Ikhlaskan sisa** (kurang bayar tapi dianggap lunas): `forgiven_amount` = yang sudah diikhlaskan + sisa.
-  Saldo dompet tidak berubah. "Batalkan" = set kembali ke 0.
-- **Split bill**: bagian saya = `expense` (berkategori, masuk laporan); setiap orang lain = 1 baris
-  `debts` (`receivable`) + 1 `debt_out`. Semua dari dompet yang sama, dalam satu `withTransactionAsync`.
-  Bagian saya 0 (hanya menalangi) = tanpa `expense`. Setiap split membuat piutang baru per orang;
-  halaman Hutang & Piutang menjumlahkannya per nama (tanpa beda huruf besar/kecil).
-- **Paid for someone else** (sakelar di form Tambah Transaksi, jenis Expense): 1 `debt_out`.
-  Kalau orang itu (nama tanpa beda huruf besar/kecil) masih punya piutang yang belum lunas dan belum
-  diarsipkan, `debt_out` ditambahkan ke piutang **itu** (yang paling lama), sehingga `principal` dan
-  sisanya naik. Satu piutang bisa punya beberapa `debt_out`. Kalau tidak ada: baris `debts` baru +
-  `debt_out`. Skema tidak berubah (`findOpenReceivable` di `src/lib/debts.ts`).
-- **Paid by someone else** (sakelar di form Tambah Transaksi, jenis Expense; kebalikan di atas): orang lain
-  membelikan barang untuk saya. Disimpan sebagai **pasangan** di dompet yang sama: `expense` (berkategori,
-  masuk laporan & budget) + `debt_in` (pokok hutang, catatan `Paid by <nama> (<catatan>)`), nominal &
-  tanggal sama, keduanya `debt_id` = hutangnya. Saldo dompet tidak berubah (+X − X). Dompetnya tidak
-  dipilih user (disembunyikan di form): dompet terpilih kalau bukan kartu kredit / di-exclude, kalau tidak
-  dompet aktif pertama yang memenuhi itu. Pokok hutang tetap
-  hanya `debt_in`, jadi `expense` tidak terhitung. Ditambahkan ke hutang yang masih berjalan ke orang itu
-  (`findOpenPayable`), kalau tidak ada → `debts` baru (`payable`). Tanpa bulan tagihan / cicilan walau
-  dompetnya kartu kredit, dan tanpa cek saldo minus. Pasangan dikenali dengan `findPaidByPartner()`
-  (tipe berlawanan, `debt_id`, dompet, nominal, `occurred_at` sama) dan **dikunci** di halaman Ubah
-  Transaksi: hanya bisa dihapus berdua (`archivePaidByPair`; kalau hutangnya jadi tanpa transaksi, ikut
-  diarsipkan). Riwayat di halaman detail hutang hanya menampilkan `debt_in`/`debt_out`.
-- **Hapus**: arsip baris `debts` **dan** semua transaksinya (salah catat → batalkan semua, saldo kembali).
+- **Record a debt/receivable**: 1 `debts` row + 1 first transaction, inside one `withTransactionAsync`.
+- **Repayment**: 1 transaction in the opposite direction with the same `debt_id`, at most the remaining amount.
+- **Overpayment** (amount > remaining, `splitPayment()`): a repayment for the remaining amount, then the excess
+  (in the same `withTransactionAsync`) is recorded as the user chooses:
+  - *not returned* → `income` (receivable) / `expense` (payable), category "Other", no `debt_id`;
+  - *will be returned* → a **new** `debts` row in the opposite direction + its opening transaction
+    (receivable overpaid → I now owe the excess, `debt_in`).
+- **Forgive the remainder** (underpaid but treated as settled): `forgiven_amount` = already forgiven + remaining.
+  Wallet balances don't change. "Undo" = set it back to 0.
+- **Split bill**: my share = `expense` (with a category, counted in reports); every other person = 1
+  `debts` row (`receivable`) + 1 `debt_out`. All from the same wallet, inside one `withTransactionAsync`.
+  My share 0 (I only paid upfront) = no `expense`. Every split creates new receivables per person;
+  the Debts screen totals them per name (case-insensitive).
+- **Paid for someone else** (toggle in the Add Transaction form, Expense type): 1 `debt_out`.
+  If that person (name, case-insensitive) still has an unsettled, non-archived receivable, the `debt_out`
+  is added to **that** receivable (the oldest one), so its `principal` and remainder go up. One receivable
+  can have several `debt_out` rows. Otherwise: a new `debts` row + `debt_out`. No schema change
+  (`findOpenReceivable` in `src/lib/debts.ts`).
+- **Paid by someone else** (toggle in the Add Transaction form, Expense type; the reverse of the above):
+  someone bought something for me. Saved as a **pair** in the same wallet: `expense` (with a category,
+  counted in reports & budgets) + `debt_in` (the debt principal, note `Paid by <name> (<note>)`), same
+  amount & date, both with `debt_id` = the debt. The wallet balance doesn't change (+X − X). The wallet is
+  not picked by the user (hidden in the form): the selected wallet if it isn't a credit card / excluded,
+  otherwise the first active wallet that qualifies. The debt principal is still only `debt_in`, so the
+  `expense` isn't counted there. Added to the person's running payable (`findOpenPayable`), otherwise
+  a new `debts` row (`payable`). No billing month / installments even if the wallet is a credit card,
+  and no overdraft check. The pair is found with `findPaidByPartner()` (opposite type, same `debt_id`,
+  wallet, amount, `occurred_at`) and **locked** on the Edit Transaction screen: it can only be deleted
+  together (`archivePaidByPair`; if the debt is left without transactions, it is archived too). The
+  history on the debt detail screen only shows `debt_in`/`debt_out`.
+- **Delete**: archive the `debts` row **and** all its transactions (a wrong entry → undo everything, balances restored).
 
-Hutang tidak masuk hitungan "aman dibelanjakan" selain lewat saldo dompet.
+Debts don't affect "safe to spend" except through wallet balances.
 
-## Tabel `budgets`
+## Table `budgets`
 
-Batas belanja per kategori pengeluaran, per periode (Tahap 10a).
-Query di `src/db/budgets.ts`, helper murni di `src/lib/budget.ts`.
+Spending limit per expense category, per period.
+Queries in `src/db/budgets.ts`, pure helpers in `src/lib/budget.ts`.
 
-| Kolom | Tipe | Aturan | Keterangan |
-| ----- | ---- | ------ | ---------- |
+| Column | Type | Rules | Notes |
+| ------ | ---- | ----- | ----- |
 | `id` | INTEGER | PK, AUTOINCREMENT | |
-| `category_id` | INTEGER | NOT NULL, FK `categories(id)` ON DELETE RESTRICT | Hanya kategori `expense` (diatur form, bukan CHECK) |
-| `amount` | INTEGER | NOT NULL, CHECK `> 0` | Batas per periode (rupiah) |
-| `is_archived` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | 1 = dihapus |
+| `category_id` | INTEGER | NOT NULL, FK `categories(id)` ON DELETE RESTRICT | Only `expense` categories (enforced by the form, not a CHECK) |
+| `amount` | INTEGER | NOT NULL, CHECK `> 0` | Limit per period (rupiah) |
+| `is_archived` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | 1 = deleted |
 | `created_at` | TEXT | NOT NULL, default `datetime('now')` | |
 | `updated_at` | TEXT | NOT NULL, default `datetime('now')` | |
 
-Index:
+Indexes:
 
-- `idx_budgets_active_category`: UNIQUE pada `category_id` **WHERE `is_archived = 0`**.
-  Satu kategori hanya punya satu budget aktif. Form juga tidak menawarkan kategori yang sudah dipakai.
+- `idx_budgets_active_category`: UNIQUE on `category_id` **WHERE `is_archived = 0`**.
+  One category has at most one active budget. The form also doesn't offer categories already in use.
 
-Nominal berlaku sama untuk setiap periode (tidak ada riwayat per periode): mengubah `amount`
-juga mengubah tampilan periode berjalan.
+The amount is the same for every period (no per-period history): changing `amount`
+also changes how the current period is shown.
 
-### Periode (tidak disimpan)
+### Period (not stored)
 
-Dihitung oleh `currentBudgetPeriod()`, dalam jam lokal, dengan batas akhir **eksklusif**:
+Computed by `currentBudgetPeriod()`, in local time, with an **exclusive** end:
 
-- Tanggal gajian (`settings.payday`) diatur → **siklus gajian**: dari tanggal gajian terakhir
-  (hari ini ikut, jadi hari gajian = hari pertama periode baru) sampai sebelum gajian berikutnya.
-  Contoh gajian 25: 25 Nov 00:00 ≤ waktu < 25 Des 00:00. Bulan pendek → hari terakhir bulan itu.
-- Belum diatur → **bulan kalender**: 1 Nov 00:00 ≤ waktu < 1 Des 00:00.
+- Payday (`settings.payday`) set → **salary cycle**: from the last payday
+  (today included, so payday is the first day of the new period) until just before the next payday.
+  Example payday 25: 25 Nov 00:00 ≤ time < 25 Dec 00:00. Short months → the last day of that month.
+- Not set → **calendar month**: 1 Nov 00:00 ≤ time < 1 Dec 00:00.
 
-### Terpakai (tidak disimpan)
+### Spent (not stored)
 
-`spent` dihitung di `getActiveBudgets()` dengan `LEFT JOIN transactions` + `GROUP BY`:
-jumlah `amount` transaksi `expense`, `confirmed`, belum diarsipkan, dengan `category_id` sama,
-dan `occurred_at` di dalam periode. Batas periode diubah ke UTC (`toDbDateTime`) sebelum dibandingkan.
-Syarat transaksi ditaruh di `ON` (bukan `WHERE`) supaya budget tanpa pengeluaran tetap muncul (0).
+`spent` is computed in `getActiveBudgets()` with `LEFT JOIN transactions` + `GROUP BY`:
+the sum of `amount` of `expense` transactions that are `confirmed`, not archived, with the same `category_id`,
+and `occurred_at` inside the period. The period bounds are converted to UTC (`toDbDateTime`) before comparing.
+The transaction conditions go in `ON` (not `WHERE`) so budgets without spending still show up (0).
 
-Hanya `expense` yang dihitung: split bill hanya bagian saya; `transfer` (mis. bayar kartu kredit)
-dan `debt_*` tidak ikut. Belanja pakai kartu kredit ikut, karena tercatat sebagai `expense`.
+Only `expense` counts: for split bills only my share; `transfer` (e.g. paying a credit card)
+and `debt_*` are left out. Credit card purchases count, because they are recorded as `expense`.
 
-Status (`budgetStatus()`): **aman** < 80%, **hampir habis** 80–100%, **lewat** > 100%.
+Status (`budgetStatus()`): **safe** < 80%, **almost used up** 80–100%, **over** > 100%.
 
-## Tabel `savings_goals`
+## Table `savings_goals`
 
-Target tabungan (Tahap 10b). Query di `src/db/savingsGoals.ts`, helper murni di `src/lib/savingsGoal.ts`.
+Savings goals. Queries in `src/db/savingsGoals.ts`, pure helpers in `src/lib/savingsGoal.ts`.
 
-| Kolom | Tipe | Aturan | Keterangan |
-| ----- | ---- | ------ | ---------- |
+| Column | Type | Rules | Notes |
+| ------ | ---- | ----- | ----- |
 | `id` | INTEGER | PK, AUTOINCREMENT | |
-| `name` | TEXT | NOT NULL | Maks 30 karakter (divalidasi di form) |
+| `name` | TEXT | NOT NULL | Max 30 characters (validated in the form) |
 | `target_amount` | INTEGER | NOT NULL, CHECK `> 0` | Rupiah |
-| `target_date` | TEXT | boleh NULL, CHECK NULL atau `GLOB 'YYYY-MM-DD'` | Tenggat. **Tanggal lokal tanpa jam** (bukan UTC), karena hanya tanggal. NULL = tanpa tenggat |
-| `wallet_id` | INTEGER | NOT NULL, FK `wallets(id)` ON DELETE RESTRICT | Dompet tempat uangnya dikumpulkan. Bukan kartu kredit (diatur form) |
-| `is_emergency_fund` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | 1 = target ini dana darurat. Maks. satu target aktif (`idx_savings_goals_active_emergency`, partial unique index `WHERE is_archived = 0 AND is_emergency_fund = 1`) |
-| `is_archived` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | 1 = dihapus |
+| `target_date` | TEXT | nullable, CHECK NULL or `GLOB 'YYYY-MM-DD'` | Deadline. **Local date without time** (not UTC), since it's only a date. NULL = no deadline |
+| `wallet_id` | INTEGER | NOT NULL, FK `wallets(id)` ON DELETE RESTRICT | The wallet the money is collected in. Not a credit card (enforced by the form) |
+| `is_emergency_fund` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | 1 = this goal is the emergency fund. At most one active goal (`idx_savings_goals_active_emergency`, partial unique index `WHERE is_archived = 0 AND is_emergency_fund = 1`) |
+| `is_archived` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | 1 = deleted |
 | `created_at` | TEXT | NOT NULL, default `datetime('now')` | |
 | `updated_at` | TEXT | NOT NULL, default `datetime('now')` | |
 
-Index:
+Indexes:
 
-- `idx_savings_goals_active_wallet`: UNIQUE pada `wallet_id` **WHERE `is_archived = 0`**.
-  Satu dompet hanya untuk satu target aktif, supaya saldonya tidak terhitung dua kali.
+- `idx_savings_goals_active_wallet`: UNIQUE on `wallet_id` **WHERE `is_archived = 0`**.
+  One wallet serves at most one active goal, so its balance isn't counted twice.
 
-**Tidak ada kolom "terkumpul".** Uang terkumpul = saldo dompet `wallet_id` (dihitung di `getAllWallets()`),
-saldo minus dianggap 0. Menabung = `transfer` ke dompet itu; mengambil tabungan = `transfer` keluar
-(atau `expense` langsung dari dompet itu). Tombol "+ Isi tabungan" membuka form transfer dengan isian awal.
+**There is no "saved" column.** Saved money = the balance of wallet `wallet_id` (computed in `getAllWallets()`);
+a negative balance counts as 0. Saving = a `transfer` into that wallet; withdrawing = a `transfer` out
+(or an `expense` straight from that wallet). The "+ Add savings" button opens the transfer form prefilled.
 
-Dihitung di `goalProgress()` (tidak disimpan):
+Computed in `goalProgress()` (not stored):
 
-- `kurang = max(target − terkumpul, 0)`; tercapai kalau kurang = 0.
-- Ada tenggat & belum tercapai → `per bulan = ceil(kurang ÷ sisa bulan)`, sisa bulan dihitung per
-  "tanggal yang sama bulan berikutnya", minimal 1. Tenggat lewat → ditandai terlambat.
+- `missing = max(target − saved, 0)`; reached when missing = 0.
+- With a deadline & not reached yet → `per month = ceil(missing ÷ months left)`, months left counted by
+  "the same date next month", at least 1. Past the deadline → marked as late.
 
-Saldo dompet target **tidak dihitung** sebagai uang siap pakai di "aman dibelanjakan"
-(`reservedWalletIds` di `computeSafeToSpend()`), tapi tetap ikut Total Saldo di beranda.
+The goal wallet's balance is **not counted** as spendable money in "safe to spend"
+(`reservedWalletIds` in `computeSafeToSpend()`), but it is still part of Total balance on the Dashboard.
 
-## Tabel `foreign_holdings`
+## Table `foreign_holdings`
 
-Valas yang dipegang, **cukup dipantau nilainya** (Tahap 14, migrasi 16). Query di `src/db/foreignHoldings.ts`,
-helper murni di `src/lib/fxRates.ts` + `src/lib/currencies.ts`, state di `ForeignHoldingsContext`.
+Foreign currency held, **tracked by value only** (migration 16). Queries in `src/db/foreignHoldings.ts`,
+pure helpers in `src/lib/fxRates.ts` + `src/lib/currencies.ts`, state in `ForeignHoldingsContext`.
 
-| Kolom | Tipe | Aturan | Keterangan |
-| ----- | ---- | ------ | ---------- |
+| Column | Type | Rules | Notes |
+| ------ | ---- | ----- | ----- |
 | `id` | INTEGER | PK, AUTOINCREMENT | |
-| `currency` | TEXT | NOT NULL, CHECK `GLOB '[A-Z][A-Z][A-Z]'` | Kode ISO 4217, mis. `SGD` |
-| `amount` | INTEGER | NOT NULL, CHECK `>= 0` | **Satuan terkecil (sen)**: SGD 250,50 = `25050`. Semua mata uang ×100, termasuk JPY (tampil tanpa desimal) |
-| `note` | TEXT | boleh NULL | Keterangan, mis. "Cash" / "Wise". Maks 30 karakter (form) |
-| `is_archived` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | 1 = dihapus |
+| `currency` | TEXT | NOT NULL, CHECK `GLOB '[A-Z][A-Z][A-Z]'` | ISO 4217 code, e.g. `SGD` |
+| `amount` | INTEGER | NOT NULL, CHECK `>= 0` | **Smallest unit (cents)**: SGD 250.50 = `25050`. Every currency ×100, including JPY (shown without decimals) |
+| `note` | TEXT | nullable | Description, e.g. "Cash" / "Wise". Max 30 characters (form) |
+| `is_archived` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | 1 = deleted |
 | `created_at` | TEXT | NOT NULL, default `datetime('now')` | |
 | `updated_at` | TEXT | NOT NULL, default `datetime('now')` | |
 
-- **Bukan dompet, tidak ada transaksi.** Jumlahnya langsung diubah lewat form. Mata uang yang sama
-  boleh lebih dari satu baris.
-- Nilai rupiah **tidak disimpan**: `toIdr(amount, idr_per_unit) = round(amount × kurs ÷ 100)`.
-- Ikut **net worth** saja. **Tidak** ikut Total balance (punya kartu sendiri di Dashboard), Safe to spend,
-  uang tunai di skor kesehatan, budget, maupun laporan.
+- **Not a wallet, no transactions.** The amount is edited directly in the form. The same currency
+  may appear in more than one row.
+- The rupiah value is **not stored**: `toIdr(amount, idr_per_unit) = round(amount × rate ÷ 100)`.
+- Counted in **net worth** only. **Not** in Total balance (it has its own card on the Dashboard), Safe to spend,
+  cash in the health score, budgets, or reports.
 
-## Tabel `exchange_rates`
+## Table `exchange_rates`
 
-Cache kurs terakhir (migrasi 16), supaya nilai valas tetap tampil saat offline. Query di `src/db/exchangeRates.ts`.
+Cache of the latest rates (migration 16), so foreign currency values still show offline. Queries in `src/db/exchangeRates.ts`.
 
-| Kolom | Tipe | Aturan | Keterangan |
-| ----- | ---- | ------ | ---------- |
-| `currency` | TEXT | PK, CHECK `GLOB '[A-Z][A-Z][A-Z]'` | Kode ISO 4217 |
-| `idr_per_unit` | REAL | NOT NULL, CHECK `> 0` | Harga 1 unit dalam rupiah. REAL boleh: ini kurs, bukan nominal uang |
-| `rate_date` | TEXT | NOT NULL | Tanggal kurs menurut sumbernya (`YYYY-MM-DD`) |
-| `fetched_at` | TEXT | NOT NULL | Kapan diambil (ISO) |
+| Column | Type | Rules | Notes |
+| ------ | ---- | ----- | ----- |
+| `currency` | TEXT | PK, CHECK `GLOB '[A-Z][A-Z][A-Z]'` | ISO 4217 code |
+| `idr_per_unit` | REAL | NOT NULL, CHECK `> 0` | Price of 1 unit in rupiah. REAL is fine here: this is a rate, not a money amount |
+| `rate_date` | TEXT | NOT NULL | Rate date according to the source (`YYYY-MM-DD`) |
+| `fetched_at` | TEXT | NOT NULL | When it was fetched (ISO) |
 
-- Sumber (gratis, tanpa API key, `src/lib/fxApi.ts`), dicoba berurutan: fawazahmed0 currency-api
-  (jsDelivr, lalu cermin `currency-api.pages.dev`), lalu open.er-api.com. Basis **USD**, lalu
-  `kurs IDR = (IDR per USD) ÷ (X per USD)`, karena basis IDR dibulatkan terlalu kasar oleh salah satu sumber.
-- Kurs sumber diperbarui **harian**. Diambil ulang saat aplikasi dibuka kalau sudah > 12 jam
-  (`isRateStale`) **dan** punya valas, atau lewat tarik-untuk-refresh. Tidak punya valas → tidak ada request.
-- Setiap refresh menimpa baris lewat `INSERT OR REPLACE` dalam satu transaksi. Kripto dibuang.
+- Sources (free, no API key, `src/lib/fxApi.ts`), tried in order: fawazahmed0 currency-api
+  (jsDelivr, then the `currency-api.pages.dev` mirror), then open.er-api.com. **USD** base, then
+  `IDR rate = (IDR per USD) ÷ (X per USD)`, because one source rounds the IDR base too coarsely.
+- Source rates update **daily**. Refetched when the app opens if older than 12 hours
+  (`isRateStale`) **and** there are holdings, or via pull to refresh. No holdings → no request.
+- Every refresh overwrites rows with `INSERT OR REPLACE` inside one transaction. Crypto is dropped.
 
-## Saham (tanpa tabel)
+## Stocks (no table)
 
-Tahap 10c sengaja **tidak** mencatat portofolio saham (butuh harga terkini, repot diisi manual).
-Dompet RDN = dompet biasa: top up / tarik dana = `transfer`. Yang ada hanya kalkulator average down
-(`src/app/average-down.tsx`, rumus di `src/lib/averageDown.ts`). Posisi diisi manual tiap dipakai
-dan tidak disimpan; hanya fee broker yang disimpan di `settings`.
+Stock portfolios are deliberately **not** tracked (they need live prices and are tedious to enter manually).
+An RDN (investor fund account) wallet = a normal wallet: top up / withdraw = `transfer`. There is only the
+average-down calculator (`src/app/average-down.tsx`, formulas in `src/lib/averageDown.ts`). Positions are
+entered manually each time and not stored; only the broker fees are saved in `settings`.
 
-## Skor kesehatan keuangan
+## Financial health score
 
-Tahap 10d. Tidak ada tabel: dihitung di `computeHealthScore()` (`src/lib/healthScore.ts`),
-datanya dikumpulkan oleh hook `useHealthScore()` (`src/hooks/useHealthScore.ts`).
+No table: computed in `computeHealthScore()` (`src/lib/healthScore.ts`),
+with the data collected by the `useHealthScore()` hook (`src/hooks/useHealthScore.ts`).
 
-Skor 0–100 = rata-rata tertimbang komponen. Komponen tanpa data (skor `null`) tidak ikut,
-bobotnya dibagi ke komponen lain.
+Score 0–100 = weighted average of the components. Components without data (score `null`) are skipped,
+and their weight is shared among the others.
 
-| Komponen | Bobot | Rumus (skor dibatasi 0–100) | Tanpa data kalau |
-| -------- | ----- | --------------------------- | ---------------- |
-| Rasio menabung | 25 | (pemasukan − pengeluaran) ÷ pemasukan, target 20%. Pemasukan 0 → pakai `salary`. Gaji diundur (`next_payday_override` berlaku) → pakai yang lebih besar antara pemasukan dan `salary` | pemasukan 0 dan `salary` kosong |
-| Dana darurat | 25 | dana darurat (atau uang tunai) ÷ pengeluaran, target 6 bulan | pengeluaran 0 |
-| Hutang | 20 | 1 − (hutang + tagihan CC) ÷ `salary` (kalau kosong: pemasukan); hutang 0 → 100 | ada hutang tapi `salary` & pemasukan 0 |
-| Disiplin budget | 15 | budget yang tidak lewat ÷ jumlah budget | belum ada budget |
-| Tagihan tepat waktu | 15 | 1 − tagihan terlambat ÷ jumlah tagihan | belum ada tagihan rutin |
+| Component | Weight | Formula (score clamped to 0–100) | No data when |
+| --------- | ------ | -------------------------------- | ------------ |
+| Savings rate | 20 | (income − expenses) ÷ income, target 20%. Income 0 → use `salary`. Delayed payday (`next_payday_override` active) → use the larger of income and `salary` | income 0 and `salary` empty |
+| Emergency fund | 20 | emergency fund (or cash) ÷ expenses, target 6 months | expenses 0 |
+| Bills coverage until payday | 20 | spendable cash ÷ bills due before payday; no bills due → 100 | payday not set |
+| Debt | 15 | 1 − (debts + credit card bills) ÷ `salary` (if empty: income); no debt → 100 | debt exists but `salary` & income are 0 |
+| Bills on time | 15 | 1 − late bills ÷ number of bills | no recurring bills yet |
+| Budget discipline | 10 | budgets not exceeded ÷ number of budgets | no budgets yet |
 
-- Pemasukan/pengeluaran = `income`/`expense` **30 hari terakhir** (`getIncomeExpense()` di `src/db/reports.ts`,
-  rentang `last30Days()`), bukan siklus gajian, supaya selalu berisi satu bulan penuh.
-- Uang tunai = saldo semua dompet aktif selain kartu kredit (termasuk tabungan & RDN).
-- Dana darurat = saldo dompet target dengan `is_emergency_fund = 1`. Kalau belum ada (atau dompetnya
-  dihapus), komponen dana darurat memakai uang tunai sebagai perkiraan, dan tip-nya menyarankan menandai target.
-- Predikat: ≥ 80 Sehat, ≥ 60 Cukup, ≥ 40 Perlu perhatian, sisanya Kurang sehat.
+- Income/expenses = `income`/`expense` of the **last 30 days** (`getIncomeExpense()` in `src/db/reports.ts`,
+  range `last30Days()`), not the salary cycle, so it always covers a full month.
+- Cash = the balance of all active wallets except credit cards (including savings & RDN).
+- Emergency fund = the balance of the goal wallet with `is_emergency_fund = 1`. If there is none (or its wallet
+  was deleted), the emergency fund component uses cash as an estimate, and its tip suggests marking a goal.
+- If cash is not enough for the bills before payday, the total score is capped at 59 (`SHORTFALL_MAX_SCORE`).
+- Grades: ≥ 80 Healthy, ≥ 60 Fair, ≥ 40 Needs attention, otherwise Unhealthy.
 
-**Kekayaan bersih** (`netWorth()`) = saldo semua dompet aktif (kartu kredit sudah minus, RDN ikut)
-+ valas dalam rupiah (`foreign_holdings`, kurs tersimpan; baris tanpa kurs tidak dihitung)
-+ piutang − hutang. Nilai saham tidak dihitung (tidak dicatat).
+**Net worth** (`netWorth()`) = the balance of all active wallets (credit cards already negative, RDN included)
++ foreign currency in rupiah (`foreign_holdings`, stored rates; rows without a rate are skipped)
++ receivables − debts. Stock values are not counted (not tracked).
 
-## Kartu "Payday?" (dulu "Gaji masuk")
+## "Payday?" card
 
-Tidak disimpan. `shouldPromptSalary()` (`src/lib/salary.ts`) menampilkan kartu di beranda kalau:
-hari ini masih 7 hari pertama siklus gajian (`currentBudgetPeriod`) **dan** belum ada pemasukan
-kategori `Gaji` sejak 5 hari sebelum awal siklus (`getLastSalaryAt()` di `src/db/reports.ts`).
-Tombolnya membuka form pemasukan dengan nominal `salary` dan kategori Gaji terisi.
-Selama `next_payday_override` berlaku, kartu tidak muncul (gaji memang belum waktunya).
+Not stored. `shouldPromptSalary()` (`src/lib/salary.ts`) shows the card on the Dashboard when
+today is within the first 7 days of the salary cycle (`currentBudgetPeriod`) **and** there is no income
+in the Salary category since 5 days before the start of the cycle (`getLastSalaryAt()` in `src/db/reports.ts`).
+Its button opens the income form prefilled with the `salary` amount and the Salary category.
+While `next_payday_override` is active, the card doesn't show (the salary isn't due yet).
 
-## Aman dibelanjakan sampai gajian
+## Safe to spend until payday
 
-Dihitung di `computeSafeToSpend()` (`src/lib/safeToSpend.ts`), tidak disimpan:
-
-```
-aman = uang siap pakai − tagihan rutin sebelum gajian − tagihan kartu kredit sebelum gajian
-per hari = aman ÷ sisa hari sampai gajian (dibulatkan ke bawah; 0 kalau minus)
-```
-
-- Gajian berikutnya = tanggal `payday` **setelah** hari ini (hari gajian → bulan depan).
-  Kalau `next_payday_override` masih berlaku, tanggal itu yang dipakai (kartu menulis "delayed payday").
-- Uang siap pakai = saldo semua dompet aktif **selain** kartu kredit dan dompet target tabungan (Tahap 10b).
-- Tagihan rutin: **setiap** jatuh tempo yang belum dibayar dan < gajian (`billDueDatesBefore()`),
-  termasuk yang terlambat. Satu tagihan bisa terhitung lebih dari sekali kalau gajian masih lebih dari sebulan.
-- Kartu kredit: seluruh tagihan (`outstandingBill`) kalau jatuh tempo berikutnya < gajian.
-  Kartu tanpa `due_day` tidak dihitung.
-
-## Perhitungan saldo
-
-Saldo tidak disimpan. Dihitung di `getAllWallets()` (`src/db/wallets.ts`) dengan subquery:
+Computed in `computeSafeToSpend()` (`src/lib/safeToSpend.ts`), not stored:
 
 ```
-saldo = initial_balance + SUM(efek tiap transaksi)
+safe    = spendable money − recurring bills before payday − credit card bills before payday
+per day = safe ÷ days left until payday (rounded down; 0 if negative)
 ```
 
-| Transaksi | Efek ke `wallet_id` | Efek ke `to_wallet_id` |
-| --------- | ------------------- | ---------------------- |
+- Next payday = the `payday` date **after** today (on payday itself → next month).
+  If `next_payday_override` is still active, that date is used (the card says "delayed payday").
+- Spendable money = the balance of all active wallets **except** credit cards and savings goal wallets.
+- Recurring bills: **every** unpaid due date before payday (`billDueDatesBefore()`),
+  including late ones. One bill may count more than once if payday is more than a month away.
+- Credit cards: the Due now amount (`cardBill()`) if the next due date is before payday.
+  Cards without `due_day` are not counted.
+
+## Balance calculation
+
+Balances are not stored. They are computed in `getAllWallets()` (`src/db/wallets.ts`) with a subquery:
+
+```
+balance = initial_balance + SUM(effect of each transaction)
+```
+
+| Transaction | Effect on `wallet_id` | Effect on `to_wallet_id` |
+| ----------- | --------------------- | ------------------------ |
 | `income`, `debt_in` | + amount | – |
 | `expense`, `debt_out` | − amount | – |
 | `transfer` | − amount | + amount |
 
-Hanya transaksi dengan `status = 'confirmed'` **dan** `is_archived = 0` yang dihitung.
+Only transactions with `status = 'confirmed'` **and** `is_archived = 0` are counted.
 
-### Kartu kredit
+### Credit cards
 
-Saldo kartu kredit negatif = utang. Dihitung di `src/lib/creditCard.ts` (tidak disimpan):
+A negative credit card balance = debt. Computed in `src/lib/creditCard.ts` (not stored):
 
-- Tagihan = `-saldo` kalau saldo < 0, selain itu 0 (`outstandingBill()`).
-- Sisa limit = `credit_limit + saldo` (`availableCredit()`).
-- Belanja pakai kartu = `expense` dari kartu kredit (saldo kartu makin minus).
-- Bayar tagihan = `transfer` dari bank ke kartu kredit (saldo bank turun, saldo kartu naik).
-  Bukan `expense`, supaya belanjanya tidak terhitung dua kali.
-- PayLater juga memakai jenis dompet `credit_card`.
+- Bill = `-balance` if balance < 0, otherwise 0 (`outstandingBill()`).
+- Available credit = `credit_limit + balance` (`availableCredit()`).
+- Spending with the card = an `expense` from the credit card (the card balance goes further negative).
+- Paying the bill = a `transfer` from a bank to the credit card (bank balance down, card balance up).
+  Not an `expense`, so the spending isn't counted twice.
+- PayLater uses the `credit_card` wallet type too.
 
-#### Saldo tidak boleh minus (bank / e-wallet / cash)
+#### No overdraft (bank / e-wallet / cash)
 
-Bukan constraint database (saldo tidak disimpan), tapi dicek oleh kode sebelum uang keluar
-(`insufficientBalanceError()` di `src/lib/balanceCheck.ts`): uang keluar ≤ saldo sekarang. Saat mengubah
-transaksi, pengaruh versi lamanya dikembalikan dulu (`previousOutflow()`). Kartu kredit / paylater tidak dicek.
+Not a database constraint (balances aren't stored), but checked in code before money goes out
+(`insufficientBalanceError()` in `src/lib/balanceCheck.ts`): outflow ≤ current balance. When editing a
+transaction, the effect of its old version is added back first (`previousOutflow()`). Credit cards / PayLater are not checked.
 
-#### Tagihan per bulan & cicilan (migrasi 17)
+#### Monthly bills & installments (migration 17)
 
-Belanja kartu punya `bill_month` (tagihan pertama) dan `installment_months`. Nominal transaksi tetap
-**total** belanja: saldo kartu langsung turun penuh, dan pengeluarannya masuk laporan penuh di tanggal
-belanja. Yang dibagi hanya **kapan ditagih**:
+Card purchases have a `bill_month` (first bill) and `installment_months`. The transaction amount stays the
+**full** purchase: the card balance drops by the full amount right away, and the expense is reported in full on the
+purchase date. Only **when it is billed** is split:
 
-- Potongan per bulan = `installmentPortions()`: dibagi rata, sisa pembagian masuk cicilan pertama
-  (250.000 / 3 → 83.334, 83.333, 83.333). Potongan ke-i ditagih di `bill_month + i`.
-- Tagihan terdekat = bulan jatuh tempo berikutnya dari hari ini (`nearestBillMonth()`; tanpa `due_day`
-  = bulan ini).
-- `cardBill()`: **Later** = jumlah potongan yang bulannya setelah tagihan terdekat;
-  **Due now** = utang kartu − Later (minimal 0). Pembayaran cukup menaikkan saldo, jadi otomatis
-  mengurangi Due now dulu. Tidak ada tabel cicilan.
-- Due now dipakai: tombol Pay Bill, Aman dibelanjakan, pengingat tagihan, baris info kartu (bersama Later).
-  Skor kesehatan / net worth tetap memakai seluruh utang.
-- Tebakan awal di form (`defaultBillOffset()`): kalau `statement_day` dan `due_day` diisi, belanja setelah
-  tanggal cetak masuk tagihan berikutnya. Selain itu tagihan terdekat. User bisa mengubahnya.
-- Halaman wallet kartu (`CardBillsSection`): **Upcoming bills** = `upcomingBills()` (bulan terdekat = Due now,
-  bulan berikutnya = jumlah potongan; bayaran lebih awal mengurangi bulan terdekat dulu) dan
-  **Installments** = `activeInstallments()` (cicilan yang bulan terakhirnya belum lewat; "ke-n dari m"
-  dihitung dari bulan tagihan, bukan dari pembayaran). Tidak disimpan.
-Laporan pemasukan/pengeluaran (nanti) hanya memakai `income`/`expense`; `transfer` dan `debt_*` tidak ikut.
+- Portion per month = `installmentPortions()`: split evenly, the remainder goes into the first installment
+  (250,000 / 3 → 83,334, 83,333, 83,333). Portion i is billed in `bill_month + i`.
+- Nearest bill = the next due month from today (`nearestBillMonth()`; without `due_day`
+  = this month).
+- `cardBill()`: **Later** = the sum of portions billed after the nearest bill;
+  **Due now** = card debt − Later (at least 0). A payment simply raises the balance, so it automatically
+  reduces Due now first. There is no installments table.
+- Due now is used by: the Pay Bill button, Safe to spend, bill reminders, the card info row (together with Later).
+  The health score / net worth still use the whole debt.
+- Initial guess in the form (`defaultBillOffset()`): if `statement_day` and `due_day` are set, purchases after
+  the statement day go into the next bill. Otherwise the nearest bill. The user can change it.
+- Credit card wallet page (`CardBillsSection`): **Upcoming bills** = `upcomingBills()` (nearest month = Due now,
+  later months = the sum of portions; early payments reduce the nearest month first) and
+  **Installments** = `activeInstallments()` (installments whose last month hasn't passed; "n of m" is
+  counted from the billing month, not from payments). Not stored.
 
-## Exclude (migrasi 13)
+Income/expense reports only use `income`/`expense`; `transfer` and `debt_*` are left out.
 
-Dua tanda terpisah:
+## Exclude (migration 13)
 
-| Tanda | Contoh | Yang TIDAK ikut | Yang tetap |
-| ----- | ------ | --------------- | ---------- |
-| `wallets.exclude_from_total` | uang kantor, titipan | Total balance (Dashboard), Safe to spend (saldo + tagihan kartu kreditnya), net worth, uang tunai & tagihan kartu kredit di skor kesehatan | saldo dompet itu sendiri, dana darurat (kalau dompetnya target dana darurat) |
-| `transactions.exclude_from_report` | beli HP dari tabungan, belanja kantor yang di-reimburse | `getIncomeExpense` (skor kesehatan, grafik batang), `getExpenseByCategory` (donut), budget terpakai, `sumIncomeExpense` (ringkasan bulan & total harian tab Transactions) | saldo dompet |
+Two separate flags:
 
-Hubungan keduanya: transaksi **baru** dari dompet yang di-exclude otomatis `exclude_from_report = 1`
-(form transaksi, input cepat, bayar tagihan, hutang, split bill), tapi di form bisa dimatikan.
-Jadi aturan laporan cukup satu: lihat `exclude_from_report` di transaksinya saja.
+| Flag | Example | NOT included in | Still included |
+| ---- | ------- | --------------- | -------------- |
+| `wallets.exclude_from_total` | office money, money held for someone | Total balance (Dashboard), Safe to spend (balance + its credit card bills), net worth, cash & credit card bills in the health score | the wallet's own balance, the emergency fund (if the wallet is the emergency fund goal) |
+| `transactions.exclude_from_report` | buying a phone from savings, reimbursed office spending | `getIncomeExpense` (health score, bar chart), `getExpenseByCategory` (donut), budget spent, `sumIncomeExpense` (monthly summary & daily totals on the Transactions tab) | the wallet balance |
 
-Tidak terpengaruh: deteksi kartu "Payday?" (`getLastSalaryAt`) tetap menghitung gaji yang di-exclude.
+How they relate: **new** transactions from an excluded wallet automatically get `exclude_from_report = 1`
+(transaction form, quick input, paying bills, debts, split bill), but it can be turned off in the form.
+So reports only need one rule: look at the transaction's `exclude_from_report`.
 
+Not affected: the "Payday?" card detection (`getLastSalaryAt`) still counts excluded salary income.
