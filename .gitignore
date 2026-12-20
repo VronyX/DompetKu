@@ -36,7 +36,12 @@ yarn-error.*
 # typescript
 *.tsbuildinfo
 
-example
+# AI assistant, editor settings and internal docs (kept locally only)
+CLAUDE.md
+AGENTS.md
+.claude/
+.vscode/
+docs/
 
 # generated native folders
 /ios
