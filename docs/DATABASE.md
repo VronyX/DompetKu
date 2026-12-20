@@ -330,7 +330,9 @@ Operasi (semuanya di `TransactionsContext`):
 - **Paid by someone else** (sakelar di form Tambah Transaksi, jenis Expense; kebalikan di atas): orang lain
   membelikan barang untuk saya. Disimpan sebagai **pasangan** di dompet yang sama: `expense` (berkategori,
   masuk laporan & budget) + `debt_in` (pokok hutang, catatan `Paid by <nama> (<catatan>)`), nominal &
-  tanggal sama, keduanya `debt_id` = hutangnya. Saldo dompet tidak berubah (+X − X). Pokok hutang tetap
+  tanggal sama, keduanya `debt_id` = hutangnya. Saldo dompet tidak berubah (+X − X). Dompetnya tidak
+  dipilih user (disembunyikan di form): dompet terpilih kalau bukan kartu kredit / di-exclude, kalau tidak
+  dompet aktif pertama yang memenuhi itu. Pokok hutang tetap
   hanya `debt_in`, jadi `expense` tidak terhitung. Ditambahkan ke hutang yang masih berjalan ke orang itu
   (`findOpenPayable`), kalau tidak ada → `debts` baru (`payable`). Tanpa bulan tagihan / cicilan walau
   dompetnya kartu kredit, dan tanpa cek saldo minus. Pasangan dikenali dengan `findPaidByPartner()`

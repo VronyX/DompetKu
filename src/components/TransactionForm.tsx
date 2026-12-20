@@ -36,6 +36,7 @@ import { formatRupiah } from "@/lib/formatRupiah";
 import { lastUsedWalletId } from "@/lib/lastUsedWallet";
 import { makeStyles, useTheme } from "@/theme";
 import type { TransactionType } from "@/types/transaction";
+import type { Wallet } from "@/types/wallet";
 
 // Jenis yang bisa dipilih di form. Hutang (debt_out/debt_in) TIDAK dipilih di sini, tetapi lewat
 // halaman Hutang & Piutang / Split Bill (Tahap 9), karena harus terhubung ke catatan hutang.
@@ -204,7 +205,20 @@ export function TransactionForm({
   // Nilai sakelar = "derived value": dihitung saat render dari state lain, tidak disimpan
   // terpisah. Jadi kalau dompet diganti, sakelarnya langsung ikut tanpa useEffect.
   const selectedWallet = walletOptions.find((wallet) => wallet.id === walletId);
-  const excludeFromReport = excludeOverride ?? selectedWallet?.excludeFromTotal ?? false;
+  // "Paid by someone else": pilihan dompet DISEMBUNYIKAN, karena saldonya tidak berubah.
+  // Database tetap butuh wallet_id, jadi dipilih otomatis: dompet yang sedang terpilih kalau
+  // cocok, kalau tidak dompet aktif pertama yang bukan kartu kredit & tidak di-exclude
+  // (dompet yang di-exclude akan ikut meng-exclude expense-nya dari laporan diam-diam).
+  const isPlainWallet = (wallet: Wallet) =>
+    !wallet.isArchived && !wallet.excludeFromTotal && wallet.type !== "credit_card";
+  const paidByWallet =
+    (selectedWallet && isPlainWallet(selectedWallet) ? selectedWallet : undefined) ??
+    walletOptions.find(isPlainWallet) ??
+    walletOptions.find((wallet) => !wallet.isArchived);
+  // Dompet yang benar-benar disimpan.
+  const effectiveWallet = isPaidBy ? paidByWallet : selectedWallet;
+  const effectiveWalletId = effectiveWallet?.id ?? null;
+  const excludeFromReport = excludeOverride ?? effectiveWallet?.excludeFromTotal ?? false;
   // --- Belanja pakai kartu kredit / paylater (migrasi 17) ---
   // Semua di bawah ini "derived value": dihitung ulang saat dompet / tanggal diganti.
   const isCardCharge =
@@ -300,7 +314,7 @@ export function TransactionForm({
       const balanceError = insufficientBalanceError(selectedWallet, outgoing, refund);
       if (balanceError) result.amount = balanceError;
     }
-    if (walletId === null) {
+    if (effectiveWalletId === null) {
       result.wallet = isTransfer ? "Choose the source wallet." : "Choose a wallet.";
     }
     if (isTransfer && (toWalletId === null || toWalletId === walletId)) {
@@ -318,7 +332,8 @@ export function TransactionForm({
   async function handleSave() {
     const newErrors = validate();
     setErrors(newErrors);
-    if (Object.keys(newErrors).length > 0 || amount === null || walletId === null) return;
+    if (Object.keys(newErrors).length > 0 || amount === null || effectiveWalletId === null) return;
+    const walletId = effectiveWalletId; // nama pendek untuk dipakai di bawah
 
     setIsSaving(true);
     try {
@@ -491,27 +506,24 @@ export function TransactionForm({
         </Field>
       )}
 
-      {/* --- Dompet (asal) --- */}
-      <Field
-        label={isTransfer ? "From" : "Wallet"}
-        error={errors.wallet}
-        // Paid by: transaksi wajib punya dompet, tapi uangnya masuk & keluar sama besar.
-        hint={isPaidBy ? "No balance change: recorded in and out of this wallet." : undefined}
-      >
-        <WalletPicker
-          wallets={walletOptions}
-          value={walletId}
-          onChange={(id) => {
-            setWalletId(id);
-            // Asal = tujuan tidak boleh, jadi tujuan dikosongkan dan harus dipilih ulang.
-            if (id === toWalletId) setToWalletId(null);
-            // Error saldo di Amount bergantung pada dompet, jadi ikut dihapus.
-            if (errors.wallet || errors.amount) {
-              setErrors((prev) => ({ ...prev, wallet: undefined, amount: undefined }));
-            }
-          }}
-        />
-      </Field>
+      {/* --- Dompet (asal). Tidak ditampilkan untuk "Paid by" (dipilih otomatis, lihat paidByWallet) --- */}
+      {!isPaidBy && (
+        <Field label={isTransfer ? "From" : "Wallet"} error={errors.wallet}>
+          <WalletPicker
+            wallets={walletOptions}
+            value={walletId}
+            onChange={(id) => {
+              setWalletId(id);
+              // Asal = tujuan tidak boleh, jadi tujuan dikosongkan dan harus dipilih ulang.
+              if (id === toWalletId) setToWalletId(null);
+              // Error saldo di Amount bergantung pada dompet, jadi ikut dihapus.
+              if (errors.wallet || errors.amount) {
+                setErrors((prev) => ({ ...prev, wallet: undefined, amount: undefined }));
+              }
+            }}
+          />
+        </Field>
+      )}
 
       {/* --- Kartu kredit / paylater: masuk tagihan mana + cicilan (migrasi 17) --- */}
       {isCardCharge && (
