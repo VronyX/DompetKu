@@ -5,6 +5,7 @@ import { Alert, Pressable, Text, TextInput, View } from "react-native";
 import { useCategories } from "@/context/CategoriesContext";
 import { useTransactions } from "@/context/TransactionsContext";
 import { useWallets } from "@/context/WalletsContext";
+import { insufficientBalanceError } from "@/lib/balanceCheck";
 import { toDbDateTime } from "@/lib/dates";
 import { formatRupiah } from "@/lib/formatRupiah";
 import { parseQuickInput } from "@/lib/quickInput";
@@ -66,6 +67,15 @@ export function QuickInput() {
       });
       setText("");
       return;
+    }
+
+    // Bank / e-wallet / cash tidak boleh minus. Teks tidak dihapus, supaya tinggal diperbaiki.
+    if (wallet && parsed.type === "expense") {
+      const balanceError = insufficientBalanceError(wallet, parsed.amount);
+      if (balanceError) {
+        Alert.alert("Not enough balance", balanceError);
+        return;
+      }
     }
 
     setIsSaving(true);

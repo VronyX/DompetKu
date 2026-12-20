@@ -12,6 +12,7 @@ import { useDebts } from "@/context/DebtsContext";
 import { useTransactions, type OverpayChoice } from "@/context/TransactionsContext";
 import { useWallets } from "@/context/WalletsContext";
 import { getTransactionsByDebt } from "@/db/transactions";
+import { insufficientBalanceError } from "@/lib/balanceCheck";
 import { toDbDateTime } from "@/lib/dates";
 import { isSettled, splitPayment } from "@/lib/debts";
 import { formatRupiah } from "@/lib/formatRupiah";
@@ -99,6 +100,15 @@ export default function DebtDetail() {
     if (shownWalletId === null) {
       setError("Choose a wallet.");
       return;
+    }
+    // Membayar hutang saya = uang keluar -> bank / e-wallet / cash tidak boleh minus.
+    const payWallet = activeWallets.find((w) => w.id === shownWalletId);
+    if (!isReceivable && payWallet) {
+      const balanceError = insufficientBalanceError(payWallet, shownAmount);
+      if (balanceError) {
+        setError(balanceError);
+        return;
+      }
     }
     setError(null);
     setIsSaving(true);
@@ -258,18 +268,22 @@ export default function DebtDetail() {
       {/* --- Riwayat --- */}
       <Text style={formStyles.sectionTitle}>History</Text>
       <View style={styles.history}>
-        {history.map((transaction) => (
-          <TransactionItem
-            key={transaction.id}
-            transaction={transaction}
-            walletName={getWalletName(transaction.walletId)}
-            toWalletName={null}
-            category={null}
-            onPress={() =>
-              router.push({ pathname: "/transaction/[id]", params: { id: transaction.id } })
-            }
-          />
-        ))}
+        {/* Hanya baris hutang (debt_in / debt_out). Expense dari "Paid by someone else" disembunyikan:
+            baris debt_in pasangannya ("Paid by Andi (...)") sudah menjelaskan isinya. */}
+        {history
+          .filter((transaction) => transaction.type === "debt_in" || transaction.type === "debt_out")
+          .map((transaction) => (
+            <TransactionItem
+              key={transaction.id}
+              transaction={transaction}
+              walletName={getWalletName(transaction.walletId)}
+              toWalletName={null}
+              category={null}
+              onPress={() =>
+                router.push({ pathname: "/transaction/[id]", params: { id: transaction.id } })
+              }
+            />
+          ))}
       </View>
 
       <Button

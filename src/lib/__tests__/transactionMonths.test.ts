@@ -30,6 +30,8 @@ function tx(
     status,
     excludeFromReport: false,
     feeForId: null,
+    billMonth: null,
+    installmentMonths: 1,
     isArchived: false,
   };
 }

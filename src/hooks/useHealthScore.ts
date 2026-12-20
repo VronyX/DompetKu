@@ -32,7 +32,7 @@ export type HealthData = {
 export function useHealthScore(): HealthData {
   const db = useSQLiteContext();
   const { wallets } = useWallets();
-  const { transactions } = useTransactions();
+  const { transactions, cardCharges } = useTransactions();
   const { debts } = useDebts();
   const { budgets } = useBudgets();
   const { bills, payday, salary, paydayOverride } = useRecurringBills();
@@ -85,6 +85,7 @@ export function useHealthScore(): HealthData {
           today,
           goals.map((goal) => goal.walletId),
           paydayOverride,
+          cardCharges,
         );
 
   const health = computeHealthScore({

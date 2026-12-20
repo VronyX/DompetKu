@@ -1,11 +1,12 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { Alert, Text, View } from "react-native";
 
+import { CardBillsSection } from "@/components/CardBillsSection";
 import { Button } from "@/components/ui";
 import { WalletForm } from "@/components/WalletForm";
 import { useTransactions } from "@/context/TransactionsContext";
 import { useWallets } from "@/context/WalletsContext";
-import { outstandingBill } from "@/lib/creditCard";
+import { cardBill } from "@/lib/creditCard";
 import { formatRupiah } from "@/lib/formatRupiah";
 import { makeStyles } from "@/theme";
 
@@ -18,7 +19,7 @@ export default function EditWallet() {
   const walletId = Number(id);
 
   const { wallets, archiveWallet } = useWallets();
-  const { updateWalletWithAdjustment } = useTransactions();
+  const { updateWalletWithAdjustment, cardCharges } = useTransactions();
   const wallet = wallets.find((w) => w.id === walletId && !w.isArchived);
 
   if (!wallet) {
@@ -30,7 +31,9 @@ export default function EditWallet() {
   }
 
   const isCreditCard = wallet.type === "credit_card";
-  const bill = outstandingBill(wallet.balance);
+  // Yang diisi ke tombol Pay Bill = tagihan jatuh tempo terdekat saja (migrasi 17), bukan
+  // seluruh utang: cicilan & belanja "next month" dibayar di bulannya masing-masing.
+  const bill = cardBill(wallet, cardCharges, new Date()).dueNow;
 
   // Bayar tagihan = TRANSFER dari bank ke kartu kredit (bukan pengeluaran; pengeluarannya
   // sudah tercatat saat belanja pakai kartu). Form transfer dibuka dengan isian awal.
@@ -81,6 +84,8 @@ export default function EditWallet() {
       editingId={walletId}
       currentBalance={wallet.balance}
       onSubmit={(input, adjustment) => updateWalletWithAdjustment(walletId, input, adjustment)}
+      // Rincian tagihan & cicilan di paling atas, supaya langsung terlihat saat kartu dibuka.
+      top={isCreditCard && <CardBillsSection wallet={wallet} />}
       extra={
         isCreditCard && (
           <Button

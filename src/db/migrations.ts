@@ -369,6 +369,24 @@ const migrations: string[] = [
     fetched_at   TEXT NOT NULL
   );
   `,
+
+  // 17: belanja kartu kredit / paylater: masuk tagihan bulan apa + cicilan
+  `
+  -- Bulan JATUH TEMPO tagihan pertama yang memuat belanja ini ("YYYY-MM"), mis. '2027-01' =
+  -- tagihan yang jatuh tempo Januari 2027. Hanya diisi untuk 'expense' dari dompet credit_card
+  -- (diatur kode). NULL = transaksi lama / bukan belanja kartu = ikut tagihan terdekat,
+  -- jadi hitungan lama tidak berubah.
+  -- (Beda dengan bill_period dari migrasi 5: itu periode TAGIHAN RUTIN yang dibayar.)
+  ALTER TABLE transactions
+    ADD COLUMN bill_month TEXT
+      CHECK (bill_month IS NULL OR bill_month GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]');
+
+  -- Dicicil berapa bulan. 1 = tidak dicicil. Mis. 3 = nominal dibagi ke 3 tagihan berturut-turut
+  -- mulai bill_month. Nominal transaksi tetap TOTAL (saldo kartu langsung berkurang semuanya).
+  ALTER TABLE transactions
+    ADD COLUMN installment_months INTEGER NOT NULL DEFAULT 1
+      CHECK (installment_months BETWEEN 1 AND 36);
+  `,
 ];
 
 // Versi skema terbaru = jumlah migrasi. Dipakai restore backup (Tahap 12c) untuk menolak backup

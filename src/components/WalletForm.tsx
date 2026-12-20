@@ -22,7 +22,7 @@ const typeOptions: { value: WalletType; label: string }[] = [
   { value: "bank", label: "Bank" },
   { value: "ewallet", label: "E-Wallet" },
   { value: "cash", label: "Cash" },
-  { value: "credit_card", label: "Credit Card" },
+  { value: "credit_card", label: "Credit / PayLater" },
 ];
 
 const MAX_NAME_LENGTH = 30;
@@ -65,6 +65,9 @@ type WalletFormProps = {
   onSubmit: (input: WalletInput, balanceAdjustment: number) => Promise<void>;
   // Konten tambahan di akhir area scroll (halaman Ubah: tombol "Pay Bill" kartu kredit).
   extra?: React.ReactNode;
+  // Konten tambahan di AWAL area scroll, sebelum isian form
+  // (halaman Ubah kartu kredit: rincian tagihan & cicilan, lihat CardBillsSection).
+  top?: React.ReactNode;
   // Hanya di halaman Ubah: menampilkan tombol Delete di baris tombol bawah.
   onDelete?: () => void;
 };
@@ -75,6 +78,7 @@ export function WalletForm({
   currentBalance,
   onSubmit,
   extra,
+  top,
   onDelete,
 }: WalletFormProps) {
   const styles = useStyles();
@@ -210,6 +214,8 @@ export function WalletForm({
 
   return (
     <Screen footer={<FormActions onSave={handleSave} isSaving={isSaving} onDelete={onDelete} />}>
+      {top}
+
       {/* --- Nama --- */}
       <TextField
         label="Wallet name"

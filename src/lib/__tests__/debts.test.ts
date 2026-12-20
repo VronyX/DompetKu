@@ -1,11 +1,14 @@
 import type { Debt } from "@/types/debt";
 
 import {
+  findOpenPayable,
   findOpenReceivable,
+  findPaidByPartner,
   groupByPerson,
   openDebts,
   openingType,
   oppositeDirection,
+  paidByNote,
   repaymentType,
   splitPayment,
   totalRemaining,
@@ -124,5 +127,54 @@ describe("findOpenReceivable", () => {
       debt({ id: 2, startedAt: "2026-11-01 00:00:00" }),
     ];
     expect(findOpenReceivable(debts, "Andi")?.id).toBe(2);
+  });
+});
+
+describe("findOpenPayable", () => {
+  it("hanya hutang saya (payable) yang belum lunas", () => {
+    const debts = [
+      debt({ id: 1, personName: "Andi", direction: "receivable" }),
+      debt({ id: 2, personName: "andi", direction: "payable", paid: 100_000 }), // lunas
+      debt({ id: 3, personName: "Andi", direction: "payable", startedAt: "2026-12-01 00:00:00" }),
+      debt({ id: 4, personName: "Andi", direction: "payable", startedAt: "2026-11-01 00:00:00" }),
+    ];
+    expect(findOpenPayable(debts, "ANDI")?.id).toBe(4); // yang paling lama
+    expect(findOpenPayable(debts, "Budi")).toBeNull();
+  });
+});
+
+describe("paidByNote", () => {
+  it("dengan dan tanpa catatan", () => {
+    expect(paidByNote("Andi", "sepatu")).toBe("Paid by Andi (sepatu)");
+    expect(paidByNote("Andi", null)).toBe("Paid by Andi");
+  });
+});
+
+describe("findPaidByPartner", () => {
+  const base = {
+    walletId: 1,
+    amount: 300_000,
+    occurredAt: "2026-12-20 05:00:00",
+    debtId: 7,
+    isArchived: false,
+  };
+  const expense = { ...base, id: 1, type: "expense" as const };
+  const debtIn = { ...base, id: 2, type: "debt_in" as const };
+  // Pinjaman uang biasa ke orang yang sama (bukan pasangan): nominal beda.
+  const cashBorrow = { ...base, id: 3, type: "debt_in" as const, amount: 50_000 };
+
+  it("menemukan pasangan dari kedua arah", () => {
+    const all = [expense, debtIn, cashBorrow];
+    expect(findPaidByPartner(expense, all)?.id).toBe(2);
+    expect(findPaidByPartner(debtIn, all)?.id).toBe(1);
+  });
+
+  it("pinjaman uang biasa tidak punya pasangan", () => {
+    expect(findPaidByPartner(cashBorrow, [expense, debtIn, cashBorrow])).toBeNull();
+  });
+
+  it("transaksi tanpa debt_id bukan pasangan", () => {
+    const plain = { ...expense, debtId: null };
+    expect(findPaidByPartner(plain, [plain, debtIn])).toBeNull();
   });
 });

@@ -6,6 +6,7 @@ import { DatePickerSheet, Screen } from "@/components/ui";
 import { useRecurringBills } from "@/context/RecurringBillsContext";
 import { useTransactions } from "@/context/TransactionsContext";
 import { useWallets } from "@/context/WalletsContext";
+import { insufficientBalanceError } from "@/lib/balanceCheck";
 import { daysUntil, formatDaysLeft } from "@/lib/creditCard";
 import { formatDate, formatDayMonth, formatPeriod, toDbDateTime } from "@/lib/dates";
 import { formatRupiah } from "@/lib/formatRupiah";
@@ -89,6 +90,12 @@ export default function Bills() {
         "Wallet deleted",
         "Edit this bill and choose another wallet to pay from.",
       );
+      return;
+    }
+    // Bank / e-wallet / cash tidak boleh minus.
+    const balanceError = insufficientBalanceError(wallet, bill.amount);
+    if (balanceError) {
+      Alert.alert("Not enough balance", balanceError);
       return;
     }
 

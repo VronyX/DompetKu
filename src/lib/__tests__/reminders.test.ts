@@ -87,7 +87,7 @@ describe("buildReminders", () => {
     expect(result[0].id).toBe("card-7-2026-12");
     expect(result[0].fireAt).toEqual(date(2026, 12, 17, 8));
     expect(result[0].title).toBe("BCA CC bill due in 3 days");
-    expect(result[0].body).toBe("Rp1.500.000 outstanding · due 20 Dec 2026");
+    expect(result[0].body).toBe("Rp1.500.000 to pay · due 20 Dec 2026");
   });
 
   it("kartu kredit lunas / dompet biasa / tanpa tanggal jatuh tempo -> tidak ada pengingat", () => {

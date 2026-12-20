@@ -95,10 +95,13 @@ export function TransactionItem({
 
   // Bagian keterangan disusun sebagai array lalu digabung " · ", jadi bagian yang kosong
   // (mis. catatan null) otomatis hilang tanpa titik dobel.
+  // Cicilan kartu kredit / paylater (migrasi 17): label kecil "3x installment".
+  const installmentLabel =
+    transaction.installmentMonths > 1 ? `${transaction.installmentMonths}x installment` : null;
   const subtitleParts =
     variant === "day"
-      ? [noteUsed ? null : transaction.note, walletLabel]
-      : [walletLabel, formatDateLabel(fromDbDateTime(transaction.occurredAt))];
+      ? [noteUsed ? null : transaction.note, walletLabel, installmentLabel]
+      : [walletLabel, installmentLabel, formatDateLabel(fromDbDateTime(transaction.occurredAt))];
   const subtitle = subtitleParts.filter((part) => part).join(" · ");
 
   return (

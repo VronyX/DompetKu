@@ -8,7 +8,7 @@
 import type { RecurringBill } from "@/types/recurringBill";
 import type { Wallet } from "@/types/wallet";
 
-import { dateInMonth, daysUntil, nextDayOfMonth, outstandingBill } from "./creditCard";import { fromDbDateTime } from "./dates";
+import { cardBill, dateInMonth, daysUntil, nextDayOfMonth, type CardCharge } from "./creditCard";import { fromDbDateTime } from "./dates";
 
 // Date -> "2026-12" (bulan kalender lokal). Dipakai sebagai "bulan tagihan".
 export function toPeriod(date: Date): string {
@@ -132,6 +132,9 @@ export function computeSafeToSpend(
   reservedWalletIds: number[] = [],
   // Gajian berikutnya yang diundur (setting next_payday_override). null = tanggal biasa.
   paydayOverride: Date | null = null,
+  // Belanja kartu yang baru ditagih bulan depan / dicicil (migrasi 17). Kosong = semua utang
+  // kartu dianggap jatuh tempo terdekat (seperti sebelumnya).
+  cardCharges: CardCharge[] = [],
 ): SafeToSpend {
   const isDelayed = isPaydayOverrideActive(paydayOverride, today);
   const payday = nextPayday(paydayDay, today, paydayOverride);
@@ -162,9 +165,10 @@ export function computeSafeToSpend(
   }
 
   // Tagihan kartu kredit yang jatuh tempo sebelum gajian. Kartu tanpa tanggal jatuh tempo dilewati.
+  // Hanya bagian "due now": cicilan / belanja bulan depan belum perlu disisihkan sekarang.
   for (const wallet of activeWallets) {
     if (wallet.type !== "credit_card" || wallet.dueDay === null) continue;
-    const bill = outstandingBill(wallet.balance);
+    const bill = cardBill(wallet, cardCharges, today).dueNow;
     const dueDate = nextDayOfMonth(wallet.dueDay, today);
     if (bill > 0 && dueDate < payday) {
       dueItems.push({ kind: "credit_card", name: wallet.name, amount: bill, dueDate });
