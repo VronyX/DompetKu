@@ -41,3 +41,7 @@ example
 # generated native folders
 /ios
 /android
+
+# Build output of local native modules (made again on every build, like bin/obj in .NET)
+modules/*/android/build/
+modules/*/android/.cxx/

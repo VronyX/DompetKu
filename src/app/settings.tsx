@@ -5,6 +5,7 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 
+import { AiScanSettings } from "@/components/AiScanSettings";
 import { Button, Card, Screen, Segment, ToggleField, type SegmentOption } from "@/components/ui";
 import { useRecurringBills } from "@/context/RecurringBillsContext";
 import { useTransactions } from "@/context/TransactionsContext";
@@ -43,6 +44,7 @@ function formatFireAt(date: Date): string {
 // - S-1: kunci aplikasi
 // - S-2: pengingat tagihan
 // - Backup: pintu masuk ke halaman Backup (dulu ada di menu FAB)
+// - 13D: API key Groq untuk scan struk (komponen AiScanSettings)
 export default function Settings() {
   const db = useSQLiteContext();
   const styles = useStyles();
@@ -231,6 +233,8 @@ export default function Settings() {
           <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
         </Pressable>
       </Card>
+
+      <AiScanSettings />
     </Screen>
   );
 }

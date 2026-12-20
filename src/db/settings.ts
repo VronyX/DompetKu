@@ -24,7 +24,10 @@ export type SettingKey =
   // "1" = pengingat tagihan lewat notifikasi lokal (S-2). Kosong / "0" = mati.
   | "bill_reminders"
   // Pengingat berapa hari sebelum jatuh tempo: "0" | "1" | "3". Kosong = "1".
-  | "reminder_days_before";
+  | "reminder_days_before"
+  // Nama model Groq untuk scan struk dengan AI (Tahap 13D). Kosong = DEFAULT_AI_MODEL.
+  // API key-nya TIDAK di sini (tabel ini ikut ter-backup ke Drive), tapi di SecureStore.
+  | "ai_model";
 
 // Nilai setting, atau null kalau belum pernah diisi.
 export async function getSetting(db: SQLiteDatabase, key: SettingKey): Promise<string | null> {

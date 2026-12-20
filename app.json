@@ -47,8 +47,16 @@
           "color": "#1C63B0"
         }
       ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Dompetku uses the camera to photograph receipts for Split Bill.",
+          "microphonePermission": false
+        }
+      ],
       "./plugins/withReleaseSigning",
-      "./plugins/withDevVariant"
+      "./plugins/withDevVariant",
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,

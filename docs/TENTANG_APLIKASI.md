@@ -75,6 +75,8 @@ Pencatatan dibuat cepat: cukup ketik `kopi 25rb bca`, lalu aplikasi akan mengena
 ### 9. Split Bill
 - Bagi tagihan makan atau patungan dengan teman: bagi rata atau atur nominal per orang.
 - Hanya **bagian sendiri** yang dicatat sebagai pengeluaran. Bagian teman otomatis menjadi **piutang**.
+- **Split by item** (fitur dari aplikasi SplitYuk yang digabung ke Dompetku): foto atau pilih struk, item terbaca otomatis, lalu pilih siapa makan apa (bisa dibagi beberapa porsi). Pajak, service, dan diskon dibagi sesuai porsi. Ringkasannya bisa dibagikan ke WhatsApp dan disimpan sebagai pengeluaran + piutang.
+- Struk dibaca dengan **AI (Groq, gratis)** kalau API key Groq diisi di Settings (key disimpan terenkripsi di HP, tidak ikut backup). Tanpa key, atau kalau AI gagal / tidak ada internet, struk dibaca **di HP** dengan ML Kit (kurang akurat). Hasil scan selalu bisa dikoreksi sebelum lanjut.
 
 ### 10. Hutang & Piutang (Debts)
 - Catat **hutang** (saya meminjam) dan **piutang** (orang lain berhutang ke saya).
@@ -150,13 +152,14 @@ Pencatatan dibuat cepat: cukup ketik `kopi 25rb bca`, lalu aplikasi akan mengena
 | Backup | Google Sign-In + Google Drive API (`appDataFolder`) |
 | Keamanan | `expo-local-authentication` |
 | Notifikasi | `expo-notifications` (notifikasi lokal) |
+| Scan struk | `expo-image-picker`, `expo-image-manipulator`, Groq API (AI), ML Kit lewat modul lokal `modules/receipt-ocr`, `expo-secure-store` (API key) |
 | Testing | Jest (unit test untuk semua logika perhitungan di `src/lib/`) |
 
 ---
 
 ## Rencana Berikutnya
 
-- **Integrasi aplikasi split bill** (Flutter/Dart) yang sudah ada dengan Dompetku, tetap gratis dan tanpa server.
+- Belum ada rencana baru.
 
 ---
 
