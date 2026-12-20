@@ -93,7 +93,7 @@ Setiap uang masuk/keluar/pindah. Form transaksi memakai `expense`, `income`, dan
 | `updated_at` | TEXT | NOT NULL, default `datetime('now')` | Di-update manual oleh query UPDATE |
 | `recurring_bill_id` | INTEGER | FK `recurring_bills(id)` ON DELETE RESTRICT, boleh NULL | Migrasi 5. Tagihan rutin yang dibayar oleh transaksi ini |
 | `bill_period` | TEXT | boleh NULL, CHECK NULL atau `GLOB 'YYYY-MM'` | Migrasi 5. Bulan tagihan yang dibayar, mis. `2026-12` |
-| `debt_id` | INTEGER | FK `debts(id)` ON DELETE RESTRICT, boleh NULL | Migrasi 6. Hutang/piutang milik transaksi ini. Diisi **hanya** untuk `debt_out`/`debt_in` (diatur kode, bukan CHECK) |
+| `debt_id` | INTEGER | FK `debts(id)` ON DELETE RESTRICT, boleh NULL | Migrasi 6. Hutang/piutang milik transaksi ini. Diisi untuk `debt_out`/`debt_in`, dan untuk `expense` dari "Paid by someone else" (pasangan `debt_in`-nya, lihat tabel `debts`). Diatur kode, bukan CHECK |
 | `exclude_from_report` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | Migrasi 13. 1 = tidak ikut laporan pemasukan/pengeluaran (lihat "Exclude" di bawah). Saldo dompet **tetap** berubah. Hanya bisa 1 untuk `expense`/`income` (dijaga `excludeValue()` di `src/db/transactions.ts`) |
 | `fee_for_id` | INTEGER | FK `transactions(id)` ON DELETE RESTRICT, boleh NULL | Migrasi 15. Baris ini = fee milik transfer dengan id ini. Hanya diisi untuk `expense` fee (diatur kode). Lihat "Fee transfer" di bawah |
 | `bill_month` | TEXT | boleh NULL, CHECK format `YYYY-MM` | Migrasi 17. Bulan **jatuh tempo** tagihan pertama yang memuat belanja ini (mis. `2027-01` = tagihan yang jatuh tempo Januari 2027). Hanya untuk `expense` dari dompet `credit_card` (form transaksi). NULL = ikut tagihan terdekat (transaksi lama, input cepat). Beda dengan `bill_period` (tagihan rutin). Lihat "Kartu kredit" di bawah |
@@ -327,6 +327,16 @@ Operasi (semuanya di `TransactionsContext`):
   diarsipkan, `debt_out` ditambahkan ke piutang **itu** (yang paling lama), sehingga `principal` dan
   sisanya naik. Satu piutang bisa punya beberapa `debt_out`. Kalau tidak ada: baris `debts` baru +
   `debt_out`. Skema tidak berubah (`findOpenReceivable` di `src/lib/debts.ts`).
+- **Paid by someone else** (sakelar di form Tambah Transaksi, jenis Expense; kebalikan di atas): orang lain
+  membelikan barang untuk saya. Disimpan sebagai **pasangan** di dompet yang sama: `expense` (berkategori,
+  masuk laporan & budget) + `debt_in` (pokok hutang, catatan `Paid by <nama> (<catatan>)`), nominal &
+  tanggal sama, keduanya `debt_id` = hutangnya. Saldo dompet tidak berubah (+X − X). Pokok hutang tetap
+  hanya `debt_in`, jadi `expense` tidak terhitung. Ditambahkan ke hutang yang masih berjalan ke orang itu
+  (`findOpenPayable`), kalau tidak ada → `debts` baru (`payable`). Tanpa bulan tagihan / cicilan walau
+  dompetnya kartu kredit, dan tanpa cek saldo minus. Pasangan dikenali dengan `findPaidByPartner()`
+  (tipe berlawanan, `debt_id`, dompet, nominal, `occurred_at` sama) dan **dikunci** di halaman Ubah
+  Transaksi: hanya bisa dihapus berdua (`archivePaidByPair`; kalau hutangnya jadi tanpa transaksi, ikut
+  diarsipkan). Riwayat di halaman detail hutang hanya menampilkan `debt_in`/`debt_out`.
 - **Hapus**: arsip baris `debts` **dan** semua transaksinya (salah catat → batalkan semua, saldo kembali).
 
 Hutang tidak masuk hitungan "aman dibelanjakan" selain lewat saldo dompet.

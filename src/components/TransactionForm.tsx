@@ -31,7 +31,7 @@ import {
   nearestBillMonth,
 } from "@/lib/creditCard";
 import { formatDayMonth, formatPeriod, fromDbDateTime, toDbDateTime } from "@/lib/dates";
-import { findOpenReceivable, groupByPerson, openDebts } from "@/lib/debts";
+import { findOpenPayable, findOpenReceivable, groupByPerson, openDebts } from "@/lib/debts";
 import { formatRupiah } from "@/lib/formatRupiah";
 import { lastUsedWalletId } from "@/lib/lastUsedWallet";
 import { makeStyles, useTheme } from "@/theme";
@@ -81,6 +81,9 @@ type TransactionFormProps = {
   // Hanya di halaman Tambah: menampilkan sakelar "Paid for someone else" (untuk pengeluaran).
   // Kalau sakelar aktif, yang dipanggil fungsi ini (piutang), BUKAN onSubmit.
   onSubmitForSomeone?: (personName: string, move: PaidForSomeoneInput) => Promise<void>;
+  // Hanya di halaman Tambah: sakelar "Paid by someone else" (kebalikannya: orang lain membayari
+  // belanja saya). Kalau aktif, yang dipanggil fungsi ini (expense + hutang), BUKAN onSubmit.
+  onSubmitPaidBy?: (personName: string, input: TransactionInput) => Promise<void>;
 };
 
 export function TransactionForm({
@@ -90,6 +93,7 @@ export function TransactionForm({
   onSubmit,
   onDelete,
   onSubmitForSomeone,
+  onSubmitPaidBy,
 }: TransactionFormProps) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -150,6 +154,9 @@ export function TransactionForm({
   // "Paid for someone else": uangnya keluar untuk orang lain -> dicatat sebagai piutang (debt_out),
   // bukan pengeluaran saya. Hanya untuk jenis expense di mode Tambah.
   const [forSomeone, setForSomeone] = useState(false);
+  // "Paid by someone else": orang lain membelikan barang untuk saya -> expense saya + hutang saya
+  // ke orang itu, saldo dompet tidak berubah. Tidak bisa bersamaan dengan "Paid for someone else".
+  const [paidBy, setPaidBy] = useState(false);
   const [personName, setPersonName] = useState("");
   // Masuk tagihan mana (kartu kredit / paylater). null = user belum memilih -> ditebak dari
   // tanggal cetak tagihan (lihat autoBillChoice di bawah). Mode Ubah: dibandingkan dengan
@@ -178,9 +185,18 @@ export function TransactionForm({
   // Sakelar hanya berlaku saat jenisnya expense (diganti ke jenis lain -> dianggap mati),
   // jadi tidak perlu useEffect untuk mereset state-nya.
   const isForSomeone = onSubmitForSomeone !== undefined && type === "expense" && forSomeone;
+  const isPaidBy = onSubmitPaidBy !== undefined && type === "expense" && paidBy && !isForSomeone;
+  // Kedua sakelar memakai isian nama orang yang sama.
+  const asksPerson = isForSomeone || isPaidBy;
   // Piutang yang masih berjalan ke orang yang diketik (kalau ada, nominal ditambahkan ke sana).
   const trimmedName = personName.trim();
   const existingReceivable = trimmedName === "" ? null : findOpenReceivable(debts, trimmedName);
+  // "Paid by": hutang SAYA ke orang itu yang masih berjalan (nominal ditambahkan ke sana).
+  const existingPayable = trimmedName === "" ? null : findOpenPayable(debts, trimmedName);
+  // Nama-nama yang masih saya hutangi, untuk chip saran "Paid by".
+  const openPayableNames = groupByPerson(
+    openDebts(debts).filter((debt) => debt.direction === "payable"),
+  ).map((group) => group.personName);
   // Nama-nama yang masih punya piutang, untuk chip saran (tinggal tap).
   const openReceivableNames = groupByPerson(
     openDebts(debts).filter((debt) => debt.direction === "receivable"),
@@ -192,7 +208,7 @@ export function TransactionForm({
   // --- Belanja pakai kartu kredit / paylater (migrasi 17) ---
   // Semua di bawah ini "derived value": dihitung ulang saat dompet / tanggal diganti.
   const isCardCharge =
-    type === "expense" && selectedWallet?.type === "credit_card" && !isForSomeone;
+    type === "expense" && selectedWallet?.type === "credit_card" && !isForSomeone && !isPaidBy;
   const cardDueDay = selectedWallet?.dueDay ?? null;
   // Tagihan terdekat dari TANGGAL TRANSAKSI (bukan hari ini), supaya belanja yang dicatat
   // belakangan tetap masuk tagihan yang benar.
@@ -268,12 +284,15 @@ export function TransactionForm({
       // Bank / e-wallet / cash tidak boleh minus (kartu kredit boleh, dicek di balanceCheck.ts).
       // Uang keluar: expense (termasuk "Paid for someone else" = debt_out), debt_out,
       // dan transfer + fee-nya. Pemasukan tidak dicek.
+      // "Paid by someone else" tidak dicek: uang masuk & keluar sama besar (saldo tetap).
       const outgoing =
         type === "transfer"
           ? amount + (fee ?? 0)
-          : type === "expense" || type === "debt_out"
-            ? amount
-            : 0;
+          : isPaidBy
+            ? 0
+            : type === "expense" || type === "debt_out"
+              ? amount
+              : 0;
       // Mode Ubah: saldo sekarang sudah dipotong versi lama transaksi ini, jadi dikembalikan dulu.
       const refund = initialValue
         ? previousOutflow(initialValue, initialFee ?? 0, selectedWallet.id)
@@ -287,7 +306,7 @@ export function TransactionForm({
     if (isTransfer && (toWalletId === null || toWalletId === walletId)) {
       result.toWallet = "Choose the destination wallet.";
     }
-    if (isForSomeone && trimmedName === "") {
+    if (asksPerson && trimmedName === "") {
       result.personName = "Enter the person's name.";
     }
     if (isCardCharge && (installments < 1 || installments > MAX_INSTALLMENT_MONTHS)) {
@@ -314,7 +333,7 @@ export function TransactionForm({
         router.back();
         return;
       }
-      await onSubmit({
+      const input: TransactionInput = {
         walletId,
         // Aturan database: hanya transfer yang boleh punya dompet tujuan.
         toWalletId: isTransfer ? toWalletId : null,
@@ -330,10 +349,13 @@ export function TransactionForm({
         // Hanya untuk belanja kartu kredit / paylater; selain itu "tagihan terdekat, tanpa cicilan".
         billMonth: isCardCharge ? billMonth : null,
         installmentMonths: isCardCharge ? installments : 1,
-      },
-      // Fee hanya untuk transfer; 0 dianggap "tanpa fee".
-      isTransfer && fee !== null && fee > 0 ? fee : null,
-      );
+      };
+      if (isPaidBy && onSubmitPaidBy) {
+        await onSubmitPaidBy(trimmedName, input);
+      } else {
+        // Fee hanya untuk transfer; 0 dianggap "tanpa fee".
+        await onSubmit(input, isTransfer && fee !== null && fee > 0 ? fee : null);
+      }
       router.back();
     } catch (error) {
       console.error(error);
@@ -392,20 +414,39 @@ export function TransactionForm({
           label="Paid for someone else"
           hint="Recorded as money they owe you (Debts), not as your expense."
           value={forSomeone}
-          onChange={setForSomeone}
+          onChange={(value) => {
+            setForSomeone(value);
+            if (value) setPaidBy(false); // tidak bisa dua-duanya
+          }}
         />
       )}
-      {isForSomeone && (
+      {/* --- Dibayari orang lain: hanya expense di mode Tambah --- */}
+      {onSubmitPaidBy && type === "expense" && (
+        <ToggleField
+          label="Paid by someone else"
+          hint="They bought it for you: counted as your expense and as money you owe them (Debts). Your wallet balance doesn't change."
+          value={paidBy}
+          onChange={(value) => {
+            setPaidBy(value);
+            if (value) setForSomeone(false);
+          }}
+        />
+      )}
+      {asksPerson && (
         <>
           <TextField
-            label="Paid for"
+            label={isPaidBy ? "Paid by" : "Paid for"}
             error={errors.personName}
             hint={
               trimmedName === ""
                 ? undefined
-                : existingReceivable
-                  ? `Added to ${existingReceivable.personName}'s open balance (${formatRupiah(existingReceivable.remaining)} → ${formatRupiah(existingReceivable.remaining + (amount ?? 0))}).`
-                  : `Creates a new receivable for ${trimmedName}.`
+                : isPaidBy
+                  ? existingPayable
+                    ? `Added to what you owe ${existingPayable.personName} (${formatRupiah(existingPayable.remaining)} → ${formatRupiah(existingPayable.remaining + (amount ?? 0))}).`
+                    : `Creates a new debt to ${trimmedName}.`
+                  : existingReceivable
+                    ? `Added to ${existingReceivable.personName}'s open balance (${formatRupiah(existingReceivable.remaining)} → ${formatRupiah(existingReceivable.remaining + (amount ?? 0))}).`
+                    : `Creates a new receivable for ${trimmedName}.`
             }
             value={personName}
             onChangeText={(text) => {
@@ -415,9 +456,9 @@ export function TransactionForm({
             placeholder="e.g. Andi"
             maxLength={MAX_NAME_LENGTH}
           />
-          {openReceivableNames.length > 0 && (
+          {(isPaidBy ? openPayableNames : openReceivableNames).length > 0 && (
             <ChipRow>
-              {openReceivableNames.map((name) => (
+              {(isPaidBy ? openPayableNames : openReceivableNames).map((name) => (
                 <Chip
                   key={name}
                   label={name}
@@ -451,7 +492,12 @@ export function TransactionForm({
       )}
 
       {/* --- Dompet (asal) --- */}
-      <Field label={isTransfer ? "From" : "Wallet"} error={errors.wallet}>
+      <Field
+        label={isTransfer ? "From" : "Wallet"}
+        error={errors.wallet}
+        // Paid by: transaksi wajib punya dompet, tapi uangnya masuk & keluar sama besar.
+        hint={isPaidBy ? "No balance change: recorded in and out of this wallet." : undefined}
+      >
         <WalletPicker
           wallets={walletOptions}
           value={walletId}

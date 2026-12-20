@@ -78,11 +78,57 @@ function samePerson(a: string, b: string): boolean {
 // Kalau ada beberapa, pakai yang paling lama (startedAt terkecil; format database bisa
 // dibandingkan sebagai teks karena urutannya tahun-bulan-tanggal).
 export function findOpenReceivable(debts: Debt[], personName: string): Debt | null {
+  return findOpenDebt(debts, personName, "receivable");
+}
+
+// Kebalikannya: hutang SAYA ke orang itu yang masih berjalan ("Paid by someone else").
+export function findOpenPayable(debts: Debt[], personName: string): Debt | null {
+  return findOpenDebt(debts, personName, "payable");
+}
+
+function findOpenDebt(debts: Debt[], personName: string, direction: DebtDirection): Debt | null {
   const matches = openDebts(debts).filter(
-    (debt) => debt.direction === "receivable" && samePerson(debt.personName, personName),
+    (debt) => debt.direction === direction && samePerson(debt.personName, personName),
   );
   if (matches.length === 0) return null;
   return matches.reduce((oldest, debt) => (debt.startedAt < oldest.startedAt ? debt : oldest));
+}
+
+// Catatan baris debt_in untuk "Paid by someone else", mis. "Paid by Andi (sepatu)".
+export function paidByNote(personName: string, note: string | null): string {
+  return note ? `Paid by ${personName} (${note})` : `Paid by ${personName}`;
+}
+
+type PairRow = {
+  id: number;
+  walletId: number;
+  type: TransactionType;
+  amount: number;
+  occurredAt: string;
+  debtId: number | null;
+  isArchived: boolean;
+};
+
+// "Paid by someone else" disimpan sebagai PASANGAN: expense (barangnya) + debt_in (hutangnya),
+// dompet, nominal, tanggal, dan debt_id sama persis -> saldo dompet tidak berubah.
+// Fungsi ini mencari pasangan dari salah satu barisnya, atau null kalau bukan pasangan.
+// (Tidak ada kolom penghubung khusus; kedua baris dibuat bersamaan dan dikunci dari form Ubah,
+// jadi isinya selalu sama.)
+export function findPaidByPartner<T extends PairRow>(row: T, transactions: T[]): T | null {
+  if (row.debtId === null || (row.type !== "expense" && row.type !== "debt_in")) return null;
+  const partnerType: TransactionType = row.type === "expense" ? "debt_in" : "expense";
+  return (
+    transactions.find(
+      (t) =>
+        t.id !== row.id &&
+        !t.isArchived &&
+        t.type === partnerType &&
+        t.debtId === row.debtId &&
+        t.walletId === row.walletId &&
+        t.amount === row.amount &&
+        t.occurredAt === row.occurredAt,
+    ) ?? null
+  );
 }
 
 // Catatan otomatis untuk transaksi hutang, supaya di daftar transaksi jelas uangnya untuk apa.

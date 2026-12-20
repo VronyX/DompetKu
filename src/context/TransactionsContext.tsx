@@ -13,11 +13,13 @@ import type { WalletInput } from "@/db/wallets";
 import * as transactionsDb from "@/db/transactions";
 import type { BillLink, TransactionInput } from "@/db/transactions";
 import {
+  findOpenPayable,
   findOpenReceivable,
   oppositeDirection,
   openingNote,
   openingType,
   repaymentNote,
+  paidByNote,
   repaymentType,
   splitPayment,
 } from "@/lib/debts";
@@ -76,6 +78,10 @@ type TransactionsContextValue = {
   addSplitBill: (split: SplitBillInput) => Promise<void>;
   // Membayari orang lain: ditambahkan ke piutang yang masih berjalan ke orang itu, atau piutang baru.
   addPaidForSomeone: (personName: string, move: PaidForSomeoneInput) => Promise<void>;
+  // Dibayari orang lain: expense saya + hutang ke orang itu, saldo dompet tidak berubah.
+  addPaidBySomeone: (personName: string, input: TransactionInput) => Promise<void>;
+  // Hapus satu pasangan "Paid by someone else" (expense + debt_in-nya).
+  archivePaidByPair: (expenseId: number, debtInId: number, debtId: number) => Promise<void>;
   archiveDebt: (id: number) => Promise<void>;
   // Ubah dompet + (kalau adjustment != 0) catat selisih saldo sebagai transaksi "Other".
   // adjustment = perubahan saldo: + -> pemasukan, - -> pengeluaran.
@@ -332,6 +338,55 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
     await reloadAll();
   }
 
+  // Dibayari orang lain (kebalikan addPaidForSomeone): teman membelikan barang untuk saya.
+  // Disimpan sebagai PASANGAN di dompet yang sama, dalam satu transaksi database:
+  //   1. expense  = barangnya (berkategori, masuk laporan & budget), debt_id = hutangnya
+  //   2. debt_in  = pokok hutang saya ke orang itu, nominal sama
+  // +X dan -X saling menghapus -> saldo dompet tidak berubah, rumus saldo tidak perlu diubah.
+  // Pokok hutang hanya menjumlahkan debt_in (lihat getAllDebts), jadi expense-nya tidak ikut terhitung.
+  // Kalau masih ada hutang ke orang itu yang belum lunas, ditambahkan ke sana.
+  async function addPaidBySomeone(personName: string, input: TransactionInput) {
+    const existing = findOpenPayable(debts, personName);
+    await db.withTransactionAsync(async () => {
+      const debtId =
+        existing?.id ??
+        (await debtsDb.insertDebt(db, { personName, direction: "payable", note: input.note }));
+      // Bukan belanja kartu: uangnya tidak ditagih ke kartu, jadi tanpa bulan tagihan / cicilan.
+      await transactionsDb.insertTransaction(
+        db,
+        { ...input, type: "expense", toWalletId: null, billMonth: null, installmentMonths: 1 },
+        { debtId },
+      );
+      await transactionsDb.insertTransaction(
+        db,
+        {
+          walletId: input.walletId,
+          toWalletId: null,
+          type: "debt_in",
+          amount: input.amount,
+          note: paidByNote(existing?.personName ?? personName, input.note),
+          categoryId: null,
+          occurredAt: input.occurredAt,
+          excludeFromReport: false, // debt_* memang tidak masuk laporan
+        },
+        { debtId },
+      );
+    });
+    await reloadAll();
+  }
+
+  // Hapus pasangan "Paid by someone else". Kalau hutangnya jadi kosong (tidak ada transaksi lain),
+  // catatan hutangnya ikut diarsipkan, supaya tidak tersisa hutang Rp0.
+  async function archivePaidByPair(expenseId: number, debtInId: number, debtId: number) {
+    await db.withTransactionAsync(async () => {
+      await transactionsDb.archiveTransaction(db, expenseId);
+      await transactionsDb.archiveTransaction(db, debtInId);
+      const remaining = await transactionsDb.getTransactionsByDebt(db, debtId);
+      if (remaining.length === 0) await debtsDb.archiveDebt(db, debtId);
+    });
+    await reloadAll();
+  }
+
   // Split bill: bagian saya = expense; bagian tiap orang = piutang baru + debt_out.
   // Totalnya keluar dari dompet yang sama, jadi saldo dompet turun sebesar seluruh tagihan.
   async function addSplitBill(split: SplitBillInput) {
@@ -421,6 +476,8 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
         addDebtPayment,
         addSplitBill,
         addPaidForSomeone,
+        addPaidBySomeone,
+        archivePaidByPair,
         archiveDebt,
         updateWalletWithAdjustment,
       }}

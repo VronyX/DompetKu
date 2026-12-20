@@ -22,7 +22,7 @@ const typeOptions: { value: WalletType; label: string }[] = [
   { value: "bank", label: "Bank" },
   { value: "ewallet", label: "E-Wallet" },
   { value: "cash", label: "Cash" },
-  { value: "credit_card", label: "Credit Card" },
+  { value: "credit_card", label: "Credit / PayLater" },
 ];
 
 const MAX_NAME_LENGTH = 30;

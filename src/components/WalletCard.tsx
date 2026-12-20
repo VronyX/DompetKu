@@ -23,7 +23,7 @@ export const typeLabels: Record<WalletType, string> = {
   bank: "Bank",
   ewallet: "E-Wallet",
   cash: "Cash",
-  credit_card: "Credit Card",
+  credit_card: "Credit / PayLater",
 };
 
 // UI2-4: ikon per jenis dompet, supaya jenisnya bisa dikenali sekilas tanpa membaca.

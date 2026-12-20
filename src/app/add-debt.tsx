@@ -16,12 +16,16 @@ const directionOptions: { value: DebtDirection; label: string; hint: string }[] 
   {
     value: "receivable",
     label: "I lend",
-    hint: "Receivable: money leaves your wallet; they pay you back later.",
+    hint:
+      "Receivable: money leaves your wallet; they pay you back later. " +
+      "Bought something for them? Use \"Paid for someone else\" in Add Transaction.",
   },
   {
     value: "payable",
     label: "I borrow",
-    hint: "Debt: money comes into your wallet; you pay it back later.",
+    hint:
+      "Debt: money comes into your wallet; you pay it back later. " +
+      "Someone bought something for you instead? Use \"Paid by someone else\" in Add Transaction.",
   },
 ];
 
