@@ -7,6 +7,8 @@ import { DateField } from "@/components/DateField";
 import {
   AmountField,
   Button,
+  Chip,
+  ChipRow,
   Field,
   FormActions,
   Screen,
@@ -16,10 +18,12 @@ import {
 } from "@/components/ui";
 import { WalletPicker } from "@/components/WalletPicker";
 import { useCategories } from "@/context/CategoriesContext";
-import { useTransactions } from "@/context/TransactionsContext";
+import { useDebts } from "@/context/DebtsContext";
+import { useTransactions, type PaidForSomeoneInput } from "@/context/TransactionsContext";
 import { useWallets } from "@/context/WalletsContext";
 import type { TransactionInput } from "@/db/transactions";
 import { fromDbDateTime, toDbDateTime } from "@/lib/dates";
+import { findOpenReceivable, groupByPerson, openDebts } from "@/lib/debts";
 import { formatRupiah } from "@/lib/formatRupiah";
 import { lastUsedWalletId } from "@/lib/lastUsedWallet";
 import { makeStyles, useTheme } from "@/theme";
@@ -36,11 +40,13 @@ const typeOptions: { value: "expense" | "income" | "transfer"; label: string }[]
 ];
 
 const MAX_NOTE_LENGTH = 100;
+const MAX_NAME_LENGTH = 30; // sama dengan halaman Add Debt
 
 type FormErrors = {
   amount?: string;
   wallet?: string;
   toWallet?: string;
+  personName?: string;
 };
 
 type TransactionFormProps = {
@@ -56,6 +62,9 @@ type TransactionFormProps = {
   onSubmit: (input: TransactionInput, fee: number | null) => Promise<void>;
   // Hanya di halaman Ubah: menampilkan tombol Delete di baris tombol bawah.
   onDelete?: () => void;
+  // Hanya di halaman Tambah: menampilkan sakelar "Paid for someone else" (untuk pengeluaran).
+  // Kalau sakelar aktif, yang dipanggil fungsi ini (piutang), BUKAN onSubmit.
+  onSubmitForSomeone?: (personName: string, move: PaidForSomeoneInput) => Promise<void>;
 };
 
 export function TransactionForm({
@@ -64,12 +73,14 @@ export function TransactionForm({
   initialFee,
   onSubmit,
   onDelete,
+  onSubmitForSomeone,
 }: TransactionFormProps) {
   const styles = useStyles();
   const { colors } = useTheme();
   const { wallets } = useWallets();
   const { categories, suggestCategory } = useCategories();
   const { transactions } = useTransactions();
+  const { debts } = useDebts();
   // Nilai awal: data transaksi (mode Ubah), atau isian dari input cepat, atau kosong.
   const start: Partial<TransactionInput> = initialValue ?? prefill ?? {};
 
@@ -120,6 +131,10 @@ export function TransactionForm({
   const [excludeOverride, setExcludeOverride] = useState<boolean | null>(
     initialValue?.excludeFromReport ?? null,
   );
+  // "Paid for someone else": uangnya keluar untuk orang lain -> dicatat sebagai piutang (debt_out),
+  // bukan pengeluaran saya. Hanya untuk jenis expense di mode Tambah.
+  const [forSomeone, setForSomeone] = useState(false);
+  const [personName, setPersonName] = useState("");
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSaving, setIsSaving] = useState(false);
 
@@ -127,6 +142,16 @@ export function TransactionForm({
   // Transaksi hutang (Tahap 9) hanya bisa DIUBAH di sini (nominal, dompet, tanggal, catatan).
   // Jenisnya dikunci: kalau debt_out diubah jadi expense, hitungan sisa hutang jadi kacau.
   const isDebt = type === "debt_out" || type === "debt_in";
+  // Sakelar hanya berlaku saat jenisnya expense (diganti ke jenis lain -> dianggap mati),
+  // jadi tidak perlu useEffect untuk mereset state-nya.
+  const isForSomeone = onSubmitForSomeone !== undefined && type === "expense" && forSomeone;
+  // Piutang yang masih berjalan ke orang yang diketik (kalau ada, nominal ditambahkan ke sana).
+  const trimmedName = personName.trim();
+  const existingReceivable = trimmedName === "" ? null : findOpenReceivable(debts, trimmedName);
+  // Nama-nama yang masih punya piutang, untuk chip saran (tinggal tap).
+  const openReceivableNames = groupByPerson(
+    openDebts(debts).filter((debt) => debt.direction === "receivable"),
+  ).map((group) => group.personName);
   // Nilai sakelar = "derived value": dihitung saat render dari state lain, tidak disimpan
   // terpisah. Jadi kalau dompet diganti, sakelarnya langsung ikut tanpa useEffect.
   const selectedWallet = walletOptions.find((wallet) => wallet.id === walletId);
@@ -178,6 +203,9 @@ export function TransactionForm({
     if (isTransfer && (toWalletId === null || toWalletId === walletId)) {
       result.toWallet = "Choose the destination wallet.";
     }
+    if (isForSomeone && trimmedName === "") {
+      result.personName = "Enter the person's name.";
+    }
     return result;
   }
 
@@ -189,6 +217,16 @@ export function TransactionForm({
     setIsSaving(true);
     try {
       const trimmedNote = note.trim();
+      if (isForSomeone && onSubmitForSomeone) {
+        await onSubmitForSomeone(trimmedName, {
+          walletId,
+          amount,
+          occurredAt: toDbDateTime(occurredAt),
+          note: trimmedNote === "" ? null : trimmedNote,
+        });
+        router.back();
+        return;
+      }
       await onSubmit({
         walletId,
         // Aturan database: hanya transfer yang boleh punya dompet tujuan.
@@ -258,8 +296,55 @@ export function TransactionForm({
         autoFocus={!initialValue}
       />
 
+      {/* --- Dibayari untuk orang lain: hanya expense di mode Tambah --- */}
+      {onSubmitForSomeone && type === "expense" && (
+        <ToggleField
+          label="Paid for someone else"
+          hint="Recorded as money they owe you (Debts), not as your expense."
+          value={forSomeone}
+          onChange={setForSomeone}
+        />
+      )}
+      {isForSomeone && (
+        <>
+          <TextField
+            label="Paid for"
+            error={errors.personName}
+            hint={
+              trimmedName === ""
+                ? undefined
+                : existingReceivable
+                  ? `Added to ${existingReceivable.personName}'s open balance (${formatRupiah(existingReceivable.remaining)} → ${formatRupiah(existingReceivable.remaining + (amount ?? 0))}).`
+                  : `Creates a new receivable for ${trimmedName}.`
+            }
+            value={personName}
+            onChangeText={(text) => {
+              setPersonName(text);
+              if (errors.personName) setErrors((prev) => ({ ...prev, personName: undefined }));
+            }}
+            placeholder="e.g. Andi"
+            maxLength={MAX_NAME_LENGTH}
+          />
+          {openReceivableNames.length > 0 && (
+            <ChipRow>
+              {openReceivableNames.map((name) => (
+                <Chip
+                  key={name}
+                  label={name}
+                  selected={trimmedName.toLowerCase() === name.toLowerCase()}
+                  onPress={() => {
+                    setPersonName(name);
+                    if (errors.personName) setErrors((prev) => ({ ...prev, personName: undefined }));
+                  }}
+                />
+              ))}
+            </ChipRow>
+          )}
+        </>
+      )}
+
       {/* --- Kategori: tepat di bawah nominal (UI-4c), tidak untuk transfer & hutang --- */}
-      {!isTransfer && !isDebt && (
+      {!isTransfer && !isDebt && !isForSomeone && (
         <Field
           label="Category"
           hint={isCategoryManual ? "Chosen manually." : "Guessed from the note."}
@@ -336,7 +421,7 @@ export function TransactionForm({
       />
 
       {/* --- Exclude from reports: hanya pengeluaran/pemasukan (migrasi 13) --- */}
-      {!isTransfer && !isDebt && (
+      {!isTransfer && !isDebt && !isForSomeone && (
         <ToggleField
           label="Exclude from reports"
           hint="The wallet balance still changes, but this isn't counted in income/expense totals, charts, budgets, or the health score."

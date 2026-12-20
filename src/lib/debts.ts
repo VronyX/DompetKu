@@ -68,6 +68,23 @@ export function groupByPerson(debts: Debt[]): PersonGroup[] {
   return [...groups.values()].sort((a, b) => b.total - a.total);
 }
 
+// Nama dianggap sama tanpa peduli huruf besar/kecil dan spasi di pinggir ("Andi" = " andi ").
+function samePerson(a: string, b: string): boolean {
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
+// Toggle "Paid for someone else" di form transaksi: piutang ke orang ini yang MASIH BERJALAN
+// (belum lunas, belum diarsipkan). Kalau ada, nominal baru ditambahkan ke sana, bukan catatan baru.
+// Kalau ada beberapa, pakai yang paling lama (startedAt terkecil; format database bisa
+// dibandingkan sebagai teks karena urutannya tahun-bulan-tanggal).
+export function findOpenReceivable(debts: Debt[], personName: string): Debt | null {
+  const matches = openDebts(debts).filter(
+    (debt) => debt.direction === "receivable" && samePerson(debt.personName, personName),
+  );
+  if (matches.length === 0) return null;
+  return matches.reduce((oldest, debt) => (debt.startedAt < oldest.startedAt ? debt : oldest));
+}
+
 // Catatan otomatis untuk transaksi hutang, supaya di daftar transaksi jelas uangnya untuk apa.
 // Contoh: "Lent to Andi (bensin)", "Borrowed from Budi".
 export function openingNote(direction: DebtDirection, personName: string, note: string | null): string {

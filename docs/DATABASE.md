@@ -74,7 +74,7 @@ Index:
 ## Tabel `transactions`
 
 Setiap uang masuk/keluar/pindah. Form transaksi memakai `expense`, `income`, dan `transfer` (Tahap 7).
-`debt_out`/`debt_in` hanya dibuat lewat halaman Hutang & Piutang / Split Bill (Tahap 9), selalu dengan `debt_id`.
+`debt_out`/`debt_in` hanya dibuat lewat halaman Hutang & Piutang / Split Bill (Tahap 9) atau sakelar "Paid for someone else" di form Tambah Transaksi, selalu dengan `debt_id`.
 
 | Kolom | Tipe | Aturan | Keterangan |
 | ----- | ---- | ------ | ---------- |
@@ -319,6 +319,11 @@ Operasi (semuanya di `TransactionsContext`):
   `debts` (`receivable`) + 1 `debt_out`. Semua dari dompet yang sama, dalam satu `withTransactionAsync`.
   Bagian saya 0 (hanya menalangi) = tanpa `expense`. Setiap split membuat piutang baru per orang;
   halaman Hutang & Piutang menjumlahkannya per nama (tanpa beda huruf besar/kecil).
+- **Paid for someone else** (sakelar di form Tambah Transaksi, jenis Expense): 1 `debt_out`.
+  Kalau orang itu (nama tanpa beda huruf besar/kecil) masih punya piutang yang belum lunas dan belum
+  diarsipkan, `debt_out` ditambahkan ke piutang **itu** (yang paling lama), sehingga `principal` dan
+  sisanya naik. Satu piutang bisa punya beberapa `debt_out`. Kalau tidak ada: baris `debts` baru +
+  `debt_out`. Skema tidak berubah (`findOpenReceivable` di `src/lib/debts.ts`).
 - **Hapus**: arsip baris `debts` **dan** semua transaksinya (salah catat → batalkan semua, saldo kembali).
 
 Hutang tidak masuk hitungan "aman dibelanjakan" selain lewat saldo dompet.

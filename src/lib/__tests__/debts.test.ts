@@ -1,6 +1,7 @@
 import type { Debt } from "@/types/debt";
 
 import {
+  findOpenReceivable,
   groupByPerson,
   openDebts,
   openingType,
@@ -95,5 +96,33 @@ describe("oppositeDirection", () => {
   it("piutang <-> hutang", () => {
     expect(oppositeDirection("receivable")).toBe("payable");
     expect(oppositeDirection("payable")).toBe("receivable");
+  });
+});
+
+describe("findOpenReceivable", () => {
+  it("cocok tanpa peduli huruf besar/kecil dan spasi", () => {
+    const debts = [debt({ id: 1, personName: "Andi" })];
+    expect(findOpenReceivable(debts, " andi ")?.id).toBe(1);
+  });
+
+  it("mengabaikan yang lunas, diarsipkan, dan hutang saya (payable)", () => {
+    const debts = [
+      debt({ id: 1, principal: 50_000, paid: 50_000 }), // lunas
+      debt({ id: 2, isArchived: true }), // dihapus
+      debt({ id: 3, direction: "payable" }), // saya yang berhutang ke Andi
+    ];
+    expect(findOpenReceivable(debts, "Andi")).toBeNull();
+  });
+
+  it("null kalau belum ada piutang ke orang itu", () => {
+    expect(findOpenReceivable([debt({ personName: "Budi" })], "Andi")).toBeNull();
+  });
+
+  it("kalau ada beberapa, ambil yang paling lama", () => {
+    const debts = [
+      debt({ id: 1, startedAt: "2026-12-01 00:00:00" }),
+      debt({ id: 2, startedAt: "2026-11-01 00:00:00" }),
+    ];
+    expect(findOpenReceivable(debts, "Andi")?.id).toBe(2);
   });
 });

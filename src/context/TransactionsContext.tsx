@@ -13,6 +13,7 @@ import type { WalletInput } from "@/db/wallets";
 import * as transactionsDb from "@/db/transactions";
 import type { BillLink, TransactionInput } from "@/db/transactions";
 import {
+  findOpenReceivable,
   oppositeDirection,
   openingNote,
   openingType,
@@ -31,6 +32,9 @@ export type DebtMoveInput = {
   amount: number;
   occurredAt: string; // format database
 };
+
+// Toggle "Paid for someone else" di form transaksi: uang keluar + catatan opsional.
+export type PaidForSomeoneInput = DebtMoveInput & { note: string | null };
 
 // Kalau pembayaran MELEBIHI sisa hutang, kelebihannya dicatat sebagai apa:
 // - "keep":     tidak dikembalikan -> pemasukan (piutang) / pengeluaran (hutang), kategori "Other"
@@ -67,6 +71,8 @@ type TransactionsContextValue = {
   // overpay wajib diisi kalau move.amount > sisa hutang.
   addDebtPayment: (debt: Debt, move: DebtMoveInput, overpay?: OverpayChoice) => Promise<void>;
   addSplitBill: (split: SplitBillInput) => Promise<void>;
+  // Membayari orang lain: ditambahkan ke piutang yang masih berjalan ke orang itu, atau piutang baru.
+  addPaidForSomeone: (personName: string, move: PaidForSomeoneInput) => Promise<void>;
   archiveDebt: (id: number) => Promise<void>;
   // Ubah dompet + (kalau adjustment != 0) catat selisih saldo sebagai transaksi "Other".
   // adjustment = perubahan saldo: + -> pemasukan, - -> pengeluaran.
@@ -87,7 +93,7 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
   const db = useSQLiteContext();
   const { wallets, reloadWallets } = useWallets();
   const { reloadBills } = useRecurringBills();
-  const { reloadDebts } = useDebts();
+  const { debts, reloadDebts } = useDebts();
   const { reloadBudgets } = useBudgets();
   const { categories } = useCategories();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -290,6 +296,35 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
     await reloadAll();
   }
 
+  // "Paid for someone else" (toggle di form transaksi) = 1 transaksi debt_out.
+  // Kalau orang ini masih punya piutang yang belum lunas, debt_out-nya DITAMBAHKAN ke sana:
+  // getAllDebts menjumlahkan SEMUA debt_out sebagai principal, jadi sisanya otomatis naik.
+  // Kalau tidak ada, dibuat piutang baru (sama seperti addDebt).
+  async function addPaidForSomeone(personName: string, move: PaidForSomeoneInput) {
+    const existing = findOpenReceivable(debts, personName);
+    await db.withTransactionAsync(async () => {
+      const debtId =
+        existing?.id ??
+        (await debtsDb.insertDebt(db, { personName, direction: "receivable", note: move.note }));
+      await transactionsDb.insertTransaction(
+        db,
+        {
+          walletId: move.walletId,
+          toWalletId: null,
+          type: "debt_out",
+          amount: move.amount,
+          // Pakai nama dari catatan lama kalau ada, supaya penulisannya seragam ("Andi", bukan "andi").
+          note: openingNote("receivable", existing?.personName ?? personName, move.note),
+          categoryId: null,
+          occurredAt: move.occurredAt,
+          excludeFromReport: isWalletExcluded(move.walletId),
+        },
+        { debtId },
+      );
+    });
+    await reloadAll();
+  }
+
   // Split bill: bagian saya = expense; bagian tiap orang = piutang baru + debt_out.
   // Totalnya keluar dari dompet yang sama, jadi saldo dompet turun sebesar seluruh tagihan.
   async function addSplitBill(split: SplitBillInput) {
@@ -377,6 +412,7 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
         addDebt,
         addDebtPayment,
         addSplitBill,
+        addPaidForSomeone,
         archiveDebt,
         updateWalletWithAdjustment,
       }}
