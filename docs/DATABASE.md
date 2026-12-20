@@ -38,6 +38,7 @@ yang nomornya > `user_version` dijalankan berurutan, masing-masing dalam satu tr
 | 14 | Kolom `wallets.sort_order` (dompet lama diisi `sort_order = id`) |
 | 15 | Kolom `transactions.fee_for_id` + index; kategori pengeluaran "Fees" (lihat "Fee transfer") |
 | 16 | Tabel `foreign_holdings` (valas yang dipantau) + `exchange_rates` (cache kurs), Tahap 14 |
+| 17 | Kolom `transactions.bill_month`, `transactions.installment_months` (belanja kartu kredit / paylater: bulan tagihan + cicilan) |
 
 Setiap kali koneksi dibuka juga dijalankan: `PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;`
 
@@ -95,6 +96,8 @@ Setiap uang masuk/keluar/pindah. Form transaksi memakai `expense`, `income`, dan
 | `debt_id` | INTEGER | FK `debts(id)` ON DELETE RESTRICT, boleh NULL | Migrasi 6. Hutang/piutang milik transaksi ini. Diisi **hanya** untuk `debt_out`/`debt_in` (diatur kode, bukan CHECK) |
 | `exclude_from_report` | INTEGER | NOT NULL, default 0, CHECK in (0, 1) | Migrasi 13. 1 = tidak ikut laporan pemasukan/pengeluaran (lihat "Exclude" di bawah). Saldo dompet **tetap** berubah. Hanya bisa 1 untuk `expense`/`income` (dijaga `excludeValue()` di `src/db/transactions.ts`) |
 | `fee_for_id` | INTEGER | FK `transactions(id)` ON DELETE RESTRICT, boleh NULL | Migrasi 15. Baris ini = fee milik transfer dengan id ini. Hanya diisi untuk `expense` fee (diatur kode). Lihat "Fee transfer" di bawah |
+| `bill_month` | TEXT | boleh NULL, CHECK format `YYYY-MM` | Migrasi 17. Bulan **jatuh tempo** tagihan pertama yang memuat belanja ini (mis. `2027-01` = tagihan yang jatuh tempo Januari 2027). Hanya untuk `expense` dari dompet `credit_card` (form transaksi). NULL = ikut tagihan terdekat (transaksi lama, input cepat). Beda dengan `bill_period` (tagihan rutin). Lihat "Kartu kredit" di bawah |
+| `installment_months` | INTEGER | NOT NULL, default 1, CHECK 1–36 | Migrasi 17. Dicicil berapa bulan; 1 = tidak dicicil. Untuk jenis lain / tanpa `bill_month` selalu 1 (dijaga `billingValues()` di `src/db/transactions.ts`) |
 
 `recurring_bill_id` dan `bill_period` diisi **bersamaan** (atau NULL bersamaan), hanya lewat tombol
 "Bayar" di halaman Gajian & Tagihan (`insertTransaction(..., billLink)`). Form Ubah Transaksi tidak
@@ -528,6 +531,29 @@ Saldo kartu kredit negatif = utang. Dihitung di `src/lib/creditCard.ts` (tidak d
 - Belanja pakai kartu = `expense` dari kartu kredit (saldo kartu makin minus).
 - Bayar tagihan = `transfer` dari bank ke kartu kredit (saldo bank turun, saldo kartu naik).
   Bukan `expense`, supaya belanjanya tidak terhitung dua kali.
+- PayLater juga memakai jenis dompet `credit_card`.
+
+#### Tagihan per bulan & cicilan (migrasi 17)
+
+Belanja kartu punya `bill_month` (tagihan pertama) dan `installment_months`. Nominal transaksi tetap
+**total** belanja: saldo kartu langsung turun penuh, dan pengeluarannya masuk laporan penuh di tanggal
+belanja. Yang dibagi hanya **kapan ditagih**:
+
+- Potongan per bulan = `installmentPortions()`: dibagi rata, sisa pembagian masuk cicilan pertama
+  (250.000 / 3 → 83.334, 83.333, 83.333). Potongan ke-i ditagih di `bill_month + i`.
+- Tagihan terdekat = bulan jatuh tempo berikutnya dari hari ini (`nearestBillMonth()`; tanpa `due_day`
+  = bulan ini).
+- `cardBill()`: **Later** = jumlah potongan yang bulannya setelah tagihan terdekat;
+  **Due now** = utang kartu − Later (minimal 0). Pembayaran cukup menaikkan saldo, jadi otomatis
+  mengurangi Due now dulu. Tidak ada tabel cicilan.
+- Due now dipakai: tombol Pay Bill, Aman dibelanjakan, pengingat tagihan, baris info kartu (bersama Later).
+  Skor kesehatan / net worth tetap memakai seluruh utang.
+- Tebakan awal di form (`defaultBillOffset()`): kalau `statement_day` dan `due_day` diisi, belanja setelah
+  tanggal cetak masuk tagihan berikutnya. Selain itu tagihan terdekat. User bisa mengubahnya.
+- Halaman wallet kartu (`CardBillsSection`): **Upcoming bills** = `upcomingBills()` (bulan terdekat = Due now,
+  bulan berikutnya = jumlah potongan; bayaran lebih awal mengurangi bulan terdekat dulu) dan
+  **Installments** = `activeInstallments()` (cicilan yang bulan terakhirnya belum lewat; "ke-n dari m"
+  dihitung dari bulan tagihan, bukan dari pembayaran). Tidak disimpan.
 Laporan pemasukan/pengeluaran (nanti) hanya memakai `income`/`expense`; `transfer` dan `debt_*` tidak ikut.
 
 ## Exclude (migrasi 13)

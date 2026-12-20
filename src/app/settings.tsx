@@ -7,6 +7,7 @@ import { Alert, Pressable, Text, View } from "react-native";
 
 import { Button, Card, Screen, Segment, ToggleField, type SegmentOption } from "@/components/ui";
 import { useRecurringBills } from "@/context/RecurringBillsContext";
+import { useTransactions } from "@/context/TransactionsContext";
 import { useWallets } from "@/context/WalletsContext";
 import { getSetting, setSetting } from "@/db/settings";
 import { formatDate } from "@/lib/dates";
@@ -58,6 +59,7 @@ export default function Settings() {
   );
   const { bills } = useRecurringBills();
   const { wallets } = useWallets();
+  const { cardCharges } = useTransactions();
   // null = setting belum dimuat dari database (bagiannya belum ditampilkan).
   const [appLock, setAppLock] = useState<boolean | null>(null);
   const [reminders, setReminders] = useState<ReminderSettings | null>(null);
@@ -114,7 +116,7 @@ export default function Settings() {
   async function applyReminderSettings(next: ReminderSettings) {
     setReminders(next);
     await saveReminderSettings(db, next);
-    await syncBillReminders(db, bills, wallets);
+    await syncBillReminders(db, bills, wallets, cardCharges);
     loadScheduled();
   }
 

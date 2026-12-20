@@ -3,6 +3,7 @@ import { AndroidImportance } from "expo-notifications";
 import type { SQLiteDatabase } from "expo-sqlite";
 
 import { getSetting, setSetting } from "@/db/settings";
+import type { CardCharge } from "@/lib/creditCard";
 import { buildReminders, type ReminderDaysBefore } from "@/lib/reminders";
 import type { RecurringBill } from "@/types/recurringBill";
 import type { Wallet } from "@/types/wallet";
@@ -80,6 +81,7 @@ export function syncBillReminders(
   db: SQLiteDatabase,
   bills: RecurringBill[],
   wallets: Wallet[],
+  cardCharges: CardCharge[],
 ): Promise<void> {
   queue = queue
     .then(async () => {
@@ -91,7 +93,7 @@ export function syncBillReminders(
       if (!permission.granted) return;
       await ensureChannel();
 
-      const reminders = buildReminders(bills, wallets, new Date(), settings.daysBefore);
+      const reminders = buildReminders(bills, wallets, new Date(), settings.daysBefore, cardCharges);
       for (const reminder of reminders) {
         await Notifications.scheduleNotificationAsync({
           identifier: reminder.id,

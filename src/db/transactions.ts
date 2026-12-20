@@ -17,7 +17,18 @@ export type TransactionInput = {
   occurredAt: string; // format database, lihat toDbDateTime()
   // Tidak ikut laporan (migrasi 13). Untuk jenis selain expense/income selalu disimpan false.
   excludeFromReport: boolean;
+  // Migrasi 17, khusus belanja pakai kartu kredit / paylater (diisi form transaksi).
+  // Boleh dilewati (opsional): kosong = null / 1 = ikut tagihan terdekat, tidak dicicil.
+  billMonth?: string | null;
+  installmentMonths?: number;
 };
+
+// Aturan: bulan tagihan & cicilan hanya berarti untuk pengeluaran. Jenis lain (dan pengeluaran
+// tanpa bulan tagihan) selalu disimpan NULL / 1, supaya aturan ini dijaga di satu tempat.
+function billingValues(input: TransactionInput): [string | null, number] {
+  if (input.type !== "expense" || !input.billMonth) return [null, 1];
+  return [input.billMonth, input.installmentMonths ?? 1];
+}
 
 // Aturan: hanya pemasukan/pengeluaran yang bisa di-exclude dari laporan.
 // Dipakai saat INSERT/UPDATE supaya aturan ini dijaga di satu tempat.
@@ -38,6 +49,8 @@ type TransactionRow = {
   status: TransactionStatus;
   exclude_from_report: number;
   fee_for_id: number | null;
+  bill_month: string | null;
+  installment_months: number;
   is_archived: number;
 };
 
@@ -55,13 +68,15 @@ function toTransaction(row: TransactionRow): Transaction {
     status: row.status,
     excludeFromReport: row.exclude_from_report === 1,
     feeForId: row.fee_for_id,
+    billMonth: row.bill_month,
+    installmentMonths: row.installment_months,
     isArchived: row.is_archived === 1,
   };
 }
 
 // Kolom yang dibaca, dipakai bersama oleh semua query SELECT di file ini.
 const COLUMNS = `id, wallet_id, to_wallet_id, type, amount, note, category_id, occurred_at, debt_id,
-  status, exclude_from_report, fee_for_id, is_archived`;
+  status, exclude_from_report, fee_for_id, bill_month, installment_months, is_archived`;
 
 // READ: SEMUA transaksi yang belum dihapus, paling baru di atas.
 // UI-2: dulu dibatasi 50 terbaru; sekarang tab Transactions butuh semua bulan.
@@ -120,8 +135,9 @@ export async function insertTransaction(
   const result = await db.runAsync(
     `INSERT INTO transactions
        (wallet_id, to_wallet_id, type, amount, note, category_id, occurred_at,
-        recurring_bill_id, bill_period, debt_id, fee_for_id, exclude_from_report)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        recurring_bill_id, bill_period, debt_id, fee_for_id, exclude_from_report,
+        bill_month, installment_months)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     input.walletId,
     input.toWalletId,
     input.type,
@@ -134,6 +150,7 @@ export async function insertTransaction(
     links.debtId ?? null,
     links.feeForId ?? null,
     excludeValue(input),
+    ...billingValues(input),
   );
   return result.lastInsertRowId;
 }
@@ -156,7 +173,8 @@ export async function updateTransaction(
   await db.runAsync(
     `UPDATE transactions
      SET wallet_id = ?, to_wallet_id = ?, type = ?, amount = ?, note = ?, category_id = ?,
-         occurred_at = ?, exclude_from_report = ?, updated_at = datetime('now')
+         occurred_at = ?, exclude_from_report = ?, bill_month = ?, installment_months = ?,
+         updated_at = datetime('now')
      WHERE id = ?`,
     input.walletId,
     input.toWalletId,
@@ -166,6 +184,7 @@ export async function updateTransaction(
     input.categoryId,
     input.occurredAt,
     excludeValue(input),
+    ...billingValues(input),
     id,
   );
 }

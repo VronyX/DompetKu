@@ -28,5 +28,10 @@ export type Transaction = {
   // Migrasi 15: baris ini adalah FEE milik transfer dengan id ini (selalu jenis expense).
   // null = transaksi biasa. Fee diubah/dihapus lewat transfernya, bukan sendiri.
   feeForId: number | null;
+  // Migrasi 17, khusus belanja (expense) pakai kartu kredit / paylater:
+  // bulan jatuh tempo tagihan pertama ("YYYY-MM"). null = ikut tagihan terdekat.
+  billMonth: string | null;
+  // Dicicil berapa bulan (1 = tidak dicicil).
+  installmentMonths: number;
   isArchived: boolean;
 };

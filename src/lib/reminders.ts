@@ -8,7 +8,7 @@
 import type { RecurringBill } from "@/types/recurringBill";
 import type { Wallet } from "@/types/wallet";
 
-import { formatDaysLeft, nextDayOfMonth, outstandingBill } from "./creditCard";
+import { cardBill, formatDaysLeft, nextDayOfMonth, type CardCharge } from "./creditCard";
 import { formatDate } from "./dates";
 import { formatRupiah } from "./formatRupiah";
 import { billDueDatesBefore, toPeriod } from "./safeToSpend";
@@ -50,6 +50,8 @@ export function buildReminders(
   wallets: Wallet[],
   now: Date,
   daysBefore: ReminderDaysBefore,
+  // Belanja kartu yang ditagih bulan depan / dicicil (migrasi 17). Lihat cardBill().
+  cardCharges: CardCharge[] = [],
 ): Reminder[] {
   const reminders: Reminder[] = [];
   const horizon = new Date(now.getFullYear(), now.getMonth(), now.getDate() + REMINDER_HORIZON_DAYS);
@@ -72,13 +74,14 @@ export function buildReminders(
   // Bulan berikutnya ikut terjadwal saat aplikasi dibuka lagi (saldonya bisa sudah berubah).
   for (const wallet of wallets) {
     if (wallet.isArchived || wallet.type !== "credit_card" || wallet.dueDay === null) continue;
-    const owed = outstandingBill(wallet.balance);
+    // Hanya yang ditagih di jatuh tempo terdekat (bukan seluruh utang kartu).
+    const owed = cardBill(wallet, cardCharges, now).dueNow;
     if (owed <= 0) continue;
     const dueDate = nextDayOfMonth(wallet.dueDay, now);
     reminders.push({
       id: `card-${wallet.id}-${toPeriod(dueDate)}`,
       title: dueTitle(`${wallet.name} bill`, daysBefore),
-      body: `${formatRupiah(owed)} outstanding · due ${formatDate(dueDate)}`,
+      body: `${formatRupiah(owed)} to pay · due ${formatDate(dueDate)}`,
       fireAt: reminderTime(dueDate, daysBefore),
     });
   }

@@ -68,6 +68,8 @@ export default function EditTransaction() {
         categoryId: transaction.categoryId,
         occurredAt: transaction.occurredAt,
         excludeFromReport: transaction.excludeFromReport,
+        billMonth: transaction.billMonth,
+        installmentMonths: transaction.installmentMonths,
       }}
       initialFee={feeTransaction?.amount ?? null}
       onSubmit={(input, fee) => updateTransaction(transactionId, input, fee)}

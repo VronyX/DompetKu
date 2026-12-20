@@ -1,5 +1,5 @@
 import { useSQLiteContext } from "expo-sqlite";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { useBudgets } from "@/context/BudgetsContext";
 import { useCategories } from "@/context/CategoriesContext";
@@ -21,6 +21,7 @@ import {
   repaymentType,
   splitPayment,
 } from "@/lib/debts";
+import { toCardCharges, type CardCharge } from "@/lib/creditCard";
 import { toDbDateTime } from "@/lib/dates";
 import type { Debt } from "@/types/debt";
 import type { Transaction } from "@/types/transaction";
@@ -61,6 +62,8 @@ export type AddTransactionExtras = {
 
 type TransactionsContextValue = {
   transactions: Transaction[];
+  // Belanja kartu kredit / paylater yang punya bulan tagihan (migrasi 17), untuk cardBill().
+  cardCharges: CardCharge[];
   isLoading: boolean;
   addTransaction: (input: TransactionInput, extras?: AddTransactionExtras) => Promise<void>;
   // fee: biaya transfer yang BARU (null = tanpa fee). Fee lama ikut diubah / dihapus.
@@ -97,6 +100,10 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
   const { reloadBudgets } = useBudgets();
   const { categories } = useCategories();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  // useMemo = hasilnya disimpan dan hanya dihitung ulang kalau `transactions` berubah.
+  // Penting di sini: pengingat tagihan (BillReminders) menjadwalkan ulang setiap kali nilai ini
+  // berubah, jadi jangan membuat array baru di setiap render.
+  const cardCharges = useMemo(() => toCardCharges(transactions), [transactions]);
   const [isLoading, setIsLoading] = useState(true);
 
   // Transaksi otomatis (hutang, lebih bayar, split bill) dari dompet yang di-exclude ikut
@@ -405,6 +412,7 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
     <TransactionsContext.Provider
       value={{
         transactions,
+        cardCharges,
         isLoading,
         addTransaction,
         updateTransaction,

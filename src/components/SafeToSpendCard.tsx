@@ -6,6 +6,7 @@ import { Pressable, Text, View } from "react-native";
 import { Card } from "@/components/ui";
 import { useRecurringBills } from "@/context/RecurringBillsContext";
 import { useSavingsGoals } from "@/context/SavingsGoalsContext";
+import { useTransactions } from "@/context/TransactionsContext";
 import { useWallets } from "@/context/WalletsContext";
 import { HIDDEN_AMOUNT } from "@/hooks/useHideBalances";
 import { formatDaysLeft } from "@/lib/creditCard";
@@ -27,6 +28,7 @@ export function SafeToSpendCard({ hideAmounts = false }: SafeToSpendCardProps) {
   const { wallets } = useWallets();
   const { bills, payday, paydayOverride } = useRecurringBills();
   const { goals } = useSavingsGoals();
+  const { cardCharges } = useTransactions();
   // UI2-4: rincian dilipat secara default, supaya Dashboard tidak terlalu panjang.
   // Angka utamanya sudah cukup untuk sekali lihat; rincian dibuka kalau perlu.
   const [showDetails, setShowDetails] = useState(false);
@@ -57,6 +59,7 @@ export function SafeToSpendCard({ hideAmounts = false }: SafeToSpendCardProps) {
     new Date(),
     goalWalletIds,
     paydayOverride,
+    cardCharges,
   );
   const isShort = result.safeAmount < 0;
 

@@ -4,6 +4,7 @@ import { useSQLiteContext } from "expo-sqlite";
 import { useEffect } from "react";
 
 import { useRecurringBills } from "@/context/RecurringBillsContext";
+import { useTransactions } from "@/context/TransactionsContext";
 import { useWallets } from "@/context/WalletsContext";
 import { syncBillReminders } from "@/lib/notifications";
 
@@ -18,15 +19,17 @@ export function BillReminders() {
   const db = useSQLiteContext();
   const { bills, isLoading: billsLoading } = useRecurringBills();
   const { wallets, isLoading: walletsLoading } = useWallets();
+  // Cicilan / belanja bulan depan (migrasi 17): pengingat kartu hanya menyebut yang ditagih sekarang.
+  const { cardCharges, isLoading: transactionsLoading } = useTransactions();
   // Notifikasi terakhir yang diketuk (juga yang membuka aplikasi dari keadaan tertutup).
   // undefined = belum tahu, null = tidak ada.
   const lastResponse = Notifications.useLastNotificationResponse();
 
   useEffect(() => {
     // Tunggu data selesai dimuat, supaya tidak sempat menghapus semua jadwal karena daftar masih kosong.
-    if (billsLoading || walletsLoading) return;
-    syncBillReminders(db, bills, wallets);
-  }, [db, bills, wallets, billsLoading, walletsLoading]);
+    if (billsLoading || walletsLoading || transactionsLoading) return;
+    syncBillReminders(db, bills, wallets, cardCharges);
+  }, [db, bills, wallets, cardCharges, billsLoading, walletsLoading, transactionsLoading]);
 
   useEffect(() => {
     if (!lastResponse) return;

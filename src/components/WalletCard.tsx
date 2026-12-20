@@ -2,8 +2,15 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, Text, View, type StyleProp, type ViewStyle } from "react-native";
 
 import type { IconName } from "@/components/CategoryIcon";
+import { useTransactions } from "@/context/TransactionsContext";
 import { HIDDEN_AMOUNT } from "@/hooks/useHideBalances";
-import { availableCredit, daysUntil, formatDaysLeft, nextDayOfMonth } from "@/lib/creditCard";
+import {
+  availableCredit,
+  cardBill,
+  daysUntil,
+  formatDaysLeft,
+  type CardCharge,
+} from "@/lib/creditCard";
 import { formatDayMonth } from "@/lib/dates";
 import { formatRupiah } from "@/lib/formatRupiah";
 import { makeStyles, numeric, useTheme } from "@/theme";
@@ -27,20 +34,24 @@ const typeIcons: Record<WalletType, IconName> = {
   credit_card: "card-outline",
 };
 
-// Baris info kartu kredit, mis. "Available Rp8.500.000 · Due 10 Dec (in 11 days)".
-// Bagian yang datanya belum diisi (limit / jatuh tempo) dilewati saja.
-// hidden = saldo disembunyikan -> sisa limit juga disembunyikan (itu juga angka uang).
-function creditCardInfo(wallet: Wallet, hidden: boolean): string | null {
+// Baris info kartu kredit / paylater, mis.
+// "Available Rp8.500.000 · Bill Rp100.000 due 5 Jan (in 16 days) · Later Rp200.000".
+// "Later" = cicilan / belanja yang baru ditagih bulan-bulan berikutnya (migrasi 17).
+// Bagian yang datanya belum diisi (limit / jatuh tempo) atau nol dilewati saja.
+// hidden = saldo disembunyikan -> semua nominal di sini juga disembunyikan.
+function creditCardInfo(wallet: Wallet, charges: CardCharge[], hidden: boolean): string | null {
+  const money = (amount: number) => (hidden ? HIDDEN_AMOUNT : formatRupiah(amount));
+  const today = new Date();
+  const bill = cardBill(wallet, charges, today);
   const parts: string[] = [];
   if (wallet.creditLimit !== null) {
-    const available = availableCredit(wallet.creditLimit, wallet.balance);
-    parts.push(`Available ${hidden ? HIDDEN_AMOUNT : formatRupiah(available)}`);
+    parts.push(`Available ${money(availableCredit(wallet.creditLimit, wallet.balance))}`);
   }
-  if (wallet.dueDay !== null) {
-    const today = new Date();
-    const due = nextDayOfMonth(wallet.dueDay, today);
-    parts.push(`Due ${formatDayMonth(due)} (${formatDaysLeft(daysUntil(due, today))})`);
+  if (bill.dueDate !== null) {
+    const when = `${formatDayMonth(bill.dueDate)} (${formatDaysLeft(daysUntil(bill.dueDate, today))})`;
+    parts.push(bill.dueNow > 0 ? `Bill ${money(bill.dueNow)} due ${when}` : `Due ${when}`);
   }
+  if (bill.later > 0) parts.push(`Later ${money(bill.later)}`);
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
@@ -60,7 +71,9 @@ export function WalletCard({ wallet, onPress, style, hideBalance = false }: Wall
   const { colors } = useTheme();
   // Saldo saat ini, dihitung oleh SQL dari saldo awal + transaksi (lihat getAllWallets).
   const balance = wallet.balance;
-  const info = wallet.type === "credit_card" ? creditCardInfo(wallet, hideBalance) : null;
+  const { cardCharges } = useTransactions();
+  const info =
+    wallet.type === "credit_card" ? creditCardInfo(wallet, cardCharges, hideBalance) : null;
 
   return (
     // Pressable = elemen yang bisa ditekan (seperti <button>/onClick di web).
@@ -93,7 +106,7 @@ export function WalletCard({ wallet, onPress, style, hideBalance = false }: Wall
         {hideBalance ? HIDDEN_AMOUNT : formatRupiah(balance)}
       </Text>
       {info && (
-        <Text style={styles.info} numberOfLines={2}>
+        <Text style={styles.info} numberOfLines={3}>
           {info}
         </Text>
       )}
