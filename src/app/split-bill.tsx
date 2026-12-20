@@ -1,3 +1,4 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useRef, useState } from "react";
 import { Alert, Pressable, Text, TextInput, View } from "react-native";
@@ -140,6 +141,19 @@ export default function SplitBill() {
 
   return (
     <Screen footer={<FormActions onSave={handleSave} isSaving={isSaving} />}>
+      {/* Tahap 13: pintu ke alur split per item (dari aplikasi SplitYuk). Form di bawahnya
+      tetap sama untuk split cepat (isi total saja). */}
+      <Card onPress={() => router.push("/split-scan/items")} style={styles.byItem}>
+        <View style={styles.byItemIcon}>
+          <Ionicons name="camera-outline" size={22} color={colors.primary} />
+        </View>
+        <View style={styles.byItemText}>
+          <Text style={styles.byItemTitle}>Split by item</Text>
+          <Text style={styles.byItemHint}>List the items, then pick who had what.</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.textSubtle} />
+      </Card>
+
       <Text style={formStyles.hint}>
         You paid the whole bill. Your share is recorded as an expense; everyone else&apos;s share is
         recorded as a receivable.
@@ -244,7 +258,33 @@ export default function SplitBill() {
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors, spacing, fontSize, radius }) => ({
+  byItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    marginBottom: spacing.md,
+  },
+  byItemIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.pill,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.primaryTint,
+  },
+  byItemText: {
+    flex: 1,
+  },
+  byItemTitle: {
+    fontSize: fontSize.md,
+    fontWeight: "600",
+    color: colors.text,
+  },
+  byItemHint: {
+    fontSize: fontSize.xs,
+    color: colors.textMuted,
+  },
   peopleHeader: {
     flexDirection: "row",
     justifyContent: "space-between",

@@ -2,9 +2,18 @@ import {
   BillItem,
   computeCharges,
   computeSplit,
+  formatPercentInput,
+  isAssigned,
+  keepPeople,
+  nameProblem,
   NO_CHARGES,
+  parsePercentInput,
   roundPreservingTotal,
+  splitUnassignedEvenly,
   summaryText,
+  toggleEveryone,
+  togglePerson,
+  toSplitBillShares,
 } from "../billSplit";
 
 const items: BillItem[] = [
@@ -91,5 +100,51 @@ describe("summaryText", () => {
     expect(text).toContain("*Me: Rp32.000*");
     expect(text).toContain("• Es Teh x3 (3 portions) Rp15.000");
     expect(text).toContain("• Kerupuk (split 2 ways) Rp2.000");
+  });
+});
+
+describe("helper layar Who had what?", () => {
+  it("togglePerson: pilih lalu batal", () => {
+    const once = togglePerson({}, 1, "Me");
+    expect(once).toEqual({ 1: { Me: 1 } });
+    expect(togglePerson(once, 1, "Me")).toEqual({ 1: {} });
+    expect(isAssigned(once, 1)).toBe(true);
+    expect(isAssigned(togglePerson(once, 1, "Me"), 1)).toBe(false);
+  });
+
+  it("toggleEveryone: porsi yang sudah diatur tetap, lalu dikosongkan", () => {
+    const all = toggleEveryone({ 1: { Me: 2 } }, 1, ["Me", "Andi"]);
+    expect(all).toEqual({ 1: { Me: 2, Andi: 1 } });
+    expect(toggleEveryone(all, 1, ["Me", "Andi"])).toEqual({ 1: {} });
+  });
+
+  it("splitUnassignedEvenly hanya mengisi item yang kosong", () => {
+    const next = splitUnassignedEvenly({ 1: { Me: 1 } }, items, ["Me", "Andi"]);
+    expect(next).toEqual({ 1: { Me: 1 }, 2: { Me: 1, Andi: 1 }, 3: { Me: 1, Andi: 1 } });
+  });
+
+  it("keepPeople membuang nama yang sudah dihapus", () => {
+    expect(keepPeople({ 1: { Me: 1, Budi: 2 } }, ["Me"])).toEqual({ 1: { Me: 1 } });
+  });
+
+  it("parsePercentInput", () => {
+    expect(parsePercentInput("7,5")).toBe(7.5);
+    expect(parsePercentInput("10")).toBe(10);
+    expect(parsePercentInput("")).toBe(0);
+    expect(parsePercentInput("abc")).toBeNull();
+    expect(parsePercentInput("150")).toBeNull();
+    expect(formatPercentInput(7.5)).toBe("7.5");
+    expect(formatPercentInput(0)).toBe("");
+  });
+
+  it("nameProblem: kosong & dobel (huruf besar-kecil sama saja)", () => {
+    expect(nameProblem(" ", ["Me"])).toBe("Enter a name.");
+    expect(nameProblem("andi", ["Me", "Andi"])).toBe("andi is already in the list.");
+    expect(nameProblem("Budi", ["Me", "Andi"])).toBeNull();
+  });
+
+  it("toSplitBillShares: orang pertama = saya, bagian 0 tidak jadi piutang", () => {
+    const s = computeSplit(items, ["Me", "Andi", "Budi"], { 1: { Me: 1 }, 2: { Andi: 3 }, 3: { Me: 1 } }, NO_CHARGES);
+    expect(toSplitBillShares(s)).toEqual({ myShare: 34_000, people: [{ name: "Andi", amount: 15_000 }] });
   });
 });

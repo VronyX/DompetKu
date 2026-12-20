@@ -150,7 +150,93 @@ export function roundPreservingTotal(values: number[]): number[] {
   return floors;
 }
 
-// Keterangan pendek untuk satu baris, mis. "dibagi 2" atau "1 dari 3 porsi".
+// ---------------------------------------------------------------------------
+// Helper untuk layar "Who had what?". Semuanya mengembalikan objek BARU (tidak mengubah
+// yang lama), karena state React tidak boleh diubah langsung.
+// ---------------------------------------------------------------------------
+
+export function isAssigned(portions: Portions, itemId: number): boolean {
+  return Object.values(portions[itemId] ?? {}).some((count) => count > 0);
+}
+
+// Ketuk nama di sebuah item: belum dipilih -> 1 porsi, sudah dipilih -> dihapus.
+export function togglePerson(portions: Portions, itemId: number, name: string): Portions {
+  const current = { ...(portions[itemId] ?? {}) };
+  if ((current[name] ?? 0) > 0) delete current[name];
+  else current[name] = 1;
+  return { ...portions, [itemId]: current };
+}
+
+// Tombol "All": semua orang dipilih (porsi yang sudah diatur tetap), atau dikosongkan
+// kalau semuanya sudah terpilih.
+export function toggleEveryone(portions: Portions, itemId: number, people: string[]): Portions {
+  const current = portions[itemId] ?? {};
+  if (people.every((name) => (current[name] ?? 0) > 0)) return { ...portions, [itemId]: {} };
+  const next: Record<string, number> = {};
+  for (const name of people) next[name] = (current[name] ?? 0) > 0 ? current[name] : 1;
+  return { ...portions, [itemId]: next };
+}
+
+// Item yang belum dipilih siapa pun dibagi rata ke semua orang.
+export function splitUnassignedEvenly(portions: Portions, items: BillItem[], people: string[]): Portions {
+  const next = { ...portions };
+  for (const item of items) {
+    if (!isAssigned(portions, item.id)) {
+      next[item.id] = Object.fromEntries(people.map((name) => [name, 1]));
+    }
+  }
+  return next;
+}
+
+// Nama orang ganti/dihapus di halaman People -> buang porsi milik nama yang sudah tidak ada.
+export function keepPeople(portions: Portions, people: string[]): Portions {
+  const next: Portions = {};
+  for (const [itemId, map] of Object.entries(portions)) {
+    next[Number(itemId)] = Object.fromEntries(Object.entries(map).filter(([name]) => people.includes(name)));
+  }
+  return next;
+}
+
+// "7,5" / "7.5" / "" -> angka persen. null = tidak valid.
+export function parsePercentInput(text: string): number | null {
+  const trimmed = text.trim().replace(",", ".");
+  if (trimmed === "") return 0;
+  if (!/^\d{1,3}(\.\d{1,2})?$/.test(trimmed)) return null;
+  const value = Number(trimmed);
+  return value <= 100 ? value : null;
+}
+
+// Angka persen -> teks untuk input ("7.5", "10").
+export function formatPercentInput(value: number): string {
+  return value === 0 ? "" : String(Math.round(value * 100) / 100);
+}
+
+// Masalah pada nama yang mau ditambahkan (kosong / dobel, tidak peduli huruf besar-kecil).
+export function nameProblem(name: string, existing: string[]): string | null {
+  const trimmed = name.trim();
+  if (trimmed === "") return "Enter a name.";
+  if (existing.some((other) => other.toLowerCase() === trimmed.toLowerCase())) {
+    return `${trimmed} is already in the list.`;
+  }
+  return null;
+}
+
+// Hasil akhir -> bentuk yang disimpan oleh addSplitBill: orang pertama (index 0) = saya.
+// Orang lain dengan bagian 0 tidak dicatat sebagai piutang.
+export function toSplitBillShares(summary: SplitSummary): {
+  myShare: number;
+  people: { name: string; amount: number }[];
+} {
+  const [me, ...others] = summary.people;
+  return {
+    myShare: me?.total ?? 0,
+    people: others
+      .filter((person) => person.total > 0)
+      .map((person) => ({ name: person.name, amount: person.total })),
+  };
+}
+
+// Keterangan pendek untuk satu baris, mis. "split 2 ways" atau "1 of 3 portions".
 export function lineNote(line: PersonLine): string {
   if (line.sharedWith <= 1) return line.totalPortions > 1 ? `${line.portions} portions` : "";
   if (line.portions * line.sharedWith === line.totalPortions) return `split ${line.sharedWith} ways`;

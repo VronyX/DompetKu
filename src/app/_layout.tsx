@@ -154,6 +154,15 @@ export default function RootLayout() {
                                 presentation: "modal",
                               }}
                             />
+                            {/* Tahap 13B: split per item (4 langkah). Header diatur oleh
+                            Stack di dalam folder split-scan/, jadi header di sini disembunyikan. */}
+                            <Stack.Screen
+                              name="split-scan"
+                              options={{
+                                headerShown: false,
+                                presentation: "modal",
+                              }}
+                            />
                             <Stack.Screen
                               name="budgets"
                               options={{ title: "Budgets" }}
