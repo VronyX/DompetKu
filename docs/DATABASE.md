@@ -533,6 +533,12 @@ Saldo kartu kredit negatif = utang. Dihitung di `src/lib/creditCard.ts` (tidak d
   Bukan `expense`, supaya belanjanya tidak terhitung dua kali.
 - PayLater juga memakai jenis dompet `credit_card`.
 
+#### Saldo tidak boleh minus (bank / e-wallet / cash)
+
+Bukan constraint database (saldo tidak disimpan), tapi dicek oleh kode sebelum uang keluar
+(`insufficientBalanceError()` di `src/lib/balanceCheck.ts`): uang keluar ≤ saldo sekarang. Saat mengubah
+transaksi, pengaruh versi lamanya dikembalikan dulu (`previousOutflow()`). Kartu kredit / paylater tidak dicek.
+
 #### Tagihan per bulan & cicilan (migrasi 17)
 
 Belanja kartu punya `bill_month` (tagihan pertama) dan `installment_months`. Nominal transaksi tetap

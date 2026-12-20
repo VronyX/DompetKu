@@ -12,6 +12,7 @@ import { useDebts } from "@/context/DebtsContext";
 import { useTransactions, type OverpayChoice } from "@/context/TransactionsContext";
 import { useWallets } from "@/context/WalletsContext";
 import { getTransactionsByDebt } from "@/db/transactions";
+import { insufficientBalanceError } from "@/lib/balanceCheck";
 import { toDbDateTime } from "@/lib/dates";
 import { isSettled, splitPayment } from "@/lib/debts";
 import { formatRupiah } from "@/lib/formatRupiah";
@@ -99,6 +100,15 @@ export default function DebtDetail() {
     if (shownWalletId === null) {
       setError("Choose a wallet.");
       return;
+    }
+    // Membayar hutang saya = uang keluar -> bank / e-wallet / cash tidak boleh minus.
+    const payWallet = activeWallets.find((w) => w.id === shownWalletId);
+    if (!isReceivable && payWallet) {
+      const balanceError = insufficientBalanceError(payWallet, shownAmount);
+      if (balanceError) {
+        setError(balanceError);
+        return;
+      }
     }
     setError(null);
     setIsSaving(true);

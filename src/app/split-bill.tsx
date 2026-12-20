@@ -17,6 +17,7 @@ import { WalletPicker } from "@/components/WalletPicker";
 import { useCategories } from "@/context/CategoriesContext";
 import { useTransactions } from "@/context/TransactionsContext";
 import { useWallets } from "@/context/WalletsContext";
+import { insufficientBalanceError } from "@/lib/balanceCheck";
 import { toDbDateTime } from "@/lib/dates";
 import { formatRupiah } from "@/lib/formatRupiah";
 import { formatRupiahInput, parseRupiahInput } from "@/lib/rupiahInput";
@@ -105,6 +106,9 @@ export default function SplitBill() {
       return "Enter each person's share (greater than 0).";
     }
     if (myShare < 0) return "Other people's shares are more than the bill total.";
+    // Seluruh total dibayar dari dompet ini -> bank / e-wallet / cash tidak boleh minus.
+    const wallet = activeWallets.find((w) => w.id === walletId);
+    if (wallet) return insufficientBalanceError(wallet, total);
     return null;
   }
 

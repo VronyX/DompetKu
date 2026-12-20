@@ -8,6 +8,7 @@ import { AmountField, Field, FormActions, Screen, Segment, TextField } from "@/c
 import { WalletPicker } from "@/components/WalletPicker";
 import { useTransactions } from "@/context/TransactionsContext";
 import { useWallets } from "@/context/WalletsContext";
+import { insufficientBalanceError } from "@/lib/balanceCheck";
 import { toDbDateTime } from "@/lib/dates";
 import type { DebtDirection } from "@/types/debt";
 
@@ -58,6 +59,12 @@ export default function AddDebt() {
     if (personName.trim() === "") result.personName = "Enter the person's name.";
     if (amount === null || amount <= 0) result.amount = "Enter an amount greater than 0.";
     if (walletId === null) result.wallet = "Choose a wallet.";
+    // Meminjamkan (piutang) = uang keluar dari dompet -> bank / e-wallet / cash tidak boleh minus.
+    const wallet = activeWallets.find((w) => w.id === walletId);
+    if (direction === "receivable" && wallet && amount !== null && amount > 0) {
+      const balanceError = insufficientBalanceError(wallet, amount);
+      if (balanceError) result.amount = balanceError;
+    }
     return result;
   }
 

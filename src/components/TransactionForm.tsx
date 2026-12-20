@@ -22,6 +22,7 @@ import { useDebts } from "@/context/DebtsContext";
 import { useTransactions, type PaidForSomeoneInput } from "@/context/TransactionsContext";
 import { useWallets } from "@/context/WalletsContext";
 import type { TransactionInput } from "@/db/transactions";
+import { insufficientBalanceError, previousOutflow } from "@/lib/balanceCheck";
 import {
   addMonthsToKey,
   defaultBillOffset,
@@ -263,6 +264,22 @@ export function TransactionForm({
     const result: FormErrors = {};
     if (amount === null || amount <= 0) {
       result.amount = "Enter an amount greater than 0.";
+    } else if (selectedWallet) {
+      // Bank / e-wallet / cash tidak boleh minus (kartu kredit boleh, dicek di balanceCheck.ts).
+      // Uang keluar: expense (termasuk "Paid for someone else" = debt_out), debt_out,
+      // dan transfer + fee-nya. Pemasukan tidak dicek.
+      const outgoing =
+        type === "transfer"
+          ? amount + (fee ?? 0)
+          : type === "expense" || type === "debt_out"
+            ? amount
+            : 0;
+      // Mode Ubah: saldo sekarang sudah dipotong versi lama transaksi ini, jadi dikembalikan dulu.
+      const refund = initialValue
+        ? previousOutflow(initialValue, initialFee ?? 0, selectedWallet.id)
+        : 0;
+      const balanceError = insufficientBalanceError(selectedWallet, outgoing, refund);
+      if (balanceError) result.amount = balanceError;
     }
     if (walletId === null) {
       result.wallet = isTransfer ? "Choose the source wallet." : "Choose a wallet.";
@@ -442,7 +459,10 @@ export function TransactionForm({
             setWalletId(id);
             // Asal = tujuan tidak boleh, jadi tujuan dikosongkan dan harus dipilih ulang.
             if (id === toWalletId) setToWalletId(null);
-            if (errors.wallet) setErrors((prev) => ({ ...prev, wallet: undefined }));
+            // Error saldo di Amount bergantung pada dompet, jadi ikut dihapus.
+            if (errors.wallet || errors.amount) {
+              setErrors((prev) => ({ ...prev, wallet: undefined, amount: undefined }));
+            }
           }}
         />
       </Field>
