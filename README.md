@@ -90,10 +90,7 @@ src/
   theme/        colors and design tokens
 modules/        local native module (ML Kit text recognition)
 plugins/        Expo config plugins (dev variant, release signing)
-docs/           database design
 ```
-
-The database design is documented in [docs/DATABASE.md](docs/DATABASE.md).
 
 ## Running locally
 
