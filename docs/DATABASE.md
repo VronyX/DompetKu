@@ -251,6 +251,7 @@ Key yang dipakai:
 | `app_lock` | `1` | Kunci aplikasi dengan sidik jari / kunci layar HP (S-1, halaman Settings). `1` = aktif; kosong / `0` = mati |
 | `bill_reminders` | `1` | Pengingat tagihan rutin & kartu kredit lewat notifikasi lokal jam 08:00 (S-2). `1` = aktif; kosong / `0` = mati |
 | `reminder_days_before` | `1` | Pengingat dikirim berapa hari sebelum jatuh tempo: `0` (hari H), `1`, atau `3`. Kosong = `1` |
+| `ai_model` | `qwen/qwen3.8-27b` | Nama model Groq untuk scan struk dengan AI (Tahap 13D, halaman Settings). Kosong = default di `src/lib/aiReceipt.ts`. **API key Groq sengaja TIDAK disimpan di tabel ini** (tabel ini ikut ter-backup ke Drive), tapi di SecureStore (`src/lib/aiSettings.ts`) |
 
 ## Tabel `recurring_bills`
 

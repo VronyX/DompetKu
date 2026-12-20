@@ -149,7 +149,7 @@ export default function SplitBill() {
         </View>
         <View style={styles.byItemText}>
           <Text style={styles.byItemTitle}>Split by item</Text>
-          <Text style={styles.byItemHint}>List the items, then pick who had what.</Text>
+          <Text style={styles.byItemHint}>Scan a receipt or list the items, then pick who had what.</Text>
         </View>
         <Ionicons name="chevron-forward" size={18} color={colors.textSubtle} />
       </Card>

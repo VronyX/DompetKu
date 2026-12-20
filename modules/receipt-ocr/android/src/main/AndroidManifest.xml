@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Sengaja tanpa meta-data "com.google.mlkit.vision.DEPENDENCIES": expo-dev-launcher (build dev)
+  sudah memakainya untuk barcode, dan dua nilai berbeda membuat build gagal. Akibatnya model OCR
+  diunduh Play Services saat scan pertama (perlu internet sekali), bukan saat aplikasi dipasang. -->
+</manifest>

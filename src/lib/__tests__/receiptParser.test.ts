@@ -1,4 +1,10 @@
-import { groupLinesIntoRows, OcrLine, parseReceiptRows } from "../receiptParser";
+import {
+  groupLinesIntoRows,
+  OcrLine,
+  parseReceiptRows,
+  receiptMismatch,
+  toOcrLine,
+} from "../receiptParser";
 
 // Teks struk -> baris (seperti hasil OCR yang sudah dikelompokkan per baris).
 const rows = (text: string) =>
@@ -577,6 +583,58 @@ describe("struk asli Desember 2026", () => {
     const r = parseReceiptRows(rows(text));
     expect(r.receiptTotal).toBe(70000);
     expect(r.taxIncluded).toBe(true);
+  });
+});
+
+describe("receiptMismatch", () => {
+  it("cocok dengan subtotal struk (atau subtotal - diskon) -> null", () => {
+    expect(receiptMismatch({ subtotal: 50_000, total: null }, 50_000, 0, 55_000)).toBeNull();
+    expect(receiptMismatch({ subtotal: 45_000, total: null }, 50_000, 5_000, 50_000)).toBeNull();
+  });
+
+  it("subtotal beda -> peringatan", () => {
+    expect(receiptMismatch({ subtotal: 60_000, total: null }, 50_000, 0, 50_000)).toContain("Rp60.000");
+  });
+
+  it("tanpa subtotal: dibandingkan dengan total (toleransi Rp100)", () => {
+    expect(receiptMismatch({ subtotal: null, total: 70_050 }, 70_000, 0, 70_000)).toBeNull();
+    expect(receiptMismatch({ subtotal: null, total: 80_000 }, 70_000, 0, 70_000)).toContain("Rp80.000");
+  });
+
+  it("tanpa angka dari struk -> null", () => {
+    expect(receiptMismatch({ subtotal: null, total: null }, 70_000, 0, 70_000)).toBeNull();
+  });
+});
+
+describe("toOcrLine (hasil ML Kit -> OcrLine)", () => {
+  it("dari sudut-sudut: tengah, lebar, tinggi, kemiringan", () => {
+    // Baris lebar 100, tinggi 20, datar, kiri-atas di (10, 50).
+    const line = toOcrLine({
+      text: "Es Teh",
+      corners: [10, 50, 110, 50, 110, 70, 10, 70],
+      left: 10,
+      top: 50,
+      width: 100,
+      height: 20,
+    });
+    expect(line).toEqual({ text: "Es Teh", centerX: 60, centerY: 60, width: 100, height: 20, angle: 0 });
+  });
+
+  it("baris miring ke bawah kanan -> sudut positif", () => {
+    const line = toOcrLine({
+      text: "x",
+      corners: [0, 0, 100, 10, 98, 30, -2, 20],
+      left: 0,
+      top: 0,
+      width: 0,
+      height: 0,
+    });
+    expect(line.angle).toBeCloseTo(Math.atan2(10, 100));
+  });
+
+  it("tanpa sudut -> pakai kotak pembatas", () => {
+    const line = toOcrLine({ text: "Total", corners: null, left: 0, top: 100, width: 60, height: 20 });
+    expect(line).toEqual({ text: "Total", centerX: 30, centerY: 110, width: 60, height: 20 });
   });
 });
 

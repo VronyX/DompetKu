@@ -1,0 +1,22 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.receiptocr'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.receiptocr"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+dependencies {
+  // ML Kit text recognition (huruf Latin) lewat Google Play Services ("unbundled"):
+  // modelnya diunduh Play Services, jadi APK hanya bertambah sedikit. Gratis & jalan offline
+  // setelah model terunduh.
+  implementation 'com.google.android.gms:play-services-mlkit-text-recognition:19.0.1'
+}

@@ -12,6 +12,7 @@
 //    Negatif: -5.000 | (5.000) | 5.000-
 
 import type { BillItem } from "./billSplit";
+import { formatRupiah } from "./formatRupiah";
 
 // Satu baris teks hasil OCR beserta posisinya (dari ML Kit).
 export type OcrLine = {
@@ -36,6 +37,43 @@ export type ReceiptParseResult = {
   taxOnService: boolean; // pajak dihitung dari subtotal + service
   rows: string[]; // baris setelah dinormalisasi (untuk debug)
 };
+
+// Satu baris dari ML Kit: sudut-sudut (kalau ada) + kotak pembatas.
+export type RawOcrLine = {
+  text: string;
+  corners: number[] | null; // [x0, y0, x1, y1, x2, y2, x3, y3]: kiri-atas, kanan-atas, kanan-bawah, kiri-bawah
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+};
+
+// Sudut-sudut -> posisi tengah, lebar, tinggi, dan kemiringan baris. Sudut lebih akurat dari
+// kotak pembatas untuk foto miring: kotak pembatas ikut melebar kalau barisnya miring.
+export function toOcrLine(raw: RawOcrLine): OcrLine {
+  const c = raw.corners;
+  if (c !== null && c.length >= 8) {
+    const dxTop = c[2] - c[0];
+    const dyTop = c[3] - c[1];
+    const dxSide = c[6] - c[0];
+    const dySide = c[7] - c[1];
+    return {
+      text: raw.text,
+      centerX: (c[0] + c[2] + c[4] + c[6]) / 4,
+      centerY: (c[1] + c[3] + c[5] + c[7]) / 4,
+      width: Math.hypot(dxTop, dyTop),
+      height: Math.max(Math.hypot(dxSide, dySide), 1),
+      angle: Math.atan2(dyTop, dxTop),
+    };
+  }
+  return {
+    text: raw.text,
+    centerX: raw.left + raw.width / 2,
+    centerY: raw.top + raw.height / 2,
+    width: raw.width,
+    height: Math.max(raw.height, 1),
+  };
+}
 
 // ---------------------------------------------------------------------------
 // 1. Pengelompokan baris OCR menjadi baris struk
@@ -862,7 +900,8 @@ function isWrappedName(previous: string, next: string): boolean {
   return open > close || /^[a-z)]/.test(next);
 }
 
-type Collected = {
+// Angka-angka yang terkumpul dari struk (oleh parser, atau oleh AI di aiReceipt.ts).
+export type ReceiptTotals = {
   items: BillItem[];
   rows: string[];
   subtotal: number | null;
@@ -879,7 +918,7 @@ type Collected = {
 };
 
 // Rekonsiliasi ringkasan: hitung saran persen pajak & service dari nominal di struk.
-function summarize(c: Collected): ReceiptParseResult {
+export function summarize(c: ReceiptTotals): ReceiptParseResult {
   const itemsSum = sumItems(c.items);
   let globalDiscount = c.globalDiscount;
   if (globalDiscount === 0 && c.globalDiscountPercent !== null) {
@@ -955,6 +994,33 @@ function summarize(c: Collected): ReceiptParseResult {
     taxOnService,
     rows: c.rows,
   };
+}
+
+// Peringatan di layar Items kalau angka hasil scan tidak cocok dengan angka di struk
+// (tanda ada item yang terlewat atau salah baca). null = cocok / tidak bisa dicek.
+export function receiptMismatch(
+  receipt: { subtotal: number | null; total: number | null },
+  itemsSubtotal: number,
+  discount: number,
+  billTotal: number,
+): string | null {
+  if (receipt.subtotal !== null) {
+    const matches =
+      Math.abs(receipt.subtotal - itemsSubtotal) <= 2 ||
+      Math.abs(receipt.subtotal - (itemsSubtotal - discount)) <= 2;
+    if (matches) return null;
+    return (
+      `The receipt says subtotal ${formatRupiah(receipt.subtotal)}, the items here add up to ` +
+      `${formatRupiah(itemsSubtotal)}. An item may be missing or misread.`
+    );
+  }
+  if (receipt.total !== null && Math.abs(receipt.total - billTotal) > 100) {
+    return (
+      `The receipt total is ${formatRupiah(receipt.total)}, here it's ${formatRupiah(Math.round(billTotal))}. ` +
+      "Check the items, tax and service."
+    );
+  }
+  return null;
 }
 
 const COMMON_RATES = [10, 11, 12, 5, 2.5, 7.5, 8, 7, 6, 15];
