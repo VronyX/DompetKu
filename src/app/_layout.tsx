@@ -11,6 +11,7 @@ import { BudgetsProvider } from "@/context/BudgetsContext";
 import { CategoriesProvider } from "@/context/CategoriesContext";
 import { DebtsProvider } from "@/context/DebtsContext";
 import { ForeignHoldingsProvider } from "@/context/ForeignHoldingsContext";
+import { QuickAddInboxProvider } from "@/context/QuickAddInboxContext";
 import { RecurringBillsProvider } from "@/context/RecurringBillsContext";
 import { SavingsGoalsProvider } from "@/context/SavingsGoalsContext";
 import { TransactionsProvider } from "@/context/TransactionsContext";
@@ -59,6 +60,8 @@ export default function RootLayout() {
                   <DebtsProvider>
                     <BudgetsProvider>
                       <TransactionsProvider>
+                        {/* Tahap 18b: catatan dari widget -> transaksi, saat aplikasi dibuka. */}
+                        <QuickAddInboxProvider>
                         {/* S-1: layar kunci (sidik jari / PIN HP) ditumpuk di atas semua halaman
                         kalau "App lock" dinyalakan di Settings. */}
                         <AppLock>
@@ -235,6 +238,7 @@ export default function RootLayout() {
                             />
                           </Stack>
                         </AppLock>
+                        </QuickAddInboxProvider>
                       </TransactionsProvider>
                     </BudgetsProvider>
                   </DebtsProvider>

@@ -139,7 +139,7 @@ export function TransactionForm({
   const [fee, setFee] = useState<number | null>(initialFee ?? null);
   // Disimpan sebagai Date di state; baru diubah ke teks database saat menyimpan.
   const [occurredAt, setOccurredAt] = useState<Date>(
-    initialValue ? fromDbDateTime(initialValue.occurredAt) : new Date(),
+    start.occurredAt ? fromDbDateTime(start.occurredAt) : new Date(),
   );
   const [note, setNote] = useState(start.note ?? "");
   const [categoryId, setCategoryId] = useState<number | null>(start.categoryId ?? null);

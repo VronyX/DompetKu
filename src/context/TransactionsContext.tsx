@@ -57,9 +57,12 @@ export type SplitBillInput = {
 // Tambahan opsional saat MENCATAT transaksi lewat addTransaction.
 // - billLink: hanya saat membayar tagihan rutin (Tahap 8)
 // - fee:      biaya transfer (migrasi 15); hanya dipakai kalau jenisnya transfer
+// - onSaved:  dipanggil begitu tersimpan di database, SEBELUM data dimuat ulang. Dipakai untuk
+//             menghapus catatan widget dari antrean secepatnya, supaya tidak tercatat dua kali.
 export type AddTransactionExtras = {
   billLink?: BillLink;
   fee?: number | null;
+  onSaved?: () => void;
 };
 
 type TransactionsContextValue = {
@@ -181,6 +184,7 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
       const id = await transactionsDb.insertTransaction(db, input, { billLink: extras.billLink });
       await syncTransferFee(id, input, extras.fee ?? null);
     });
+    extras.onSaved?.();
     await reloadAll();
   }
 
