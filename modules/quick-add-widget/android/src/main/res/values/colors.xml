@@ -1,0 +1,15 @@
+<!-- Salinan warna dari src/theme/colors.ts (lightColors). Kode native tidak bisa membaca file
+TypeScript, jadi kalau tema diganti, ubah juga di sini dan di values-night/colors.xml.
+Format #AARRGGBB: dua digit pertama = transparansi. -->
+<resources>
+  <color name="quick_add_surface">#FFFFFF</color>
+  <color name="quick_add_surface_raised">#F3F5F8</color>
+  <color name="quick_add_overlay">#730E1219</color>
+  <color name="quick_add_text">#141820</color>
+  <color name="quick_add_text_muted">#626A76</color>
+  <color name="quick_add_primary">#1C63B0</color>
+  <color name="quick_add_primary_tint">#1A1C63B0</color>
+  <color name="quick_add_on_primary">#FFFFFF</color>
+  <color name="quick_add_expense">#CF4A46</color>
+  <color name="quick_add_income">#26814A</color>
+</resources>

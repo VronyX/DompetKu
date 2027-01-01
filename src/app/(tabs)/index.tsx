@@ -8,6 +8,7 @@ import { FabMenu } from "@/components/FabMenu";
 import { ForeignCurrencyCard } from "@/components/ForeignCurrencyCard";
 import { HealthCard } from "@/components/HealthCard";
 import { MonthlyCard } from "@/components/MonthlyCard";
+import { NeedsReviewCard } from "@/components/NeedsReviewCard";
 import { QuickInput } from "@/components/QuickInput";
 import { SafeToSpendCard } from "@/components/SafeToSpendCard";
 import { SalaryCard } from "@/components/SalaryCard";
@@ -113,6 +114,10 @@ export default function Dashboard() {
             </Text>
           )}
         </View>
+
+        {/* Tahap 18b: catatan widget yang belum lengkap. Di luar pengecekan hasWallets, supaya
+            tetap terlihat walau belum ada dompet. */}
+        <NeedsReviewCard />
 
         {!hasWallets ? (
           <Text style={styles.emptyText}>

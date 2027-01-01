@@ -1,0 +1,13 @@
+<!-- Versi gelap (darkColors). Android memilih folder values-night otomatis saat HP mode gelap. -->
+<resources>
+  <color name="quick_add_surface">#161B24</color>
+  <color name="quick_add_surface_raised">#1C222C</color>
+  <color name="quick_add_overlay">#A6000000</color>
+  <color name="quick_add_text">#E7EAEF</color>
+  <color name="quick_add_text_muted">#8C94A1</color>
+  <color name="quick_add_primary">#6FA6E6</color>
+  <color name="quick_add_primary_tint">#246FA6E6</color>
+  <color name="quick_add_on_primary">#0A1628</color>
+  <color name="quick_add_expense">#E57373</color>
+  <color name="quick_add_income">#6CCB7E</color>
+</resources>

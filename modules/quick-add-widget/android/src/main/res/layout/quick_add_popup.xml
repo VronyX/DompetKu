@@ -1,0 +1,95 @@
+<!-- Mirip JSX, tapi XML: LinearLayout = View dengan flexDirection, layout_weight = flex. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/quick_add_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:importantForAccessibility="no"
+  android:soundEffectsEnabled="false">
+
+  <LinearLayout
+    android:id="@+id/quick_add_card"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_gravity="bottom"
+    android:layout_margin="12dp"
+    android:background="@drawable/quick_add_card"
+    android:importantForAccessibility="no"
+    android:orientation="vertical"
+    android:padding="16dp"
+    android:soundEffectsEnabled="false">
+
+    <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:gravity="center_vertical"
+      android:orientation="horizontal">
+
+      <TextView
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:fontFamily="sans-serif-medium"
+        android:text="@string/quick_add_title"
+        android:textColor="@color/quick_add_text"
+        android:textSize="17sp" />
+
+      <ImageButton
+        android:id="@+id/quick_add_close"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginEnd="-12dp"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/quick_add_close"
+        android:src="@drawable/quick_add_ic_close" />
+    </LinearLayout>
+
+    <EditText
+      android:id="@+id/quick_add_input"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="4dp"
+      android:background="@drawable/quick_add_input_background"
+      android:hint="@string/quick_add_example"
+      android:imeOptions="actionSend|flagNoExtractUi"
+      android:importantForAutofill="no"
+      android:inputType="text"
+      android:maxLength="200"
+      android:minHeight="48dp"
+      android:paddingStart="14dp"
+      android:paddingEnd="14dp"
+      android:textColor="@color/quick_add_text"
+      android:textColorHint="@color/quick_add_text_muted"
+      android:textSize="16sp" />
+
+    <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="12dp"
+      android:gravity="center_vertical"
+      android:orientation="horizontal">
+
+      <TextView
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="12dp"
+        android:layout_weight="1"
+        android:text="@string/quick_add_hint"
+        android:textColor="@color/quick_add_text_muted"
+        android:textSize="13sp" />
+
+      <Button
+        android:id="@+id/quick_add_save"
+        android:layout_width="wrap_content"
+        android:layout_height="48dp"
+        android:background="@drawable/quick_add_button"
+        android:fontFamily="sans-serif-medium"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp"
+        android:stateListAnimator="@null"
+        android:text="@string/quick_add_save"
+        android:textAllCaps="false"
+        android:textColor="@color/quick_add_primary"
+        android:textSize="16sp" />
+    </LinearLayout>
+  </LinearLayout>
+</FrameLayout>
