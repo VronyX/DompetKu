@@ -1,0 +1,20 @@
+<!-- Hiasan: satu garis yang turun (merah pengeluaran) lalu naik (hijau pemasukan).
+Bukan data asli. Vector drawable = SVG versi Android; pathData sama dengan atribut d di SVG. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="42dp"
+  android:height="24dp"
+  android:viewportWidth="42"
+  android:viewportHeight="24">
+  <path
+    android:pathData="M2,5L9,11L13,8L21,20"
+    android:strokeWidth="2.5"
+    android:strokeColor="@color/quick_add_expense"
+    android:strokeLineCap="round"
+    android:strokeLineJoin="round" />
+  <path
+    android:pathData="M21,20L28,11L32,14L40,3"
+    android:strokeWidth="2.5"
+    android:strokeColor="@color/quick_add_income"
+    android:strokeLineCap="round"
+    android:strokeLineJoin="round" />
+</vector>

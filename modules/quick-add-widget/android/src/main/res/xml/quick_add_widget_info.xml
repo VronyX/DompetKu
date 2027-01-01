@@ -1,0 +1,15 @@
+<!-- "Kartu identitas" widget. targetCell* = ukuran awal 2x1 kotak (Android 12+);
+minWidth/minHeight dipakai Android yang lebih lama. updatePeriodMillis=0: isinya tetap,
+jadi tidak perlu disegarkan berkala (hemat baterai). -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+  android:description="@string/quick_add_description"
+  android:initialLayout="@layout/quick_add_widget"
+  android:minWidth="110dp"
+  android:minHeight="40dp"
+  android:minResizeWidth="110dp"
+  android:previewLayout="@layout/quick_add_widget"
+  android:resizeMode="horizontal"
+  android:targetCellWidth="2"
+  android:targetCellHeight="1"
+  android:updatePeriodMillis="0"
+  android:widgetCategory="home_screen" />

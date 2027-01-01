@@ -1,0 +1,11 @@
+<resources>
+  <string name="quick_add_title">Quick add</string>
+  <string name="quick_add_description">Record a transaction without opening Dompetku</string>
+  <string name="quick_add_widget_label">Input</string>
+  <string name="quick_add_example" translatable="false">kopi 25rb bca</string>
+  <string name="quick_add_hint">Start with + for income</string>
+  <string name="quick_add_save">Save</string>
+  <string name="quick_add_close">Close</string>
+  <string name="quick_add_saved">Saved. It will be added when you open Dompetku.</string>
+  <string name="quick_add_failed">Couldn\'t save. Please try again.</string>
+</resources>
